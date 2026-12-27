@@ -44,7 +44,7 @@ class CrosswalkTests(unittest.TestCase):
         entries = sample("(< <number> <number>)", "(<boolean> < <number> <number>)",
                          "(<passthrough> cond (<test> <value>) [...])")
         self.assertEqual([e[1] for e in entries], ["<", "cond"])
-        source = [(0, "0", "", "", "passthrough", "", "0x200", 1)]
+        source = [(0, "0", "", "", "passthrough", "", "2", 1)]
         xml = table('<function opcode="0" name="cond" group="Cond" flags="2" returnType="passthrough"/>')
         rows, unused = hs.compare(source, xml, entries)
         self.assertEqual((rows[0][3], rows[0][-2]), ("no_evaluator", "special"))

@@ -1,13 +1,13 @@
 // Map the event world's weapon slot 2 to the firing world's slot 1.
-void weapon_interrupt_reload_and_clear_timer(long i,int reason,bool clear) {
+void simulation_weapon_prepare_for_interruption(long i,int reason,bool clear) {
     assert(i==2);
     ++seen.interrupts;
-    fire::weapon_interrupt_reload_and_clear_timer(fire::gun,reason,clear);
+    fire::simulation_weapon_prepare_for_interruption(fire::gun,reason,clear);
 }
-bool weapon_barrel_is_ready_to_fire(long i,short b,long *s,long *r,long *d,long *f,long *duration) {
+bool weapon_barrel_can_fire_this_tick_predicted(long i,short b,long *s,long *r,long *d,long *f,long *duration) {
     assert(i==2);
     ++seen.checks;
-    return fire::weapon_barrel_is_ready_to_fire(fire::gun,b,s,r,d,f,duration);
+    return fire::weapon_barrel_can_fire_this_tick_predicted(fire::gun,b,s,r,d,f,duration);
 }
 void weapon_barrel_fire(long i,short b,bool predicted) {
     assert(i==2);
@@ -39,7 +39,7 @@ void weapon_fire_barrels(long i,s_predicted_weapon_fire_data *data,long count,bo
     for (int j=0;j<count;++j) {
         auto &h=data[j];
         auto &p=h.impact_position;
-        hints[j]={h.projectile_id,h.impact_valid,{p.x,p.y,p.z},h.conical_valid,h.conical_random_seed};
+        hints[j]={h.projectile_creation_id,h.impact_position_valid,{p.x,p.y,p.z},h.conical_random_seed_valid,h.conical_random_seed};
     }
     fire::weapon_fire_barrels(fire::gun,hints,count,replay,forced);
 }

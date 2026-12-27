@@ -38,8 +38,8 @@ protected:
     render_camera rasterizer_camera;
     render_projection rasterizer_projection;
 public:
-    render_camera render_camera_state;
-    render_projection render_projection_state;
+    render_camera m_render_camera;
+    render_projection m_render_projection;
 private:
     static long g_view_stack_top;
 };

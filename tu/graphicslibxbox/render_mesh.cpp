@@ -19,7 +19,7 @@
 #include "render_methods/render_method_data.h"
 #include "effects/decals.h"
 #include "rasterizer/xenon/rasterizer_xenon_main_globals.h"
-// @address 0x85843c g_player_render_tuning
+// @address 0x85843c c_performance_throttles::m_current_throttles
 // @address 0x8e6747 ?m_valid@c_render_method_data@@2_NA
 // @address 0x17fda0 rasterizer_set_alpha_test_enabled
 // @address 0x17f120 rasterizer_set_packed_blend_state
@@ -68,20 +68,20 @@ const s_model_skinning_matrix *g_last_skinning_matrix_address;
 
 #include "effects/decal_types.h"
 
-void real_matrix4x3_to_s_model_skinning_matrix(s_model_skinning_matrix *skinning, const real_matrix4x3 *matrix)
+void real_matrix4x3_to_s_model_skinning_matrix(s_model_skinning_matrix *skinning_matrix, const real_matrix4x3 *matrix)
 {
-    skinning->rows[0][0] = matrix->scale * matrix->rotation.forward.i;
-    skinning->rows[0][1] = matrix->scale * matrix->rotation.left.i;
-    skinning->rows[0][2] = matrix->scale * matrix->rotation.up.i;
-    skinning->rows[0][3] = matrix->position.x;
-    skinning->rows[1][0] = matrix->scale * matrix->rotation.forward.j;
-    skinning->rows[1][1] = matrix->scale * matrix->rotation.left.j;
-    skinning->rows[1][2] = matrix->scale * matrix->rotation.up.j;
-    skinning->rows[1][3] = matrix->position.y;
-    skinning->rows[2][0] = matrix->scale * matrix->rotation.forward.k;
-    skinning->rows[2][1] = matrix->scale * matrix->rotation.left.k;
-    skinning->rows[2][2] = matrix->scale * matrix->rotation.up.k;
-    skinning->rows[2][3] = matrix->position.z;
+    skinning_matrix->rows[0][0] = matrix->scale * matrix->matrix3x3.forward.i;
+    skinning_matrix->rows[0][1] = matrix->scale * matrix->matrix3x3.left.i;
+    skinning_matrix->rows[0][2] = matrix->scale * matrix->matrix3x3.up.i;
+    skinning_matrix->rows[0][3] = matrix->position.x;
+    skinning_matrix->rows[1][0] = matrix->scale * matrix->matrix3x3.forward.j;
+    skinning_matrix->rows[1][1] = matrix->scale * matrix->matrix3x3.left.j;
+    skinning_matrix->rows[1][2] = matrix->scale * matrix->matrix3x3.up.j;
+    skinning_matrix->rows[1][3] = matrix->position.y;
+    skinning_matrix->rows[2][0] = matrix->scale * matrix->matrix3x3.forward.k;
+    skinning_matrix->rows[2][1] = matrix->scale * matrix->matrix3x3.left.k;
+    skinning_matrix->rows[2][2] = matrix->scale * matrix->matrix3x3.up.k;
+    skinning_matrix->rows[2][3] = matrix->position.z;
 }
 
 // @address 0x185888 ?render_mesh_submit_rigid_matrix@@YAXPBUreal_matrix4x3@@@Z
@@ -122,16 +122,16 @@ void render_mesh_submit_skinning(const s_model_skinning_matrix *matrices, long m
 // @address 0x4b6d0 k_mesh_part_type_entry_points
 // @rdata 0x8204b6d0..0x8204b6e0
 const long k_mesh_part_type_entry_points[] = {
-    _entry_point_static_sh, _entry_point_static_prt_ambient, _entry_point_static_prt_linear, _entry_point_static_prt_quadratic};
+    _entry_point_static_lighting_sh, _entry_point_static_lighting_prt_ambient, _entry_point_static_lighting_prt_linear, _entry_point_static_lighting_prt_quadratic};
 // @rdata-end
 
 namespace {
-__forceinline bool render_mesh_game_paused()
+__forceinline bool render_mesh_cinematic_in_progress()
 {
-    bool paused = false;
+    bool in_progress = false;
     if (cinematic_globals)
-        paused = cinematic_globals->in_progress;
-    return paused;
+        in_progress = cinematic_globals->cinematic_in_progress;
+    return in_progress;
 }
 }
 
@@ -145,9 +145,9 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
         const geometry_material *materials)
 {
     const c_tag_resource_cache_file_access_cache *cache =
-        g_geometry_globals.manager->m_resource_cache.m_geometry_storage.m_per_thread_access_cache[get_current_thread_index()];
+        g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache.m_per_thread_access_cache[get_current_thread_index()];
     const s_geometry_block *block = static_cast<const s_geometry_block *>(
-        cache->m_resource_values[datum_index_to_absolute_index(geometry->api_resource_handle)]);
+        cache->m_cached_resources[datum_index_to_absolute_index(geometry->api_resource_handle)]);
     const c_rasterizer_index_buffer *buffer = block->entries[(unsigned short)mesh->index_buffer_indices[0]].index_buffer;
     const c_rasterizer_vertex_buffer *resource = block->vertex_entries[(unsigned short)mesh->vertex_buffer_indices[0]].vertex_buffer;
     c_rasterizer::set_vertex_stream(resource);
@@ -161,27 +161,27 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
         const c_rasterizer_vertex_buffer *extra = block->vertex_entries[(unsigned short)mesh->vertex_buffer_indices[3]].vertex_buffer;
         c_rasterizer::set_vertex_stream(extra);
     }
-    int kind = mesh->prt_type;
-    if (mode == _entry_point_static_prt_quadratic) {
-        if (mesh->flags & 1) {
-            mode = _entry_point_static_per_vertex_color;
+    int kind = mesh->transfer_vector_vertex_type;
+    if (mode == _entry_point_static_lighting_prt_quadratic) {
+        if (mesh->flags & FLAG(_mesh_has_vertex_color_bit)) {
+            mode = _entry_point_vertex_color_lighting;
         } else {
             bool fast = false;
-            if (!render_mesh_game_paused() && !((s_players_globals *)tls_players_globals())->suppressed)
-                fast = ((g_player_render_tuning.flags >> 1) & 1) != 0;
+            if (!render_mesh_cinematic_in_progress() && !((players_global_data *)tls_players_globals())->reading_terminal)
+                fast = ((c_performance_throttles::m_current_throttles.throttle_flags >> s_performance_throttles::_object_disable_prt_bit) & 1) != 0;
             if (!fast)
                 mode = k_mesh_part_type_entry_points[kind];
             else
-                mode = _entry_point_static_sh;
+                mode = _entry_point_static_lighting_sh;
         }
     }
-    long tag_index = materials[part->material_index].render_method.index;
+    long tag_index = materials[part->render_method_index].render_method.index;
     const c_render_method *tag = TAG_GET('rm  ', c_render_method, tag_index);
     bool enabled = false;
     if (::render_method_submit(tag_index, (c_render_method const *)(const c_render_method *)tag, (e_vertex_type)mesh->vertex_type,
             (e_transfer_vector_vertex_types)kind, (e_entry_point)mode, 0))
     {
-        if (tag->get_postprocess_definition()->flags & 2) {
+        if (tag->get_postprocess_definition()->m_flags & FLAG(s_render_method_postprocess_definition::_alpha_to_coverage_bit)) {
             rasterizer_set_alpha_test_enabled(1, (intptr_t)part >> 4);
             enabled = true;
         }
@@ -198,7 +198,7 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
                 if (part->subpart_count > 0)
                 do {
                     if ((1 << (i & 31)) & selection[i >> 5]) {
-                        const s_subpart *range = &static_cast<const s_subpart *>(mesh->subparts.address)[part->first_subpart + i];
+                        const s_subpart *range = &static_cast<const s_subpart *>(mesh->subparts.address)[part->subpart_start + i];
                         if (start == -1) {
                             start = range->index_start;
                             last = range->index_count + start - 1;
@@ -234,14 +234,14 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
 static __forceinline c_decal_system *render_mesh_decal_get_parent_system(const c_decal *decal)
 {
     s_data_array *array = (s_data_array *)g_decal_system_data;
-    return datum_get<c_decal_system>(array, decal->m_system_index);
+    return datum_get<c_decal_system>(array, decal->m_parent_system_index);
 }
 
 static __forceinline const c_decal_definition *render_mesh_decal_get_definition(const c_decal *decal)
 {
-    const s_decals_system_definition *system = (const s_decals_system_definition *)
-        TAG_GET('decs', s_decals_system_definition, render_mesh_decal_get_parent_system(decal)->m_definition_index);
-    return &system->decals[decal->m_definition_index];
+    const c_decal_system_definition *system = (const c_decal_system_definition *)
+        TAG_GET('decs', c_decal_system_definition, render_mesh_decal_get_parent_system(decal)->m_definition_index);
+    return &system->decals[decal->m_definition_block_index];
 }
 
 // @address 0x241218 ?render@c_decal@@QBAXXZ
@@ -249,55 +249,55 @@ void c_decal::render() const
 {
     const c_decal_definition *definition = render_mesh_decal_get_definition(this);
     const c_decal_system *system = render_mesh_decal_get_parent_system(this);
-    long pass = definition->pass;
+    long pass = definition->m_pass;
     BOOL enabled = TRUE;
     c_rasterizer::get_device()->SetVertexShaderConstantB(2, &enabled, 1);
     x_currently_submitting_decal = this;
     unsigned long flags = definition->flags;
     if (!::render_method_submit(system->m_definition_index, &definition->shader,
-            (e_vertex_type)(((~(flags >> 1)) << 2) & 4), _transfer_vector_vertex_none, _entry_point_default, 0))
+            (e_vertex_type)(((~(flags >> 1)) << 2) & 4), _transfer_vertex_none, _entry_point_default, 0))
         return;
     x_currently_submitting_decal = 0;
-    if (pass == c_decal_definition::_pass_default) {
-        if (definition->flags & 1) {
+    if (pass == c_decal_definition::_pass_post_albedo) {
+        if (definition->flags & FLAG(c_decal_definition::_specular_modulate_bit)) {
             D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
             // match: 0x241218: the constant-mode blend setup is inlined here; a call to the shared method stays a call.
-            if (c_rasterizer::g_current_separate_alpha_blend_mode != c_rasterizer::_separate_alpha_blend_constant_alpha) {
-                c_rasterizer::g_current_separate_alpha_blend_mode = c_rasterizer::_separate_alpha_blend_constant_alpha;
+            if (c_rasterizer::g_current_separate_alpha_blend_mode != c_rasterizer::_separate_alpha_blend_to_constant) {
+                c_rasterizer::g_current_separate_alpha_blend_mode = c_rasterizer::_separate_alpha_blend_to_constant;
                 c_rasterizer::get_device()->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, 1);
                 c_rasterizer::get_device()->SetRenderState(D3DRS_BLENDOPALPHA, 0);
                 c_rasterizer::get_device()->SetRenderState(D3DRS_SRCBLENDALPHA, 14);
                 c_rasterizer::get_device()->SetRenderState(D3DRS_DESTBLENDALPHA, 7);
             }
-            c_rasterizer::get_device()->SetRenderState(D3DRS_BLENDFACTOR, (long)(definition->multiplier * 255.0f) << 24);
+            c_rasterizer::get_device()->SetRenderState(D3DRS_BLENDFACTOR, (long)(definition->m_specular_multiplier * 255.0f) << 24);
         } else {
             D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 7);
         }
-        if ((unsigned char)((definition->flags >> 1) & 1))
+        if ((unsigned char)((definition->flags >> c_decal_definition::_bump_modulate_bit) & 1))
             rasterizer_set_packed_blend_state(c_rasterizer::get_device(), 1, 0x10706);
     }
 
-    float fade = decals_system_get_distance_fade(system) * get_fade();
+    float fade = system->get_distance_fade() * get_fade();
     ::c_rasterizer::set_pixel_shader_constant(32, 1, (real_vector4d const *)&fade);
-    ::c_rasterizer::set_vertex_shader_constant(228, 1, (real_vector4d const *)&m_texture_origin);
-    if ((unsigned char)((m_flags >> 1) & 1)) {
-        D3DDevice_DrawVerticesUP(c_rasterizer::get_device(), D3DPT_TRIANGLESTRIP, 4, m_vertices, 32);
+    ::c_rasterizer::set_vertex_shader_constant(228, 1, (real_vector4d const *)&m_sprite_corner);
+    if ((unsigned char)((m_flags >> _floating_bit) & 1)) {
+        D3DDevice_DrawVerticesUP(c_rasterizer::get_device(), D3DPT_TRIANGLESTRIP, 4, m_floating_vertices, 32);
     } else {
         c_rasterizer::set_vertex_stream(&((const c_mesh_allocator<c_rasterizer_vertex_buffer,
         rasterizer_vertex_world> *)get_vertex_allocator())->m_buffer);
         c_rasterizer::draw_indexed_primitive(
             &((const c_mesh_allocator<c_rasterizer_index_buffer, unsigned short> *)get_index_allocator())->m_buffer,
             get_vertex_start(),
-            m_first_cache_count,
+            m_vertex_count,
             get_index_start(),
-            m_second_cache_count);
+            m_index_count);
     }
 }
 
 
 // @address 0x470df0 ?render_dynamic_mesh@@YAXPAXJJJJPAUs_shader_extern_info@@_N@Z
 void render_dynamic_mesh(void *vertices,
-        long primitive_count,
+        long triangle_count,
         long render_method_index,
         long cull_mode,
         long entry_point,
@@ -307,10 +307,10 @@ void render_dynamic_mesh(void *vertices,
     bool submitted = true;
     if (shader_extern_info != 0)
     {
-        render_method_submit_set_extern_info(
+        render_method_submit_data(
             31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)), shader_extern_info);
-        if (entry_point >= 5)
-            render_objects_set_lighting_constants(&shader_extern_info->lighting, 0, entry_point);
+        if (entry_point >= _entry_point_static_lighting_sh)
+            lighting_interface_setup_object_lighting_for_entry_point(&shader_extern_info->lighting, 0, entry_point);
     }
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), cull_mode);
     if (render_method_index != -1)
@@ -319,10 +319,10 @@ void render_dynamic_mesh(void *vertices,
         const c_render_method,
         render_method_index),
         _vertex_type_world,
-            _transfer_vector_vertex_none, (e_entry_point)entry_point, 0);
+            _transfer_vertex_none, (e_entry_point)entry_point, 0);
     if (submitted != 0)
         c_rasterizer::get_device()->DrawPrimitiveUP(g_primitive_types[c_rasterizer_index_buffer::_primitive_type_triangle_list],
-        primitive_count,
+        triangle_count,
         vertices,
         32);
     if (shader_extern_info != 0)

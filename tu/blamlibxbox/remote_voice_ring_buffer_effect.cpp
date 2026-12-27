@@ -23,10 +23,10 @@ long c_remote_voice_ring_buffer_effect::Process(IXAudioFrameBuffer *input, IXAud
     long index = m_index;
     XAudioLock(XAUDIOLOCKTYPE_SPINLOCK | XAUDIOLOCKTYPE_UNLOCK);
     if (m_ring && index != -1) {
-        if (m_value == 0) {
+        if (m_value == _remote_voice_mixbin) {
             c_wrapped_array<float> raw_samples = make_wrapped_array(data.pSampleBuffer, sample_count);
             m_ring->accumulate_current_frame_output(index, raw_samples);
-        } else if (m_value == 1) {
+        } else if (m_value == _remote_voice_output) {
             const float *last_frame = m_ring->get_last_frame_output(index);
             if (last_frame) {
                 c_wrapped_array<float> samples(data.pSampleBuffer, sample_count);
@@ -42,10 +42,10 @@ long c_remote_voice_ring_buffer_effect::GetInfo(XAUDIOFXINFO *info)
 {
     int value = m_value;
     int effect_type;
-    if (value == 0)
+    if (value == _remote_voice_mixbin)
         effect_type = 2;
     else
-        effect_type = (value != 1) + 1;
+        effect_type = (value != _remote_voice_output) + 1;
     info->DataFlow = (unsigned char)effect_type;
     info->TrailFrames = 0;
     return 0;

@@ -10,7 +10,7 @@ class c_user_interface_allocation : public c_allocation_base
 {
 public:
     virtual void *allocate(unsigned int size, const char *name);
-    virtual void deallocate(void *pointer);
+    virtual void deallocate(void *ptr);
 };
 
 // @address 0x7e25e8 g_user_interface_allocation

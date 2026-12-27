@@ -4,17 +4,17 @@
 class c_runtime_node_to_physics_model_rigid_body_index_mapping
 {
 public:
-    c_runtime_node_to_physics_model_rigid_body_index_mapping(long object_index, bool include_all);
+    c_runtime_node_to_physics_model_rigid_body_index_mapping(long object_index, bool include_all_permutations);
     long get_rigid_body_count(long node_index) const;
-    long get_rigid_body_index(long node_index, long rigid_body_index) const;
+    long get_rigid_body_index(long node_index, long node_rigid_body_index) const;
     int m_node_count;
     union
     {
-        s_runtime_node_rigid_body_indices entries[257];
+        s_node_to_rigid_body_mapping entries[257];
         struct
         {
-            s_runtime_node_rigid_body_indices m_node_to_rigid_body_mapping[256];
-            s_runtime_node_rigid_body_indices m_unmapped_rigid_bodies;
+            s_node_to_rigid_body_mapping m_node_to_rigid_body_mapping[256];
+            s_node_to_rigid_body_mapping m_object_space_node_to_rigid_body_mapping;
         };
     };
 };

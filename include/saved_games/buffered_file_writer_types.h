@@ -3,11 +3,11 @@
 
 struct s_file_reference;
 
-struct s_buffered_file_writer {
-    s_file_reference *file;
-    char *buffer;
-    long buffer_size;
-    long buffer_position;
+struct c_aligned_buffered_file_writer {
+    s_file_reference *m_file;
+    char *m_write_buffer;
+    long m_write_buffer_size;
+    long m_write_buffer_count;
 };
 
 #endif // SAVED_GAMES_BUFFERED_FILE_WRITER_TYPES_H

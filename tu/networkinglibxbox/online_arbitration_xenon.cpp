@@ -17,39 +17,39 @@ const char *c_arbitration_overlapped_task::get_context_string() const
 }
 
 // @address 0x41e960 ?start@c_arbitration_overlapped_task@@UAAKPAX@Z
-unsigned long c_arbitration_overlapped_task::start(void *overlapped)
+unsigned long c_arbitration_overlapped_task::start(void *platform_handle)
 {
-    unsigned long results_buffer_size = sizeof(m_results_buffer);
+    unsigned long results_buffer_size = sizeof(m_registration_result);
     unsigned long result = E_FAIL;
-    if (online_local_xuid_is_online_enabled())
+    if (online_is_connected_to_live())
     {
-        void *session = m_session;
-        if (managed_session_is_valid_handle(session))
+        void *session = m_session_handle;
+        if (managed_session_handle_valid(session))
         {
             result = XSessionArbitrationRegister(session, 0, m_session_nonce,
-                &results_buffer_size, (XSESSION_REGISTRATION_RESULTS *)m_results_buffer, (XOVERLAPPED *)overlapped);
+                &results_buffer_size, (XSESSION_REGISTRATION_RESULTS *)m_registration_result, (XOVERLAPPED *)platform_handle);
         }
     }
     return result;
 }
 
 // @address 0x41e9e0 online_arbitration_registration_get_result
-unsigned char online_arbitration_registration_get_result(s_online_arbitration_result *result)
+unsigned char online_arbitration_registration_get_result(s_arbitration_registration_result *arbitration_result_out)
 {
-    memset(result, 0, sizeof(*result));
-    c_arbitration_overlapped_task *registration_task = g_online_arbitration_globals.registration;
-    XSESSION_REGISTRATION_RESULTS *registration_results = (XSESSION_REGISTRATION_RESULTS *)registration_task->m_results_buffer;
-    result->registrant_count = 0;
+    memset(arbitration_result_out, 0, sizeof(*arbitration_result_out));
+    c_arbitration_overlapped_task *registration_task = g_online_arbitration_globals.arbitration_overlapped_task;
+    XSESSION_REGISTRATION_RESULTS *registration_results = (XSESSION_REGISTRATION_RESULTS *)registration_task->m_registration_result;
+    arbitration_result_out->registrant_count = 0;
     for (unsigned long machine_index = 0; machine_index < registration_results->wNumRegistrants; machine_index++)
     {
         const XSESSION_REGISTRANT *machine = &registration_results->rgRegistrants[machine_index];
         for (unsigned long user_index = 0; user_index < machine->bNumUsers; user_index++)
         {
-            s_online_arbitration_registrant *registrant = &result->registrants[result->registrant_count];
+            s_arbitration_registrant *registrant = &arbitration_result_out->registrants[arbitration_result_out->registrant_count];
             registrant->machine_id = machine->qwMachineID;
             registrant->trustworthiness = machine->bTrustworthiness;
             registrant->xuid = machine->rgUsers[user_index];
-            result->registrant_count++;
+            arbitration_result_out->registrant_count++;
         }
     }
     return 1;

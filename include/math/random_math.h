@@ -12,11 +12,11 @@ extern "C" { extern const real_vector3d k_random_direction_table[]; }
 void random_math_initialize_internal();
 unsigned long generate_random_seed(void);
 unsigned long *get_local_random_seed_address();
-union real_vector3d * _random_vector_in_cone3d(unsigned long * seed, char const * file, char const * function, unsigned long line,
-    union real_vector3d const * direction, float minimum, float maximum, union real_vector3d * result);
-real_vector3d *_distriubuite_vector_in_cone3d(unsigned long *seed, const char *file, const char *function, unsigned long line,
-    const real_vector3d *direction, long radial_index, long radial_count, long angular_index,
-    long angular_count, float minimum, float maximum, float exponent, real_vector3d *result);
+union real_vector3d * _random_vector_in_cone3d(unsigned long * seed, char const * purpose, char const * source_file, unsigned long source_line,
+    union real_vector3d const * direction, float inner_cone_angle, float outer_cone_angle, union real_vector3d * result);
+real_vector3d *_distriubuite_vector_in_cone3d(unsigned long *seed, const char *purpose, const char *source_file, unsigned long source_line,
+    const real_vector3d *direction, long pitch_index, long pitch_count, long yaw_index,
+    long yaw_count, float inner_cone_angle, float outer_cone_angle, float distribution_exponent, real_vector3d *result);
 extern "C" void random_math_register_cleanup(void);
 
 static __forceinline unsigned long random_seed_next(unsigned long *seed)

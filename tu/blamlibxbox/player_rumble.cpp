@@ -8,7 +8,7 @@
 #include "multithreading/thread_tls.h"
 #include "input/input_globals.h"
 #include "interface/chud/chud.h"
-#include "interface/chud/chud_dispose_state_types.h"
+#include "interface/chud/cortana_globals_types.h"
 #include "cache/restricted_memory_registration.h"
 #include "cache/restricted_memory_regions_inline.h"
 #include <string.h>
@@ -37,22 +37,16 @@
 #include "memory/tls_globals.h"
 #include "game/player_mapping_types.h"
 
-struct s_rumble_entry_data
-{
-    long tag_index;
-    long function_index;
-    float intensity;
-};
 struct player_rumble_datum
 {
-    s_rumble_entry_data entries[8];
-    float scales[8];
-    real_point2d target;
+    player_rumble_impulse impulse[8];
+    float time_elapsed[8];
+    real_point2d frequency_continuous;
 };
 struct rumble_data
 {
-    unsigned short x;
-    unsigned short y;
+    unsigned short left_frequency;
+    unsigned short right_frequency;
 };
 
 class c_rumble_globals_allocator : public c_allocation_base
@@ -68,9 +62,9 @@ public:
 };
 
 // @address 0x227a20 __tls_set_g_rumble_globals_allocator
-void __tls_set_g_rumble_globals_allocator(void *value)
+void __tls_set_g_rumble_globals_allocator(void *new_address)
 {
-    g_rumble_globals = (s_rumble_globals *)value;
+    g_rumble_globals = (s_rumble_globals *)new_address;
 }
 
 void rumble_initialize(void)
@@ -92,10 +86,10 @@ void rumble_initialize_for_new_map(void)
     do {
         int entry_index = 0;
         do {
-            s_rumble_entry *entry = &rumble_globals->players[player_index].entries[entry_index];
-            entry->rumble_index = -1;
-            entry->rumble_type = -1;
-            entry->intensity = initial_value;
+            player_rumble_impulse *entry = &rumble_globals->players[player_index].entries[entry_index];
+            entry->damage_response_index = -1;
+            entry->class_index = -1;
+            entry->rumble_scale = initial_value;
             entry_index++;
         } while (entry_index < 8);
         player_index++;
@@ -107,10 +101,10 @@ void rumble_dispose_from_old_map(void)
     rumble_clear_all_now();
 }
 
-void rumble_player_impulse(long player_index, long rumble_index, long rumble_type, float intensity)
+void rumble_player_impulse(long user_index, long damage_response_index, long class_index, float scale)
 {
-    if (rumble_index != -1 && rumble_type != -1) {
-        s_rumble_player *player = (s_rumble_player *)g_rumble_globals + player_index;
+    if (damage_response_index != -1 && class_index != -1) {
+        s_rumble_player *player = (s_rumble_player *)g_rumble_globals + user_index;
         int slot = 0;
         float best = player->priorities[0];
         for (int i = 1; i < 8; i++) {
@@ -119,9 +113,9 @@ void rumble_player_impulse(long player_index, long rumble_index, long rumble_typ
                 best = player->priorities[i];
             }
         }
-        player->entries[slot].rumble_index = rumble_index;
-        player->entries[slot].rumble_type = rumble_type;
-        player->entries[slot].intensity = intensity;
+        player->entries[slot].damage_response_index = damage_response_index;
+        player->entries[slot].class_index = class_index;
+        player->entries[slot].rumble_scale = scale;
         player->priorities[slot] = 0.0f;
     }
 }
@@ -131,7 +125,7 @@ void rumble_clear_all_now(void)
     s_rumble_globals *rumble_globals;
     int player_index;
     int entry_index;
-    s_rumble_entry *entries;
+    player_rumble_impulse *entries;
     float *cursor;
     float intensity;
     rumble_globals = g_rumble_globals;
@@ -140,7 +134,7 @@ void rumble_clear_all_now(void)
     player_index = 0;
     do {
         entries = rumble_globals->players[player_index].entries;
-        cursor = &entries->intensity;
+        cursor = &entries->rumble_scale;
         entry_index = 0;
         do {
             *cursor = intensity;
@@ -165,29 +159,29 @@ void rumble_clear_all_now(void)
 rumble_data rumble_calculate(player_rumble_datum *datum)
 {
     real_point2d position;
-    position.x = datum->target.x;
-    position.y = datum->target.y;
+    position.x = datum->frequency_continuous.x;
+    position.y = datum->frequency_continuous.y;
     for (long i = 0; i < 8; i++) {
-        if (datum->entries[i].tag_index == -1)
+        if (datum->impulse[i].damage_response_index == -1)
             continue;
-        if (datum->entries[i].function_index == -1)
+        if (datum->impulse[i].class_index == -1)
             continue;
-        float scale = datum->scales[i];
+        float scale = datum->time_elapsed[i];
         s_damage_response_definition *definition =
-            (s_damage_response_definition *)tag_get('drdf', datum->entries[i].tag_index);
-        if (datum->entries[i].function_index < 0
-            || datum->entries[i].function_index >= definition->classes.count())
+            (s_damage_response_definition *)tag_get('drdf', datum->impulse[i].damage_response_index);
+        if (datum->impulse[i].class_index < 0
+            || datum->impulse[i].class_index >= definition->classes.count())
             continue;
-        s_damage_response_class *element = &definition->classes[datum->entries[i].function_index];
-        s_damage_response_rumble_frequency *tracks = element->tracks;
+        s_damage_response_class_definition *element = &definition->classes[datum->impulse[i].class_index];
+        s_damage_response_rumble_frequency_definition *tracks = element->rumble;
         float *accumulator = &position.x;
         for (long j = 0; j < 2; j++) {
-            if (tracks[j].range > scale) {
-                accumulator[j] += tracks[j].function.evaluate_legacy(
-                                      PIN(scale / tracks[j].range,
+            if (tracks[j].time_period_in_seconds > scale) {
+                accumulator[j] += tracks[j].rumble_function.evaluate_legacy(
+                                      PIN(scale / tracks[j].time_period_in_seconds,
                                                  0.0f, 1.0f),
                                       1.0f)
-                                  * datum->entries[i].intensity;
+                                  * datum->impulse[i].rumble_scale;
             }
         }
     }
@@ -204,18 +198,18 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
         x = position.x;
     }
 
-    chud_dispose_state *cinematic = chud_cinematic_state();
-    long cinematic_index = cinematic->index;
-    if (cinematic_index != -1) {
+    s_cortana_globals *cortana_globals = tls_cortana_globals();
+    long cortana_effect_index = cortana_globals->cortana_effect_index;
+    if (cortana_effect_index != -1) {
         s_cortana_effect_definition *definition =
-            (s_cortana_effect_definition *)tag_get('crte', cinematic_index);
+            (s_cortana_effect_definition *)tag_get('crte', cortana_effect_index);
         float add_x = 0.0f;
         float add_y = 0.0f;
-        if (definition->postprocessing.count() != 0) {
-            s_cortana_effect_postprocessing *effect = definition->postprocessing.begin();
-            if (effect != 0 && effect->rumble.count != 0) {
+        if (definition->background_effect_params.count() != 0) {
+            s_cortana_background_effect_params *effect = definition->background_effect_params.begin();
+            if (effect != 0 && effect->rumble_effect.count != 0) {
                 real_point3d offset;
-                chud_compute_follower_value_2d((s_chud_curve_follower_2d *)effect->rumble.address, cinematic->ticks, &position, &offset, &offset);
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)effect->rumble_effect.address, cortana_globals->cortana_effect_tick, &position, &offset, &offset);
                 add_x = position.x;
                 add_y = position.y;
             }
@@ -226,9 +220,9 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
 
     rumble_data result;
     x = PIN(x * 65535.0f, 0.0f, 65535.0f);
-    result.x = (unsigned short)(long)(x + 0.5f);
+    result.left_frequency = (unsigned short)(long)(x + 0.5f);
     y = PIN(y * 65535.0f, 0.0f, 65535.0f);
-    result.y = (unsigned short)(long)(y + 0.5f);
+    result.right_frequency = (unsigned short)(long)(y + 0.5f);
     return result;
 }
 
@@ -239,14 +233,14 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
 // @address 0x227f28 ?reserve_memory@c_rumble_globals_allocator@@QAAPAXPBD0IJ@Z
 void *c_rumble_globals_allocator::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, 0, __tls_set_g_rumble_globals_allocator, 0, 0);
-  unsigned int offset = restricted_region_get_member_offset(1, member_index);
-  void *address = restricted_region_get_base_address(1) + offset;
+  int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, type, size, 0, __tls_set_g_rumble_globals_allocator, 0, 0);
+  unsigned int offset = restricted_region_get_member_offset(k_game_state_update_region, member_index);
+  void *address = restricted_region_get_base_address(k_game_state_update_region) + offset;
   int owner = get_current_thread_index();
   m_owner = owner;
   m_member_index = member_index;
   g_rumble_globals = (s_rumble_globals *)address;
-  return restricted_region_get_base_address(1) + restricted_region_get_member_offset(1, member_index);
+  return restricted_region_get_base_address(k_game_state_update_region) + restricted_region_get_member_offset(k_game_state_update_region, member_index);
 }
 
 // @address 0x227fc8 ?allocate@c_rumble_globals_allocator@@UAAPAXIPBD@Z
@@ -261,7 +255,7 @@ void c_rumble_globals_allocator::deallocate(void *address)
 {
     int value = m_member_index;
     g_rumble_globals = 0;
-    restricted_region_free_member(1, value);
+    restricted_region_free_member(k_game_state_update_region, value);
 }
 
 // @address 0x1201f9c g_rumble_globals
@@ -438,7 +432,7 @@ static __forceinline long player_rumble_player_index(long user)
 {
     long player = -1;
     if (user != -1)
-        player = tls_player_mapping_globals()->player_indices[user];
+        player = tls_player_mapping_globals()->output_user_player_mapping[user];
     return player;
 }
 static __forceinline void player_rumble_set_motors(s_input_globals *input, short controller, unsigned short left, unsigned short right)
@@ -452,24 +446,24 @@ void rumble_update(float elapsed_seconds)
 {
     float *scales = 0;
     unsigned char updated[4] = {};
-    if (!g_shell_application_paused && !simulation_is_pending_start() && !game_is_cooperative()) {
+    if (!g_shell_application_paused && !simulation_starting_up() && !game_is_playback()) {
         long user = 0; if (user >= 0) for (; user < 4; ++user) {
             player_rumble_datum *datum = player_rumble_get(user);
             rumble_data output = rumble_calculate(datum);
             long player = player_rumble_player_index(user);
-            scales = datum->scales;
+            scales = datum->time_elapsed;
             for (long effect = 0; effect < 8; ++effect)
                 scales[effect] += elapsed_seconds;
             if (player != -1) {
-                long controller = user_interface_controller_get_rumble_enabled(user);
+                long controller = controller_index_from_user_index(user);
                 if (controller != -1) {
-                    player_rumble_set_motors(&input_globals, (short)controller, output.x, output.y);
+                    player_rumble_set_motors(&input_globals, (short)controller, output.left_frequency, output.right_frequency);
                     updated[controller] = true;
                 }
             }
         }
     }
-    long controller = 0; if (controller >= 0) for (; controller < 4; ++controller) {
+    long controller = _controller0; if (controller >= 0) for (; controller < k_number_of_controllers; ++controller) {
         if (!updated[controller])
             player_rumble_set_motors(&input_globals, (short)controller, 0, 0);
     }

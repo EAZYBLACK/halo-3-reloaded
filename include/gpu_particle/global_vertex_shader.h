@@ -14,7 +14,7 @@ struct s_gpu_global_vertex_shader
     long vertex_type;
     friend class c_contrail_gpu;
 private:
-    s_entry_table *initialize_constant_table();
+    c_rasterizer_constant_table_definition *initialize_constant_table();
 public:
     __forceinline bool is_initialized() const { return shader_reference != 0; }
     __forceinline void dispose() { shader_reference = 0; }

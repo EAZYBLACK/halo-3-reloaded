@@ -50,7 +50,7 @@ void simulation_campaign_state_receive(c_network_channel *channel, long message_
 void simulation_campaign_state_record_call(short function_index, long argument_count, const long *arguments);
 // The host: one of its scripts set a global the engine reads.
 void simulation_campaign_state_record_global(short global_index, long value);
-// The host, from main_switch_zone_set and main_set_active_zone_set: the mission goes to (or starts to load) a zone set.
+// The host, from main_switch_zone_set and main_prepare_for_switch_zone_set: the mission goes to (or starts to load) a zone set.
 void simulation_campaign_state_record_zone_set(long zone_set_index, bool begin);
 // The host, from simulation_queue_game_global_event_apply and game_won: the events that end the game.
 void simulation_campaign_state_record_global_event(long event_type);

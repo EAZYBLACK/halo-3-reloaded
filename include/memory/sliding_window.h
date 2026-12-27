@@ -8,7 +8,7 @@
 class c_sliding_window
 {
 public:
-    c_sliding_window(long size) : m_window(size) { m_initialized = false; m_size = size; }
+    c_sliding_window(long window_size) : m_window(window_size) { m_initialized = false; m_size = window_size; }
     ~c_sliding_window() {}
 
     bool initialized() const { return m_initialized; }
@@ -32,12 +32,12 @@ public:
         }
         return storage_index;
     }
-    void reset(bool initialized, long sequence_number)
+    void reset(bool initialize, long initial_sequence_number)
     {
-        m_leading_sequence_number = sequence_number;
-        m_trailing_sequence_number = sequence_number;
+        m_leading_sequence_number = initial_sequence_number;
+        m_trailing_sequence_number = initial_sequence_number;
         m_window.clear();
-        m_initialized = initialized;
+        m_initialized = initialize;
     }
     void close(long new_trailing_edge)
     {

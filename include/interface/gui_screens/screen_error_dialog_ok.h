@@ -8,7 +8,7 @@
 class c_error_dialog_screen_widget : public c_gui_screen_widget
 {
 public:
-    __forceinline c_error_dialog_screen_widget(long name) : c_gui_screen_widget(name), m_1a88(NONE), m_1a8c()
+    __forceinline c_error_dialog_screen_widget(long name) : c_gui_screen_widget(name), m_controller_index(NONE), m_1a8c()
     {
         m_1a8c.index = NONE;
         m_1a8c.second = NONE;
@@ -16,13 +16,13 @@ public:
     virtual ~c_error_dialog_screen_widget() {}
 
 protected:
-    long m_1a88;
+    long m_controller_index;
     struct
     {
         short index;
         long second;
     } m_1a8c;
-    long m_1a94;
+    long m_error_condition;
 };
 
 class c_error_dialog_ok_screen_widget : public c_error_dialog_screen_widget

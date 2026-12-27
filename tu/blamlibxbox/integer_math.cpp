@@ -6,8 +6,8 @@
 #include "math/integer_math.h"
 #include "cseries/crt_xdk.h"
 template unsigned long count_bits<long>(long);
-// @address 0x119870 bit_vector_find_highest_bit
-extern "C" long bit_vector_find_highest_bit(const unsigned long *vector, long bit_count) {
+// @address 0x119870 bit_vector_highest_bit_set
+extern "C" long bit_vector_highest_bit_set(const unsigned long *vector, long bit_count) {
     long word_count = (bit_count + 31) >> 5;
     long remainder = bit_count & 31;
     unsigned long mask = ~0UL;

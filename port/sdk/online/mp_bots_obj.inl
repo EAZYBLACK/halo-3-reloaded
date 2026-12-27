@@ -16,8 +16,8 @@
 //        win the 1v1, then immediately re-grab (never drops inside 1-hit skull melee range or clutch finish).
 //      - Defensive backline pocket setup for carrier + outward choke-screening escorts.
 //   4. KOTH:
-//      - Fair legal pre-rotation ~8-9s before hill move ONLY when `m_moving_hill_order == _area_cycle_in_order`
-//        using the legal HUD countdown `ge->king().hill_move_ticks` (never cheats random hills!).
+//      - Fair legal pre-rotation ~8-9s before hill move ONLY when `m_moving_hill_order == _area_cycle_sequential`
+//        using the legal HUD countdown `ge->king().hill_timer` (never cheats random hills!).
 //      - Anti-grenade-pile choke guarding: 1-2 scorers inside, excess teammates hold exterior sightlines.
 //   5. Infection:
 //      - Zombies hunt nearest reachable survivor with pack spreading & flank lanes (no centroid suicide runs).
@@ -230,7 +230,7 @@ static bool bot_ctf_flag_at_home_to_score(void)
     const c_game_variant *gv = current_game_variant();
     const c_game_engine_base_variant *base = gv ? gv->get_active_variant() : 0;
     const c_game_engine_ctf_variant *v = 0;
-    if (base && base->can_be_cast_to(_game_engine_ctf, (const void **)&v) && v)
+    if (base && base->can_be_cast_to(_game_engine_type_ctf, (const void **)&v) && v)
         return (((unsigned char)v->m_flags.m_storage) & 1) != 0;
     return true; // standard Halo 3 CTF requires own flag at home
 }
@@ -242,9 +242,9 @@ static bool bot_ctf_carrier_slower_than_normal(void)
     const c_game_variant *gv = current_game_variant();
     const c_game_engine_base_variant *base = gv ? gv->get_active_variant() : 0;
     const c_game_engine_ctf_variant *v = 0;
-    if (base && base->can_be_cast_to(_game_engine_ctf, (const void **)&v) && v) {
-        e_player_speed_setting sp = v->get_carrier_traits()->get_movement_traits()->m_speed;
-        if (sp >= _e_player_speed_setting_default) // 100% or faster: don't juggle!
+    if (base && base->can_be_cast_to(_game_engine_type_ctf, (const void **)&v) && v) {
+        e_player_speed_setting sp = v->get_carrier_traits()->get_movement_traits()->m_speed_setting;
+        if (sp >= k_default_player_speed) // 100% or faster: don't juggle!
             return false;
     }
     return true;
@@ -348,30 +348,30 @@ static bool bot_oddball_should_drop(s_bot_brain &brain, long player_abs, long no
 
 // ---- 3. KOTH Craft: Legal Ordered Pre-Rotation & Choke Guarding ----
 
-// Checks whether the hill is about to move (`hill_move_ticks <= 270` = 9s) and, ONLY when the variant uses
-// sequential ordered hills (`_area_cycle_in_order`), returns the next ordered hill area.
+// Checks whether the hill is about to move (`hill_timer <= 270` = 9s) and, ONLY when the variant uses
+// sequential ordered hills (`_area_cycle_sequential`), returns the next ordered hill area.
 // NEVER reads or cheats random next hills (`_area_cycle_random`)!
 static const c_area *bot_king_next_ordered_hill(long *out_ticks_left, bool *out_is_random)
 {
     if (out_ticks_left) *out_ticks_left = -1;
     if (out_is_random) *out_is_random = false;
     s_game_engine_globals *ge = game_engine_globals;
-    if (!ge || ge->game_engine_index != _game_engine_king)
+    if (!ge || ge->game_engine_index != _game_engine_type_king)
         return 0;
     const c_game_variant *gv = current_game_variant();
     const c_game_engine_base_variant *base = gv ? gv->get_active_variant() : 0;
     const c_game_engine_king_variant *kv = 0;
-    if (!base || !base->can_be_cast_to(_game_engine_king, (const void **)&kv) || !kv)
+    if (!base || !base->can_be_cast_to(_game_engine_type_king, (const void **)&kv) || !kv)
         return 0;
     if (kv->m_moving_hill == 0)
         return 0; // stationary hill
-    long ticks_left = ge->king().hill_move_ticks;
+    long ticks_left = ge->king().hill_timer;
     if (out_ticks_left) *out_ticks_left = ticks_left;
-    if (kv->m_moving_hill_order != _area_cycle_in_order) {
+    if (kv->m_moving_hill_order != _area_cycle_sequential) {
         if (out_is_random) *out_is_random = true;
         return 0; // random hill order: NEVER cheat RNG!
     }
-    c_area_set<c_area, 10> &set = ge->king().areas;
+    c_area_set<c_area, 10> &set = ge->king().the_hills;
     long n = set.m_area_count;
     if (n <= 1 || n > 10)
         return 0;
@@ -396,7 +396,7 @@ static bool g_inf_stronghold_valid = false;
 
 // Picks one shared high-ground / defensible stronghold for Infection survivors (respecting any live human
 // survivor's chosen hold area!) so survivors hold crossfire together instead of fleeing solo into corners.
-static bool bot_infection_stronghold(const game_engine_infection_state &inf, long now_tick, real_point3d *out_pos)
+static bool bot_infection_stronghold(const s_infection_globals &inf, long now_tick, real_point3d *out_pos)
 {
     if (g_inf_stronghold_valid && now_tick >= g_inf_stronghold_tick && now_tick - g_inf_stronghold_tick < 300) {
         *out_pos = g_inf_stronghold_pos;
@@ -411,7 +411,7 @@ static bool bot_infection_stronghold(const game_engine_infection_state &inf, lon
     bool has_human = false;
     for (int p = 0; p < 16; p++) {
         const s_obj_player &o = g_obj_players[p];
-        if (!o.present || !o.alive || (inf.zombies & (1 << p)) != 0)
+        if (!o.present || !o.alive || (inf.zombie_bitvector & (1 << p)) != 0)
             continue;
         if (!o.bot && !has_human) {
             anchor = o.pos;

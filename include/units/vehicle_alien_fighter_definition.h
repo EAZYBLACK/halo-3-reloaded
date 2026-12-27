@@ -6,11 +6,11 @@
 
 // Alien fighter handling parameters.
 struct s_vehicle_alien_fighter_definition {
-  s_vehicle_steering_control_definition steering_control;
-  s_vehicle_turning_control_definition turning_control;
-  physics_variable_speed forward_speed;
-  physics_variable_speed vertical_speed;
-  float flying_torque_scale;
+  s_vehicle_steering_control_definition steering;
+  s_vehicle_turning_control_definition turning;
+  physics_variable_speed speed;
+  physics_variable_speed slide;
+  float torque_scale;
   float fixed_gun_yaw;
   float fixed_gun_pitch;
   float maximum_trick_frequency;
@@ -18,8 +18,8 @@ struct s_vehicle_alien_fighter_definition {
   float roll_trick_duration;
   float zero_gravity_speed;
   float full_gravity_speed;
-  float strafe_boost_scale;
-  float off_stick_decel_scale;
+  float strafe_boost_scale_factor;
+  float finger_off_stick_deceleration_factor;
   float cruising_throttle;
   float dive_speed_scale;
 };

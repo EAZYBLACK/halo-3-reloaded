@@ -5,6 +5,6 @@
 
 struct s_physics_model_instance;
 
-bool physics_model_instance_new(s_physics_model_instance *out,long index);
+bool physics_model_instance_new(s_physics_model_instance *instance,long object_index);
 
 #endif // PHYSICS_PHYSICS_MODELS_H

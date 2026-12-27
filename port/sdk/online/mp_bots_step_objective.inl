@@ -15,13 +15,13 @@ bool s_bot_now::objective()
         context.score=score_slot>=0?(int)g_world.side_score[score_slot]:0;
         context.objective=g_game.objective && !bot_ab_off(p,_bot_ab_objective);
         context.carrying=carried!=nullptr;
-        if (!carried && g_game.engine==_game_engine_ctf && now_tick<brain.juggle_regrab_until &&
+        if (!carried && g_game.engine==_game_engine_type_ctf && now_tick<brain.juggle_regrab_until &&
             game_engine_globals && horizon.goal==lg_deliver) {
             const auto *ge=game_engine_globals;
             for (int i=0;i<ge->multiplayer_weapon_count && i<8;i++) {
                 const auto &item=ge->multiplayer_weapons[i];
                 real_point3d pos;
-                if (item.weapon_index==horizon.carried_object && item.carrier_player_index==NONE &&
+                if (item.weapon_index==horizon.carried_object && item.owner_player_index==NONE &&
                     obj_reported_position(p,now_tick,item,&pos) && vec_dist_sq(my_pos,pos)<100.f)
                     context.regrab=true;
             }
@@ -117,7 +117,7 @@ bool s_bot_now::objective()
                 task.pos.y += (task.dest.y - at.y) * 0.35f;
                 task.pos.z += (task.dest.z - at.z) * 0.35f;
             }
-            if (g_game.engine == _game_engine_oddball && !carried && !in_vehicle &&
+            if (g_game.engine == _game_engine_type_oddball && !carried && !in_vehicle &&
                 !bot_ab_off(player_absolute_index, _bot_ab_pursuit)) {
                 const auto report = director_contact((int)player_absolute_index, (int)task.player_abs, now_tick, false);
                 journey_observe(settled, task.object_index, at, report.tick,
@@ -157,7 +157,7 @@ bool s_bot_now::objective()
     } else if (task.kind == _bot_task_take) {
         // (A flag at home is fixed to its stand, so whether somebody has it is asked of the game, not of the object.)
         const s_multiplayer_weapon_tracker *tr = bot_objective_tracker(task.object_index);
-        if (tr && tr->carrier_player_index == NONE &&
+        if (tr && tr->owner_player_index == NONE &&
             object_try_and_get_unsafe_and_verify_type(task.object_index, _object_mask_all))
         {
             object_get_origin(task.object_index, &task.pos);
@@ -264,7 +264,7 @@ bool s_bot_now::objective()
         fi.hurt_by_him = (best_enemy_unit != 0 && (best_enemy_handle & 0xFFFF) == brain.last_attacker_abs &&
             now_tick - brain.last_damage_tick <= 60);
         fi.last_damage_tick = brain.last_damage_tick;
-        if (g_game.engine == _game_engine_oddball && task.kind == _bot_task_hunt &&
+        if (g_game.engine == _game_engine_type_oddball && task.kind == _bot_task_hunt &&
             fi.enemy && !fi.enemy_is_quarry && !carried && !in_vehicle)
             pass_contact = journey_pass_contact(my_pos, task.pos, enemy_pos, fi.hurt_by_him,
                 best_enemy_dist < 2.5f || (recently_hit && cur_shield < 0.35f));

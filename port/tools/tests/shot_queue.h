@@ -1,6 +1,7 @@
 // One ordinary weapon fire event at a time. Preserve the sequence of field
 // calls with a 32-bit cell per scalar. No real bit packing or vector codecs.
-struct c_bitstream {
+class c_bitstream {
+public:
     int m_data_size_alignment;
     unsigned char *data;
     long size,pos;
@@ -38,19 +39,19 @@ void simulation_read_quantized_node_space_position(c_bitstream *p,real_point3d *
     assert(position_bits_requested==bits); point->x=float(p->read_integer("",bits));
 }
 void predicted_aim_assist_encode(c_bitstream *p,const s_player_predicted_aim_assist *a) {
-    p->write_integer("",a->target,32);
+    p->write_integer("",a->entity_index,32);
 }
 bool predicted_aim_assist_decode(c_bitstream *p,s_player_predicted_aim_assist *a) {
-    a->target=p->read_integer("",32); return true;
+    a->entity_index=p->read_integer("",32); return true;
 }
 void aim_assist_targeting_encode(c_bitstream *p,const s_aim_assist_targeting_result *a) {
-    p->write_integer("",a->target_object_index,32);
+    p->write_integer("",a->object_index,32);
 }
 bool aim_assist_targeting_decode(c_bitstream *p,s_aim_assist_targeting_result *a) {
-    a->target_object_index=p->read_integer("",32); return true;
+    a->object_index=p->read_integer("",32); return true;
 }
-long bitstream_encode_unit_vector(const real_vector3d *v) { return int(v->i); }
-void bitstream_decode_unit_vector(long i,real_vector3d *v) { v->i=float(i); }
+long quantize_unit_vector3d(const real_vector3d *v) { return int(v->i); }
+void bitstream_read_unit_vector(long i,real_vector3d *v) { v->i=float(i); }
 
 using c_simulation_event_definition=c_simulation_weapon_fire_event_definition;
 struct c_simulation_type_collection {
@@ -64,7 +65,7 @@ c_simulation_world *simulation_get_world() { return &world; }
 enum { _simulation_queue_element_type_event, k_simulation_event_type_count };
 struct s_simulation_queue_decoded_event_data {
     e_simulation_event_type event_type;
-    long reference_count,references[2];
+    long reference_count,gamestate_indices[2];
     alignas(s_simulation_weapon_fire_event_data) unsigned char payload[1024];
     long payload_size;
 };

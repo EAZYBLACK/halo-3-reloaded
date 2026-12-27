@@ -1,44 +1,58 @@
 #ifndef SAVED_GAMES_SAVED_FILM_SLOT_TYPES_H
 #define SAVED_GAMES_SAVED_FILM_SLOT_TYPES_H
 #include "cseries/async_double_buffer.h"
-struct s_saved_film_async_state
+// The memory that films (playback history) and the screenshot tool share: only one of them can hold it at a time.
+class c_saved_film_scratch_memory
 {
-    s_saved_film_async_state();
+public:
+    enum e_system
+    {
+        _system_film_history = 0,
+        _system_screenshot,
+        k_system_count
+    };
+    enum e_system_state
+    {
+        _system_state_none = 0,
+        _system_state_acquired
+    };
+    struct s_system_data
+    {
+        s_system_data();
 
-    long state;
-    long count;
-    void *memory;
-    long memory_size;
-    c_async_double_buffer async_buffer;
-};
+        long state;                            // e_system_state
+        long reference_count;
+        void *buffer;
+        long buffer_length;
+        c_async_double_buffer buffer_set;
+    };
 
-typedef char saved_film_async_state_size[(sizeof(void *) != 4 || ((sizeof(s_saved_film_async_state) == 0x98))) ? 1 : -1];
-
-struct s_saved_film_slot_globals
-{
-    __forceinline s_saved_film_slot_globals()
+    __forceinline c_saved_film_scratch_memory()
     {
         unsigned long count = 2;
         long index = 0;
         do
         {
             --count;
-            streams[index].state = 0;
-            streams[index].count = 0;
-            streams[index].memory = 0;
-            streams[index].memory_size = 0;
+            m_systems[index].state = _system_state_none;
+            m_systems[index].reference_count = 0;
+            m_systems[index].buffer = 0;
+            m_systems[index].buffer_length = 0;
             ++index;
         } while (count != 0);
     }
-    ~s_saved_film_slot_globals() {}
+    ~c_saved_film_scratch_memory() {}
 
-    bool initialized;
-    void *memory_blocks[1];
-    long memory_size;
-    s_saved_film_async_state streams[2];
+    void memory_initialize();
+    s_system_data *try_and_acquire(long system);
+
+    bool m_initialized;
+    void *m_buffer[1];
+    long m_buffer_length;
+    s_system_data m_systems[k_system_count];
 };
 
-
-typedef char saved_film_slot_globals_size[(sizeof(void *) != 4 || sizeof(s_saved_film_slot_globals) == 0x13c) ? 1 : -1];
-extern "C" s_saved_film_slot_globals g_saved_film_slots;
+typedef char saved_film_async_state_size[(sizeof(void *) != 4 || ((sizeof(c_saved_film_scratch_memory::s_system_data) == 0x98))) ? 1 : -1];
+typedef char saved_film_slot_globals_size[(sizeof(void *) != 4 || sizeof(c_saved_film_scratch_memory) == 0x13c) ? 1 : -1];
+extern "C" c_saved_film_scratch_memory g_saved_film_scratch_memory;
 #endif

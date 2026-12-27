@@ -5,19 +5,29 @@
 class ik_point_iterator
 {
 public:
+    // values of ik_point_iterator::pass
+    enum e_weapon_iterator_search_pass
+    {
+        _source_mode_and_weapon = 0,
+        _source_mode_universal_weapon,
+        _universal_mode_source_weapon,
+        _universal_mode_universal_weapon,
+        k_total_weapon_search_passes
+    };
+
     __forceinline ik_point_iterator()
     {
-        marker = NONE;
-        attach_to_marker = NONE;
+        marker_name = NONE;
+        attach_to_marker_name = NONE;
         index = NONE;
-        mode = 0;
+        pass = _source_mode_and_weapon;
         mode_name = NONE;
         weapon_class_name = NONE;
     }
-    long marker;
-    long attach_to_marker;
+    long marker_name;
+    long attach_to_marker_name;
     short index;
-    short mode;
+    short pass;
     long mode_name;
     long weapon_class_name;
 };

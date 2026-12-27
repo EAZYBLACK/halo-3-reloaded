@@ -453,13 +453,13 @@ phys_rigid_body_deactivator::sleep_detector_kind phys_rigid_body::get_deactivato
 // 0x649938
 phys_motion *phys_rigid_body::get_stored_dynamic_motion()
 {
-    if (m_motion.get_type_id() != 6 && m_motion.get_type_id() != 7) return 0;
+    if (m_motion.get_type_id() != phys_motion::MOTION_KEYFRAMED && m_motion.get_type_id() != phys_motion::MOTION_FIXED) return 0;
     else return m_motion.m_saved_motion;
 }
 // 0x649960
 const phys_motion *phys_rigid_body::get_stored_dynamic_motion() const
 {
-    if (m_motion.get_type_id() != 6 && m_motion.get_type_id() != 7) return 0;
+    if (m_motion.get_type_id() != phys_motion::MOTION_KEYFRAMED && m_motion.get_type_id() != phys_motion::MOTION_FIXED) return 0;
     else return m_motion.m_saved_motion;
 }
 // 0x649988
@@ -481,7 +481,7 @@ void phys_rigid_body::refresh_warped_body(phys_entity *body)
             phys_simulation::collide_entities_broadphase_discrete(&entity, 1, world);
         if (!body->is_body_active()) {
             if (world->m_wake_on_body_move) {
-                if (owner_rigid_body->m_motion.m_type != 7)
+                if (owner_rigid_body->m_motion.get_type_id() != phys_motion::MOTION_FIXED)
                     body->activate();
             }
             phys_world_callback_util::notify_inactive_entity_moved(world, body);
@@ -643,14 +643,14 @@ void phys_rigid_body::check_performance() const
         int type = shape->get_type_id();
         if (type == 10)
             static_cast<const phys_compound_shape *>(shape)->get_child_shape_count();
-        if (m_motion.m_type != 7 && (type == 27 || type == 19)) {
+        if (m_motion.get_type_id() != phys_motion::MOTION_FIXED && (type == 27 || type == 19)) {
             const phys_shape_container *container = shape->get_shape_container();
             container->get_child_shape_count();
         }
         if (type == 2) {
             static_cast<const phys_compound_shape *>(m_collider.m_proxy_shape)->get_child_shape_count();
         }
-        if (m_motion.m_type != 7 && type == 11)
+        if (m_motion.get_type_id() != phys_motion::MOTION_FIXED && type == 11)
             static_cast<const phys_compound_shape *>(shape)->get_child_shape_count();
     }
 }

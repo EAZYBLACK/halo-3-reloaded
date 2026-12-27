@@ -4,10 +4,20 @@
 typedef void (*hs_evaluate_function_definition)(short function_index, long thread_index, bool initialize);
 
 // The formal parameter count and types follow the evaluate and parse callbacks.
+// bits of hs_function_definition::flags
+enum
+{
+    _hs_function_flag_command_script_atom = 0,
+    _hs_function_flag_internal,
+    _hs_function_flag_debug,
+    NUMBER_OF_HS_FUNCTION_FLAGS
+};
+
 struct hs_function_definition
 {
     short return_type;
-    unsigned short flags;
+    unsigned char flags;
+    unsigned char pad;
     hs_evaluate_function_definition evaluate;
     void *parse;
     short formal_parameter_count;

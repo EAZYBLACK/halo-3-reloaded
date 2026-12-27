@@ -3,12 +3,11 @@
 
 #include "cache/cache_files_globals_types.h"
 #include "cache/cache_file_runtime_globals.h"
-struct cache_files_windows_range {
-  long minimum;
-  long maximum;
-  long value;
+struct s_map_file_table {
+  long map_file_index_start;
+  long map_file_index_end;
+  long size;
 };
-extern "C" const cache_files_windows_range k_cache_file_ranges[5];
-extern "C" void lruv_complete_request(int, int, int);
+extern "C" const s_map_file_table g_map_file_table[5];
 
 #endif // CACHE_CACHE_FILES_WINDOWS_DEPENDENCIES_H

@@ -50,8 +50,8 @@ static void reason_people(long now,bool reset)
             track.unit=me.unit;
             track.vitality=vitality;
         }
-        if (vitality<track.vitality-0.02f && u->object.damage_owner.player_index!=NONE) {
-            const int by=(int)(u->object.damage_owner.player_index&0xFFFF);
+        if (vitality<track.vitality-0.02f && u->object.damage_owner.damage_owner_player_index!=NONE) {
+            const int by=(int)(u->object.damage_owner.damage_owner_player_index&0xFFFF);
             if (by<16 && by!=p && g_obj_players[by].present && g_obj_players[by].side!=me.side)
                 track.hit_tick=now;
         }

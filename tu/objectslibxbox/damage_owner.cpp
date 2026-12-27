@@ -17,16 +17,16 @@ const s_damage_owner k_damage_owner_unknown = { -1, -1, -1, 0 };
 // @rdata-end
 
 // match: 0x11f6b0: the inline boundary keeps the false-result copy after the vehicle test and the non-vehicle branch leading directly to the driver check.
-static __forceinline bool try_get_vehicle_auto_control_damage_owner(vehicle_datum *vehicle, long vehicle_index, s_damage_owner *owner)
+static __forceinline bool try_get_auto_turret_damage_owner(vehicle_datum *vehicle, long vehicle_index, s_damage_owner *owner)
 {
     bool result = false;
-    s_vehicle_auto_control *control = vehicle_get_auto_control(vehicle->vehicle.type_state, vehicle_index);
-    if (control)
+    c_vehicle_auto_turret *auto_turret = vehicle->vehicle.type_component.get_auto_turret(vehicle_index);
+    if (auto_turret)
     {
         bool found = false;
-        if (control->active)
+        if (auto_turret->m_damage_owner_valid)
         {
-            *owner = control->damage_owner;
+            *owner = auto_turret->m_damage_owner;
             found = true;
         }
         result = found;
@@ -40,35 +40,35 @@ static __forceinline void damage_owner_get_object_owner(long object_index, s_dam
 }
 
 // @address 0x11f6b0 ?damage_compute_damage_owner_from_object_index@@YAXJPAUs_damage_owner@@@Z
-void damage_compute_damage_owner_from_object_index(long object_index, s_damage_owner *owner)
+void damage_compute_damage_owner_from_object_index(long object_index, s_damage_owner *damage_owner)
 {
     if (object_index != -1)
     {
         unit_datum *object = (unit_datum *)object_get(object_index);
         bool handled = false;
-        if ((1 << object->object.type) & 0x1003)
+        if ((1 << object->object.type) & _object_mask_unit)
         {
-            if (((1 << object->object.type) & 2) && try_get_vehicle_auto_control_damage_owner((vehicle_datum *)object, object_index, owner))
+            if (((1 << object->object.type) & _object_mask_vehicle) && try_get_auto_turret_damage_owner((vehicle_datum *)object, object_index, damage_owner))
             {
                 handled = true;
             }
-            else if (object->unit.driver_object_index != -1)
+            else if (object->unit.motion_control_unit_index != -1)
             {
                 handled = true;
-                damage_compute_damage_owner_from_object_index(object->unit.driver_object_index, owner);
+                damage_compute_damage_owner_from_object_index(object->unit.motion_control_unit_index, damage_owner);
             }
             else if (object->unit.actor_index != -1 || object->unit.player_index != -1)
             {
-                owner->set(object_index, object->unit.player_index, object->unit.team);
+                damage_owner->set(object_index, object->unit.player_index, object->unit.team_index);
                 handled = true;
             }
         }
         if (!handled)
-            damage_owner_get_object_owner(object_index, owner);
+            damage_owner_get_object_owner(object_index, damage_owner);
     }
     else
     {
-        memcpy(owner, &k_damage_owner_unknown, sizeof(*owner));
+        memcpy(damage_owner, &k_damage_owner_unknown, sizeof(*damage_owner));
     }
 }
 

@@ -8,12 +8,12 @@
 struct bsp2d_node
 {
     real_plane2d plane;
-    short children[2];
+    short child_indices[2];
 };
 typedef char bsp2d_node_size_check[(sizeof(bsp2d_node) == 0x10) ? 1 : -1];
 
 struct bsp2d;
 
-long bsp2d_test_point(const bsp2d *bsp, const real_point2d *point, long index);
+long bsp2d_test_point(const bsp2d *bsp, const real_point2d *point, long child_index);
 
 #endif // PHYSICS_BSP2D_H

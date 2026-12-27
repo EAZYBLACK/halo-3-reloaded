@@ -7,7 +7,7 @@
 #include "rasterizer/rasterizer_index_buffer.h"
 #include "tag_files/tag_types.h"
 class c_rasterizer_vertex_buffer;
-struct s_geometry_globals;
+struct s_resource_runtime_manager_allocation;
 
 // One element of a render geometry API resource's vertex or index buffer block. March reads it as
 // c_typed_tag_interop<s_render_*_buffer_descriptor, s_tag_d3d_*_buffer> (tag_vertex_buffers.cpp): a tag interop

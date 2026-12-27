@@ -31,8 +31,8 @@ public:
     }
 
     ROCKALL_FRONT_END *m_rockall_front_end;
-    long m_allocation_count;
-    bool m_locked;
+    long m_extant_allocation_count;
+    bool m_is_debug_heap;
 };
 
 struct s_data_array;
@@ -44,17 +44,17 @@ class c_simulation_distributed_world;
 // after this record; that status is not stored here.
 struct s_network_shared_memory_globals
 {
-    unsigned long reserved_0000;
-    long total;
-    void *low;
-    void *high;
-    bool initialized;
-    c_simulation_distributed_world *distributed_world;
-    s_data_array *views;
-    s_data_array *distributed_views;
+    unsigned long current_configuration;
+    long physical_memory_size;
+    void *physical_memory_low_address;
+    void *physical_memory_high_address;
+    bool distributed_simulation_available;
+    c_simulation_distributed_world *simulation_distributed_world;
+    s_data_array *simulation_view_data_array;
+    s_data_array *simulation_distributed_view_data_array;
     long heap_size;
     c_rockall_heap *heap;
-    void *heap_memory;
+    void *heap_buffer;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

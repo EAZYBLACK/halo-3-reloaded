@@ -14,30 +14,30 @@ int sounds;
 void object_impulse_sound_new(long, long, int, real_vector3d *, real_vector3d *, float) { ++sounds; }
 
 struct vehicle_datum {
-    struct { int definition_index, havok_component; real_vector3d forward, translational_velocity; } object;
+    struct { int definition_index, havok_component_index; real_vector3d forward, translational_velocity; } object;
     struct {
         struct { real_vector2d xy; float i; } throttle;
         float throttle_scale;
-        int driver_object_index, control_flags;
+        int motion_control_unit_index, control_flags;
     } unit;
-    struct { int grounded; } vehicle;
+    struct { int slipping_wheels_bit_vector; } vehicle;
 } car;
 void set_input(float x, float y) { car.unit.throttle = {{x,y},x}; }
-struct s_havok_vehicle_friction_point_definition { unsigned flags; } points[4];
+struct s_friction_point_definition { unsigned flags; } points[4];
 struct s_havok_vehicle_physics_definition { s_tag_block friction_points, anti_gravity_points; };
-struct vehicle_definition { s_havok_vehicle_physics_definition havok_vehicle_physics; } definition;
+struct vehicle_definition { s_havok_vehicle_physics_definition physics; } definition;
 struct s_friction_vehicle_physics_point_datum {
-    float forward_velocity;
-    bool grounded, sliding, braking;
-    real_matrix4x3 matrix;
-    real_point3d position;
+    float ground_friction_velocity;
+    bool on_ground, sliding, braking;
+    real_matrix4x3 rotation_matrix;
+    real_point3d ground_position;
 };
 struct s_havok_vehicle_physics_instance {
-    s_havok_vehicle_physics_definition *definition;
+    s_havok_vehicle_physics_definition *physics;
     s_friction_vehicle_physics_point_datum friction_points[4];
-    struct { float strength; } anti_gravity_points[1];
-    int previous_grounded_friction_point_count, previous_active_anti_gravity_point_count;
-    float mass, load_torque;
+    struct { float antigrav_fraction; } anti_gravity_points[1];
+    int friction_points_on_slip_surface_count, anti_gravity_points_on_slip_surface_count;
+    float mass, wheel_total_frictional_torque;
     real_matrix4x3 world_matrix;
 } world;
 struct s_vehicle_human_jeep_definition {
@@ -47,22 +47,22 @@ struct s_vehicle_human_jeep_definition {
 struct s_vehicle_human_tank_definition {
     s_vehicle_engine_definition engine;
     float wheel_circumference;
-    struct { float positive_limit; } forward_differential, reverse_differential;
+    struct { float maximum_forward_speed; } forward_differential, reverse_differential;
 } tank_def;
 #include "units/vehicle_counters.h"
 struct c_vehicle_type_human_jeep {
     s_vehicle_engine engine;
-    c_vehicle_stop_counter stop_counter;
-    c_vehicle_braking_counter braking_counter;
-    float turning_value, steering_value, velocity_value;
-    bool e_braking;
-    real_vector3d up;
+    c_vehicle_stop_counter m_stop_counter;
+    c_vehicle_braking_counter m_braking_counter;
+    float turn, wheel, rear_wheel;
+    bool m_control_e_brake;
+    real_vector3d m_grounded_up_vector;
     void update_physics(long,s_havok_vehicle_physics_instance *);
 } jeep;
 struct c_vehicle_type_human_tank {
     s_vehicle_engine m_engine;
     c_vehicle_stop_counter m_stop_counter;
-    float m_left_tread_position, m_right_tread_position, m_differential;
+    float m_left_tread, m_right_tread, m_differential;
     void compute_tread_speeds(long,float *,float *);
     void update_physics(long,s_havok_vehicle_physics_instance *);
 } tank;
@@ -82,7 +82,7 @@ void human_tank_physics_get_throttle(long, real_vector3d *v) {
 
 // The tests supply straight wheels and identity rotation and inertia.
 void human_jeep_matrix4x3_rotation_from_quaternion(real_matrix4x3 *, real_quaternion *) { assert(false); }
-void matrix4x3_compute_product(real_matrix4x3 *, real_matrix4x3 *, real_matrix4x3 *) { assert(false); }
+void matrix4x3_multiply(real_matrix4x3 *, real_matrix4x3 *, real_matrix4x3 *) { assert(false); }
 void matrix3x3_multiply(real_matrix3x3 *, real_matrix3x3 *, real_matrix3x3 *) {}
 auto matrix3x3_transpose(real_matrix3x3 *a, real_matrix3x3 *) { return a; }
 void matrix3x3_transform_vector(real_matrix3x3 *, real_vector3d *v, real_vector3d *out) { *out = *v; }

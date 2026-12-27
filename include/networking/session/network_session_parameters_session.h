@@ -7,12 +7,12 @@
 
 class c_bitstream;
 
-bool remote_join_data_decode_function(c_bitstream *stream, void *update_message, long size);
-void remote_join_data_encode_function(c_bitstream *stream, const void *update_message, long size);
-void session_size_encode_function(c_bitstream *packet, const void *data, long size);
-bool session_size_decode_function(c_bitstream *stream,void *data,long size);
-void session_mode_encode_function(c_bitstream *packet, const void *data, long size);
-bool session_mode_decode_function(c_bitstream *stream, void *data, long size);
-bool host_frame_quality_decode(c_bitstream *stream, unsigned long *out);
+bool remote_join_data_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size);
+void remote_join_data_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size);
+void session_size_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size);
+bool session_size_decode_function(c_bitstream *bitstream,void *update_message,long update_message_size);
+void session_mode_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size);
+bool session_mode_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size);
+bool host_frame_quality_decode_function(c_bitstream *stream, unsigned long *out);
 
 #endif // NETWORKING_SESSION_NETWORK_SESSION_PARAMETERS_SESSION_H

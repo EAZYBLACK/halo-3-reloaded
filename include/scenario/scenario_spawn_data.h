@@ -28,8 +28,8 @@ struct s_scenario_spawn_data
     unsigned long : 32;
     unsigned long : 32;
     s_tag_block dynamic_spawn_overloads;
-    s_tag_block static_respawn_zones;
-    s_tag_block static_initial_spawn_zones;
+    s_tag_block scenario_respawn_zones;
+    s_tag_block scenario_initial_spawn_zones;
 };
 
 typedef char scenario_spawn_data_size[(sizeof(s_scenario_spawn_data) == 0x6c) ? 1 : -1];

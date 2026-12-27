@@ -224,8 +224,8 @@ void phys_array_writer::null_terminate()
 {
   phys_array<char> *buffer = array;
   int required = buffer->m_size + 1;
-  if ((int)(buffer->m_capacity_and_flags & 0x3fffffff) < required) {
-    int grown_capacity = (buffer->m_capacity_and_flags & 0x3fffffff) << 1;
+  if ((int)(buffer->m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK) < required) {
+    int grown_capacity = (buffer->m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK) << 1;
     phys_array_util::reserve_array_storage(buffer, required < grown_capacity ? grown_capacity : required, 1);
   }
   array->m_data[array->m_size] = 0;
@@ -252,7 +252,7 @@ int phys_array_writer::write(const void *source_buffer, int byte_count)
     int avail_bytes = len - position;
     if (byte_count > avail_bytes) {
         int n = (len - avail_bytes) + byte_count;
-        int cap = s->m_capacity_and_flags & 0x3fffffff;
+        int cap = s->m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK;
         int need = n + 1;
         if (cap < need) {
             int doubled_cap = cap << 1;
@@ -262,7 +262,7 @@ int phys_array_writer::write(const void *source_buffer, int byte_count)
         array->m_size = n;
         array->m_data[n] = 0;
     } else {
-        if ((s->m_capacity_and_flags & 0x3fffffff) > len)
+        if ((s->m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK) > len)
             s->m_data[len] = 0;
     }
     ::phys_string::mem_copy(array->m_data + position, source_buffer, byte_count);

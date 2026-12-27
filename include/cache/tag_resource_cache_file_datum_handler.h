@@ -15,7 +15,7 @@ public:
     virtual c_basic_buffer<void> get_control_data(long resource_handle, bool optional) = 0;
     virtual c_tag_resource_fixup get_root_address_fixup(long resource_handle) = 0;
     virtual bool is_streamed(long resource_handle) = 0;
-    virtual void *get_permanent_resource_root_address(long resource_handle, bool optional);
+    virtual void *get_permanent_resource_root_address(long resource_handle, bool is_optional);
     virtual long get_resource_definition(long resource_handle) = 0;
     virtual long get_resource_owner(long resource_handle) = 0;
     virtual c_wrapped_array<const s_tag_resource_fixup_location> get_control_fixups(long resource_handle) = 0;
@@ -23,10 +23,10 @@ public:
     virtual c_wrapped_array<const s_tag_resource_interop_location> get_interop_locations(long resource_handle) = 0;
     virtual bool any_pageable_data(long resource_handle) = 0;
     virtual bool any_optional_data(long resource_handle) = 0;
-    virtual long get_required_page_index(long resource_handle) = 0;
-    virtual long get_optional_page_index(long resource_handle) = 0;
-    virtual unsigned long get_pageable_offset(long resource_handle) = 0;
-    virtual unsigned long get_optional_offset(long resource_handle) = 0;
+    virtual long get_pageable_location_handle(long resource_handle) = 0;
+    virtual long get_optional_location_handle(long resource_handle) = 0;
+    virtual unsigned long get_pageable_location_offset(long resource_handle) = 0;
+    virtual unsigned long get_optional_location_offset(long resource_handle) = 0;
 #if !defined(_XBOX) || defined(__clang__)
     virtual bool is_optional(long resource_handle) = 0;
 #endif

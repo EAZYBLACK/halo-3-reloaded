@@ -12,12 +12,12 @@ public:
     __forceinline c_online_find_friend_task()
         : c_overlapped_task(0, 0)
     {
-        m_controller_index = _controller_index_none;
+        m_controller_index = k_no_controller;
         m_enumeration_handle = (void *)-1;
         memset(m_friends, 0, sizeof(m_friends));
         m_friend_count = 0;
     }
-    __forceinline c_online_find_friend_task(const char *file, long line, e_controller_index controller_index, unsigned __int64 xuid)
+    __forceinline c_online_find_friend_task(const char *file, long line, e_controller_index controller_index, unsigned __int64 target_xuid)
         : c_overlapped_task(file, line)
     {
         m_controller_index = controller_index;
@@ -35,13 +35,13 @@ public:
         m_friend_count = other.m_friend_count;
         return *this;
     }
-    unsigned long get_friend_count() const { return m_friend_count; }
+    unsigned long get_friends_count() const { return m_friend_count; }
     const XONLINE_FRIEND *get_friend(long index) const { return &m_friends[index]; }
     e_controller_index get_controller_index() const { return m_controller_index; }
     virtual ~c_online_find_friend_task();
     virtual const char *get_context_string() const;
-    virtual unsigned long start(void *overlapped);
-    virtual void success(unsigned long friend_count);
+    virtual unsigned long start(void *platform_handle);
+    virtual void success(unsigned long return_result);
     virtual void complete();
     virtual void reset();
 private:

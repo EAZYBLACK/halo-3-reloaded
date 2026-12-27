@@ -67,8 +67,8 @@ void c_xaudio_voice_speaker_datum::calculate(const X3DAUDIO_HANDLE &handle, long
         X3DAUDIO_CALCULATE_LPF_DIRECT | X3DAUDIO_CALCULATE_MATRIX, &settings);
     m_reverb_level = settings.ReverbLevel;
     m_distance = settings.EmitterToListenerDistance;
-    float direct_lpf = update->direct_lpf * settings.LPFDirectCoefficient;
-    float reverb_lpf = update->reverb_lpf * settings.LPFReverbCoefficient;
+    float direct_lpf = update->obstruction * settings.LPFDirectCoefficient;
+    float reverb_lpf = update->occlusion * settings.LPFReverbCoefficient;
     if (update->flags & (1 << _platform_sound_voice_update_immediate_bit))
     {
         m_direct_lpf = direct_lpf;
@@ -76,8 +76,8 @@ void c_xaudio_voice_speaker_datum::calculate(const X3DAUDIO_HANDLE &handle, long
     }
     else
     {
-        interpolate_scalar(&m_direct_lpf, direct_lpf, update->reverb_rate);
-        interpolate_scalar(&m_reverb_lpf, reverb_lpf, update->direct_rate);
+        interpolate_scalar(&m_direct_lpf, direct_lpf, update->obstruction_interpolation_speed);
+        interpolate_scalar(&m_reverb_lpf, reverb_lpf, update->occlusion_interpolation_speed);
     }
     m_doppler = settings.DopplerFactor;
 }
@@ -89,7 +89,7 @@ static __forceinline float sound_xaudio_xenon_3d_voice_calculate_fancy_distance_
     if (distance >= transform->attack_distance)
         return calculate_simple_distance_attenuation(transform->minimum_distance, transform->maximum_distance, distance);
     return calculate_simple_distance_attenuation(transform->maximum_distance - transform->attack_distance,
-        transform->maximum_distance - transform->silence_distance, transform->maximum_distance - distance);
+        transform->maximum_distance - transform->silence_radius, transform->maximum_distance - distance);
 }
 
 static __forceinline double sound_xaudio_xenon_3d_voice_bend_to_octaves(double bend)
@@ -102,9 +102,9 @@ static __forceinline void sound_xaudio_xenon_3d_voice_cross_mix(float *right, fl
     float old_energy = (*left) * (*left) + (*right) * (*right);
     // match: 0x3102a8: retain the existing nonnegative-energy assumption for the inline sqrt path.
     __assume(old_energy >= 0.0f);
-    float new_right = (*right) * cross_mix->direct;
-    new_right += (*left) * cross_mix->cross;
-    float new_left = (*left) * cross_mix->direct + new_right * cross_mix->cross;
+    float new_right = (*right) * cross_mix->same_side_gain;
+    new_right += (*left) * cross_mix->opposite_side_gain;
+    float new_left = (*left) * cross_mix->same_side_gain + new_right * cross_mix->opposite_side_gain;
     float new_energy = new_left * new_left + new_right * new_right;
     if (new_energy > 0.001f)
     {
@@ -120,10 +120,10 @@ static __forceinline void sound_xaudio_xenon_3d_voice_cross_mix_b(float *right, 
     float old_energy = (*left) * (*left) + (*right) * (*right);
     // match: 0x3102a8: retain the existing nonnegative-energy assumption for the second inline sqrt path.
     __assume(old_energy >= 0.0f);
-    float cr = cross_mix->cross;
-    float new_right = (*right) * cross_mix->direct;
+    float cr = cross_mix->opposite_side_gain;
+    float new_right = (*right) * cross_mix->same_side_gain;
     new_right += (*left) * cr;
-    float new_left = (*left) * cross_mix->direct + new_right * cr;
+    float new_left = (*left) * cross_mix->same_side_gain + new_right * cr;
     float new_energy = new_left * new_left + new_right * new_right;
     if (new_energy > 0.001f)
     {
@@ -180,8 +180,8 @@ void c_xaudio_voice_speaker_datum::get_platform_output(long channel_count, const
     SOUND_XAUDIO_3D_VOICE_PAD312
     float volume = 1.0f;
     float attenuation = sound_xaudio_xenon_3d_voice_calculate_fancy_distance_attenuation(
-        &source_state->transform, m_distance);
-    volume = source_state->gain;
+        &source_state->transmission, m_distance);
+    volume = source_state->cone_rolloff_factor;
     out_platform_output->resize(channel_count * 6);
     out_platform_output->attenuation_loss = (float)(1.0 - attenuation * volume);
     out_platform_output->reverb_level = m_reverb_level * attenuation * volume;

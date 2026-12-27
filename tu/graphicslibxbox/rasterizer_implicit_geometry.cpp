@@ -1,13 +1,13 @@
 // graphicslibxbox/rasterizer_implicit_geometry.obj: from the records 0x44e660 0x467070 0x467080 0x467118 0x4677e0 0x4678e0 0x467980 0x467998
 // @flags /TP /O2
-// @address 0x1201fd4 g_rasterizer_implicit_geometry_data
+// @address 0x1201fd4 g_rasterizer_implicit_geometry_globals
 extern "C" {
-__declspec(thread) void *g_rasterizer_implicit_geometry_data;
+__declspec(thread) void *g_rasterizer_implicit_geometry_globals;
 }
 // @address 0x8e66f0 g_rasterizer_device
 #include "rasterizer/rasterizer_main_globals.h"
 #include "render/render_objects_globals.h"
-// @address 0x47dea0 implicit_geometry_new_primitive
+// @address 0x47dea0 submit_implicit_object
 // @address 0x47e7a0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_implicit_geometry_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 #include <xtl.h>
 #include "memory/tls_globals.h"
@@ -45,19 +45,12 @@ __declspec(thread) void *g_rasterizer_implicit_geometry_data;
 struct s_weighted_atmosphere_parameters;
 #include "sky_atm/atmosphere_fog_interface.h"
 #include "render/render_player_view_globals.h"
+#include "rasterizer/rasterizer_global_definitions.h"
 extern "C" {
-// @address 0x8e6889 g_decorator_albedo_active
-bool g_decorator_albedo_active;
+// @address 0x8e6889 g_use_motion_blur_alpha_blend_mode
+bool g_use_motion_blur_alpha_blend_mode;
 }
 
-enum
-{
-    _implicit_geometry_cylinder = 0,
-    _implicit_geometry_sphere,
-    _implicit_geometry_box,
-    k_implicit_geometry_sphere_bands = 32,
-    k_implicit_geometry_box_sides = 4
-};
 
 bool render_method_submit_bind_shaders(const c_render_method *render_method,
     const rasterizer_implicit_geometry_template *shader_template, e_vertex_type vertex_type,
@@ -65,27 +58,27 @@ bool render_method_submit_bind_shaders(const c_render_method *render_method,
 void render_method_submit_apply_bindings(const s_render_method_postprocess_definition *postprocess,
     const rasterizer_implicit_geometry_template *shader_template, long entry_point, long *last_sampler_textures);
 
-// @address 0x465478 render_method_submit_set_shader_state
-extern "C" bool render_method_submit_set_shader_state(const c_render_method *render_method, int vertex_type, int transfer_type, int entry_point, bool force)
+// @address 0x465478 render_method_submit_volatile_per_shader
+extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *render_method, int vertex_type, int prt_vertex_type, int entry_point, bool is_implicit_geometry)
 {
     if (!render_method)
         return false;
 
     const auto *postprocess = render_method->get_postprocess_definition();
-    const long template_index = postprocess->template_reference.index;
+    const long template_index = postprocess->m_template.index;
     if (template_index == NONE)
         return false;
 
     const auto *shader_template = (const rasterizer_implicit_geometry_template *)tag_get('rmt2', template_index);
-    if (!force && entry_point != 1 && entry_point != 10)
+    if (!is_implicit_geometry && entry_point != _entry_point_albedo && entry_point != _entry_point_shadow_generate)
     {
-        if (render_method->flags & 2)
-            render_player_view_set_atmosphere_index(render_method->atmosphere_index);
-        else if (render_method->flags & 1)
+        if (render_method->flags & FLAG(c_render_method::k_shader_flag_atmosphere_custom_settings))
+            atmosphere_fog_interface_set_atmosphere_constants_by_index(render_method->m_custom_setting_index);
+        else if (render_method->flags & FLAG(c_render_method::k_shader_flag_atmosphere_fog))
             c_atmosphere_fog_interface::disable_atmosphere();
-        else if (atmosphere_constants_index != -2)
+        else if (c_atmosphere_fog_interface::m_last_custom_index != -2)
         {
-            atmosphere_constants_index = -2;
+            c_atmosphere_fog_interface::m_last_custom_index = -2;
             c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
         }
     }
@@ -94,10 +87,10 @@ extern "C" bool render_method_submit_set_shader_state(const c_render_method *ren
         return false;
 
     if (!render_method_submit_bind_shaders(render_method, shader_template,
-        (e_vertex_type)vertex_type, (e_transfer_vector_vertex_types)transfer_type, (e_entry_point)entry_point, force))
+        (e_vertex_type)vertex_type, (e_transfer_vector_vertex_types)prt_vertex_type, (e_entry_point)entry_point, is_implicit_geometry))
         return false;
 
-    if (entry_point == 9 || entry_point == 17)
+    if (entry_point == _entry_point_dynamic_lighting || entry_point == _entry_point_dynamic_lighting_cinematic)
     {
         if (c_rasterizer::g_current_alpha_blend_mode != c_rasterizer::_alpha_blend_additive)
         {
@@ -109,13 +102,13 @@ extern "C" bool render_method_submit_set_shader_state(const c_render_method *ren
             D3DDevice_SetRenderState_DestBlend(device, 1);
         }
     }
-    else if (entry_point != 12 && !g_decorator_albedo_active)
+    else if (entry_point != _entry_point_active_camo && !g_use_motion_blur_alpha_blend_mode)
     {
-        long mode = postprocess->alpha_blend_mode;
+        long mode = postprocess->m_blend_mode;
         if (mode != c_rasterizer::g_current_alpha_blend_mode)
         {
             c_rasterizer::g_current_alpha_blend_mode = static_cast<c_rasterizer::e_alpha_blend_mode>(mode);
-            rasterizer_set_device_alpha_blend_mode(g_rasterizer_device, mode);
+            rasterizer_set_alpha_blend_mode(g_rasterizer_device, mode);
         }
     }
     render_method_submit_apply_bindings(postprocess, shader_template, entry_point, c_rasterizer::x_last_sampler_textures);
@@ -128,19 +121,19 @@ static __forceinline float circle_cosine(float angle) { return (float)cos(angle)
 }
 
 // @address 0x47de90 ?__tls_set_g_rasterizer_implicit_geometry_data_allocator@@YAXPAX@Z
-void __tls_set_g_rasterizer_implicit_geometry_data_allocator(void *allocator)
+void __tls_set_g_rasterizer_implicit_geometry_data_allocator(void *new_address)
 {
-    g_rasterizer_implicit_geometry_data = allocator;
+    g_rasterizer_implicit_geometry_globals = new_address;
 }
 
-void *implicit_geometry_new_primitive(int object_index, const void *color, const void *transform)
+void *submit_implicit_object(int object_index, const void *color, const void *transform)
 {
     void *result = 0;
-    s_implicit_geometry_globals *globals = (s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data;
-    int count = globals->count;
+    s_rasterizer_implicit_geometry_globals *globals = (s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals;
+    int count = globals->implicit_object_count;
     if (count < 64) {
-        s_implicit_geometry_primitive *primitive = &globals->primitives[count];
-        globals->count = count + 1;
+        s_rasterizer_implicit_object *primitive = &globals->implicit_objects[count];
+        globals->implicit_object_count = count + 1;
         primitive->render_method_index = object_index;
         primitive->color = *(const real_argb_color *)color;
         primitive->transform = *(const real_matrix4x3 *)transform;
@@ -149,17 +142,17 @@ void *implicit_geometry_new_primitive(int object_index, const void *color, const
     return result;
 }
 
-// @address 0x47df38 implicit_geometry_render_primitive
-extern "C" void implicit_geometry_render_primitive(const void *context, long user)
+// @address 0x47df38 rasterizer_implicit_object_render_callback
+extern "C" void rasterizer_implicit_object_render_callback(const void *user_data, long user)
 {
-    const s_implicit_geometry_primitive *primitive = (const s_implicit_geometry_primitive *)context;
+    const s_rasterizer_implicit_object *primitive = (const s_rasterizer_implicit_object *)user_data;
     long game_time = game_time_get();
     float game_seconds = (float)game_time;
     float seconds = game_ticks_to_seconds(game_seconds);
     float scroll = seconds / 3.0f;
     float phase = scroll - floor(scroll);
 
-    if (c_rasterizer::set_explicit_shaders(64, _vertex_type_implicit, _transfer_vector_vertex_none, _entry_point_default))
+    if (c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_implicit_hill, _vertex_type_implicit_geometry, _transfer_vertex_none, _entry_point_default))
     {
         D3DDevice *device = g_rasterizer_device;
         device->SetIndices(NULL);
@@ -167,10 +160,10 @@ extern "C" void implicit_geometry_render_primitive(const void *context, long use
         {
             render_method_submit(primitive->render_method_index,
                 (const c_render_method *)tag_get('rm  ', primitive->render_method_index),
-                _vertex_type_implicit, _transfer_vector_vertex_none, _entry_point_static_sh, true);
+                _vertex_type_implicit_geometry, _transfer_vertex_none, _entry_point_static_lighting_sh, true);
         }
 
-        BOOL not_box = primitive->type != _implicit_geometry_box;
+        BOOL not_box = primitive->type != _implicit_type_box;
         real_vector4d color;
         color.x = primitive->color.red;
         color.y = primitive->color.green;
@@ -196,7 +189,7 @@ extern "C" void implicit_geometry_render_primitive(const void *context, long use
 
         // declared at this scope so it keeps its own stack slot apart from the sphere loop temps
         real_vector4d box_texture_constant;
-        if (primitive->type == _implicit_geometry_cylinder)
+        if (primitive->type == _implicit_type_cylinder)
         {
             float top_offset = primitive->parameters[1];
             float bottom_offset = primitive->parameters[2];
@@ -228,10 +221,10 @@ extern "C" void implicit_geometry_render_primitive(const void *context, long use
             DWORD cull_mode = D3DDevice_GetRenderState_CullMode(g_rasterizer_device);
             D3DDevice_SetRenderState_CullMode(g_rasterizer_device, D3DCULL_NONE);
             device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 126,
-                ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->circle_strip, sizeof(s_circle_strip_vertex));
+                ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->circle_strip, sizeof(s_rasterizer_implicit_vertex));
             D3DDevice_SetRenderState_CullMode(g_rasterizer_device, cull_mode);
         }
-        else if (primitive->type == _implicit_geometry_sphere)
+        else if (primitive->type == _implicit_type_sphere)
         {
             for (long band = 0; band < k_implicit_geometry_sphere_bands; band++)
             {
@@ -265,20 +258,20 @@ extern "C" void implicit_geometry_render_primitive(const void *context, long use
                 DWORD cull_mode = D3DDevice_GetRenderState_CullMode(g_rasterizer_device);
                 D3DDevice_SetRenderState_CullMode(g_rasterizer_device, D3DCULL_NONE);
                 device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 126,
-                ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->circle_strip, sizeof(s_circle_strip_vertex));
+                ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->circle_strip, sizeof(s_rasterizer_implicit_vertex));
                 D3DDevice_SetRenderState_CullMode(g_rasterizer_device, cull_mode);
             }
         }
         else
         {
-            const s_implicit_geometry_primitive *box = primitive;
+            const s_rasterizer_implicit_object *box = primitive;
             // read the vertical bounds through a reference so the vertex stores re-read them each pass
-            const s_implicit_geometry_primitive *const *box_reference = &box;
-            s_circle_strip_vertex vertices[(k_implicit_geometry_box_sides + 1) * 2];
+            const s_rasterizer_implicit_object *const *box_reference = &box;
+            s_rasterizer_implicit_vertex vertices[(k_implicit_geometry_box_sides + 1) * 2];
             float length = primitive->parameters[1];
             float height = primitive->parameters[2] + primitive->parameters[3];
             float width = primitive->parameters[0];
-            s_circle_strip_vertex *vertex = vertices;
+            s_rasterizer_implicit_vertex *vertex = vertices;
             float perimeter = (width + length) * 2.0f;
             float u = 0.0f;
             float center = primitive->parameters[2] - height * 0.5f;
@@ -288,11 +281,11 @@ extern "C" void implicit_geometry_render_primitive(const void *context, long use
                 long corner = side % k_implicit_geometry_box_sides;
                 for (long edge = 0; edge < 2; edge++)
                 {
-                    vertex->x = corner == 0 || corner == 1 ? width * -0.5f : width * 0.5f;
-                    vertex->y = corner == 0 || corner == 3 ? length * -0.5f : length * 0.5f;
-                    vertex->z = edge ? -(*box_reference)->parameters[3] - center : (*box_reference)->parameters[2] - center;
-                    vertex->u = u;
-                    vertex->v = edge ? 0.0f : 1.0f;
+                    vertex->position.x = corner == 0 || corner == 1 ? width * -0.5f : width * 0.5f;
+                    vertex->position.y = corner == 0 || corner == 3 ? length * -0.5f : length * 0.5f;
+                    vertex->position.z = edge ? -(*box_reference)->parameters[3] - center : (*box_reference)->parameters[2] - center;
+                    vertex->texcoord.x = u;
+                    vertex->texcoord.y = edge ? 0.0f : 1.0f;
                     vertex++;
                 }
                 u += side & 1 ? primitive->parameters[0] * inverse_perimeter : primitive->parameters[1] * inverse_perimeter;
@@ -307,7 +300,7 @@ extern "C" void implicit_geometry_render_primitive(const void *context, long use
 
             DWORD cull_mode = D3DDevice_GetRenderState_CullMode(g_rasterizer_device);
             D3DDevice_SetRenderState_CullMode(g_rasterizer_device, D3DCULL_NONE);
-            device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 8, vertices, sizeof(s_circle_strip_vertex));
+            device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 8, vertices, sizeof(s_rasterizer_implicit_vertex));
             D3DDevice_SetRenderState_CullMode(g_rasterizer_device, cull_mode);
         }
     }
@@ -315,18 +308,18 @@ extern "C" void implicit_geometry_render_primitive(const void *context, long use
 
 void initialize_circle_strip()
 {
-    s_circle_strip_vertex *vertex = ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->circle_strip;
+    s_rasterizer_implicit_vertex *vertex = ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->circle_strip;
     for (long index = 0; index < 64; ++index) {
         float fraction = (float)index / 63.0f;
         float angle = 6.2831855f * fraction;
         float sine = circle_sine(angle);
         float cosine = circle_cosine(angle);
         for (long side = 0; side < 2; ++side) {
-            vertex->x = sine;
-            vertex->y = cosine;
-            vertex->z = side != 0 ? 1.0f : 0.0f;
-            vertex->u = fraction;
-            vertex->v = side != 0 ? 1.0f : 0.0f;
+            vertex->position.x = sine;
+            vertex->position.y = cosine;
+            vertex->position.z = side != 0 ? 1.0f : 0.0f;
+            vertex->texcoord.x = fraction;
+            vertex->texcoord.y = side != 0 ? 1.0f : 0.0f;
             ++vertex;
         }
     }
@@ -334,35 +327,35 @@ void initialize_circle_strip()
 
 // @address 0x47e700 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_implicit_geometry_data_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_rasterizer_implicit_geometry_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0,
+  int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size, 0,
       __tls_set_g_rasterizer_implicit_geometry_data_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
-  void *address = restricted_region_get_base_address(3) + offset;
+  unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+  void *address = restricted_region_get_base_address(k_game_state_shared_region) + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
-  g_rasterizer_implicit_geometry_data = address;
-  return restricted_region_get_base_address(3) + g_restricted_regions[3].get_member_offset(member_index);
+  g_rasterizer_implicit_geometry_globals = address;
+  return restricted_region_get_base_address(k_game_state_shared_region) + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
 
 // @address 0x47e7b8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_implicit_geometry_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_rasterizer_implicit_geometry_data_allocator>::deallocate(void *memory)
 {
-    g_rasterizer_implicit_geometry_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    g_rasterizer_implicit_geometry_globals = 0;
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x467980
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_rasterizer_implicit_geometry_data_allocator>::allocate(
     unsigned int size, const char *name)
 {

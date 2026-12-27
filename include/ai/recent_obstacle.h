@@ -4,9 +4,9 @@
 #include "cseries/cseries_wrapped.h"
 
 enum e_recent_obstacle_flags {
-    _recent_obstacle_successful = 0,
-    _recent_obstacle_valid = 1,
-    k_recent_obstacle_flags_count = 2
+    _recent_obstacle_successful_bit = 0,
+    _recent_obstacle_valid_bit = 1,
+    k_recent_obstacle_flag_count = 2
 };
 
 // March 82e5abb0 constructs the c_flags member. The other methods are emitted
@@ -15,7 +15,7 @@ class c_recent_obstacle {
 public:
     long object_index;
     short ticks;
-    c_flags<e_recent_obstacle_flags, short, k_recent_obstacle_flags_count> flags;
+    c_flags<e_recent_obstacle_flags, short, k_recent_obstacle_flag_count> flags;
 
     __forceinline void clear() {
         object_index = -1;
@@ -23,9 +23,9 @@ public:
         flags.clear();
     }
 
-    __forceinline bool successful() { return flags.test(_recent_obstacle_successful); }
-    __forceinline bool valid() { return flags.test(_recent_obstacle_valid); }
-    void set(long index, float seconds, bool success);
+    __forceinline bool successful() { return flags.test(_recent_obstacle_successful_bit); }
+    __forceinline bool valid() { return flags.test(_recent_obstacle_valid_bit); }
+    void set(long index, float delay, bool successful);
     static c_recent_obstacle *find_recent_obstacle(c_recent_obstacle *obstacles, short count, long object_index);
 };
 

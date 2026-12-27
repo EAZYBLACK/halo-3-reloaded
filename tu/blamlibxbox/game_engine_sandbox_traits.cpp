@@ -43,10 +43,10 @@ static __forceinline long game_engine_sandbox_traits_get_edit_mode(const c_game_
 }
 static __forceinline void game_engine_sandbox_traits_set_edit_mode(c_game_engine_sandbox_variant *variant, unsigned long mode)
 {
-    if (mode <= 1)
+    if (mode <= c_game_engine_sandbox_variant::_sandbox_edit_mode_leader_only)
         variant->m_edit_mode = (c_game_engine_sandbox_variant::e_sandbox_edit_mode_settings)mode;
     else
-        variant->m_edit_mode = (c_game_engine_sandbox_variant::e_sandbox_edit_mode_settings)0;
+        variant->m_edit_mode = c_game_engine_sandbox_variant::_sandbox_edit_mode_all_players;
 }
 static __forceinline short game_engine_sandbox_traits_get_respawn_time(const c_game_engine_sandbox_variant *variant)
 {
@@ -60,11 +60,11 @@ static __forceinline void game_engine_sandbox_traits_set_respawn_time(c_game_eng
 }
 static __forceinline bool game_engine_sandbox_traits_get_open_channel_voice(const c_game_engine_sandbox_variant *variant)
 {
-    return variant->m_variant_flags.test(c_game_engine_sandbox_variant::_sandbox_variant_open_channel_voice);
+    return variant->m_variant_flags.test(c_game_engine_sandbox_variant::_sandbox_open_channel_voice);
 }
 static __forceinline void game_engine_sandbox_traits_set_open_channel_voice(c_game_engine_sandbox_variant *variant, bool enabled)
 {
-    variant->m_variant_flags.set(c_game_engine_sandbox_variant::_sandbox_variant_open_channel_voice, enabled);
+    variant->m_variant_flags.set(c_game_engine_sandbox_variant::_sandbox_open_channel_voice, enabled);
 }
 static __forceinline const c_player_traits *game_engine_sandbox_traits_get_player_traits(const c_game_engine_sandbox_variant *variant)
 {
@@ -72,13 +72,13 @@ static __forceinline const c_player_traits *game_engine_sandbox_traits_get_playe
 }
 
 // @address 0x27e268 ?set@c_game_engine_sandbox_variant@@QAAXPBV1@@Z
-void c_game_engine_sandbox_variant::set(const c_game_engine_sandbox_variant *source)
+void c_game_engine_sandbox_variant::set(const c_game_engine_sandbox_variant *variant)
 {
-    c_game_engine_base_variant::set(source);
-    game_engine_sandbox_traits_set_edit_mode(this, game_engine_sandbox_traits_get_edit_mode(source));
-    game_engine_sandbox_traits_set_respawn_time(this, game_engine_sandbox_traits_get_respawn_time(source));
-    game_engine_sandbox_traits_set_open_channel_voice(this, game_engine_sandbox_traits_get_open_channel_voice(source));
-    m_player_traits.set(game_engine_sandbox_traits_get_player_traits(source), true);
+    c_game_engine_base_variant::set(variant);
+    game_engine_sandbox_traits_set_edit_mode(this, game_engine_sandbox_traits_get_edit_mode(variant));
+    game_engine_sandbox_traits_set_respawn_time(this, game_engine_sandbox_traits_get_respawn_time(variant));
+    game_engine_sandbox_traits_set_open_channel_voice(this, game_engine_sandbox_traits_get_open_channel_voice(variant));
+    m_player_traits.set(game_engine_sandbox_traits_get_player_traits(variant), true);
 }
 
 void c_game_engine_sandbox_variant::validate()
@@ -111,7 +111,7 @@ void c_game_engine_sandbox_variant::initialize()
 {
     c_game_engine_base_variant::initialize();
     m_variant_flags.clear();
-    game_engine_sandbox_traits_set_edit_mode(this, 0);
+    game_engine_sandbox_traits_set_edit_mode(this, _sandbox_edit_mode_all_players);
     game_engine_sandbox_traits_set_respawn_time(this, 5);
     game_engine_sandbox_traits_set_open_channel_voice(this, true);
     m_player_traits.clear();

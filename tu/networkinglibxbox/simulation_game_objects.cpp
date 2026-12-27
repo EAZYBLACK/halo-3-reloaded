@@ -62,7 +62,7 @@
 // @address 0x231fc8 ?write_value_internal@c_bitstream@@QAAXKJ@Z
 // @address 0x232190 ?read_bit_internal@c_bitstream@@AAA_NXZ
 // @address 0x2322b0 ?read_value_internal@c_bitstream@@AAAKJ@Z
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0x76b738 ?global_origin3d@@3PBTreal_point3d@@B
 // @address 0x76b744 ?global_forward3d@@3PBTreal_vector3d@@B
 // @address 0x76b74c ?global_up3d@@3PBTreal_vector3d@@B
@@ -129,13 +129,14 @@ static const float k_simulation_object_minimum_shield_vitality = 0.0f;
 
 #include "simulation/game_interface/simulation_game_object_entity_definition.h"
 #include "game/game_engine_scoring_globals.h"
+#include "game/game_simulation_types.h"
 
 namespace
 {
-    static __forceinline void simulation_gamestate_index_encode(c_bitstream *packet, long gamestate_index)
+    static __forceinline void simulation_gamestate_index_encode(c_bitstream *bitstream, long gamestate_index)
     {
-        packet->write_integer("gamestgate-index-id", (unsigned short)(gamestate_index >> 16), 16);
-        packet->write_integer("gamestate-index-absolute", (unsigned short)gamestate_index, 11);
+        bitstream->write_integer("gamestgate-index-id", (unsigned short)(gamestate_index >> 16), 16);
+        bitstream->write_integer("gamestate-index-absolute", (unsigned short)gamestate_index, 11);
     }
 }
 
@@ -151,20 +152,20 @@ namespace
     {
         long absolute_index = entity_index & 0x3ff;
         s_simulation_entity *entity = 0;
-        if (entity_index != -1 && database->channels[absolute_index].entity_index == entity_index)
-            entity = &database->channels[absolute_index];
+        if (entity_index != -1 && database->m_entity_data[absolute_index].entity_index == entity_index)
+            entity = &database->m_entity_data[absolute_index];
         return entity;
     }
     static __forceinline long simulation_gamestate_entity_get_simulation_entity_index(long gamestate_index)
     {
-        s_simulation_gamestate_entity_datum *entity = datum_get<s_simulation_gamestate_entity_datum>(tls_simulation_gamestate_entity_data(), gamestate_index);
-        long entity_index = entity->entity_index;
+        s_simulation_gamestate_entity *entity = datum_get<s_simulation_gamestate_entity>(tls_simulation_gamestate_entity_data(), gamestate_index);
+        long entity_index = entity->simulation_entity_index;
         return entity_index;
     }
     static __forceinline bool simulation_object_entity_is_local(c_simulation_entity_database *database, long entity_index)
     {
-        const s_replication_entity_data *entity = &((c_replication_entity_manager *)database->entities)->m_entity_data[entity_index & 0x3ff];
-        return (entity->flags & 4) != 0;
+        const s_replication_entity_data *entity = &database->m_entity_manager->m_entity_data[entity_index & 0x3ff];
+        return (entity->flags & FLAG(_replication_entity_local_flag)) != 0;
     }
 }
 
@@ -193,21 +194,21 @@ long simulation_object_get_replicated_object_from_entity(long entity_index)
 }
 
 // @address 0x4215b0 ?simulation_object_get_authoritative_entity_internal@@YAJJ_N@Z
-long simulation_object_get_authoritative_entity_internal(long object_index, bool validate)
+long simulation_object_get_authoritative_entity_internal(long object_index, bool verify_entity_before_get)
 {
     long result = -1;
-    if (!game_is_cooperative() && object_index != -1)
+    if (!game_is_playback() && object_index != -1)
     {
         c_simulation_world *world = simulation_get_world();
         c_simulation_entity_database *database = &world->m_distributed_world->m_entity_database;
-        s_object_datum *object = object_get(object_index);
-        long gamestate_index = object->simulation_entity_index;
+        object_datum *object = object_get(object_index);
+        long gamestate_index = object->gamestate_index;
         long entity_index = -1;
         if (gamestate_index != -1)
         {
             entity_index = simulation_gamestate_entity_get_simulation_entity_index(gamestate_index);
         }
-        if (entity_index != -1 && (!validate || entity_database_try_and_get(database, entity_index)))
+        if (entity_index != -1 && (!verify_entity_before_get || entity_database_try_and_get(database, entity_index)))
         {
             if (simulation_object_entity_is_local(database, entity_index))
                 result = entity_index;
@@ -217,21 +218,21 @@ long simulation_object_get_authoritative_entity_internal(long object_index, bool
 }
 
 // @address 0x4216a8 ?simulation_object_get_predictive_entity_internal@@YAJJ_N@Z
-long simulation_object_get_predictive_entity_internal(long object_index, bool validate)
+long simulation_object_get_predictive_entity_internal(long object_index, bool verify_entity_before_get)
 {
     long result = -1;
-    if (!game_is_cooperative() && object_index != -1)
+    if (!game_is_playback() && object_index != -1)
     {
         c_simulation_world *world = simulation_get_world();
         c_simulation_entity_database *database = &world->m_distributed_world->m_entity_database;
-        s_object_datum *object = object_get(object_index);
-        long gamestate_index = object->simulation_entity_index;
+        object_datum *object = object_get(object_index);
+        long gamestate_index = object->gamestate_index;
         long entity_index = -1;
         if (gamestate_index != -1)
         {
             entity_index = simulation_gamestate_entity_get_simulation_entity_index(gamestate_index);
         }
-        if (entity_index != -1 && (!validate || entity_database_try_and_get(database, entity_index)))
+        if (entity_index != -1 && (!verify_entity_before_get || entity_database_try_and_get(database, entity_index)))
         {
             if (!simulation_object_entity_is_local(database, entity_index))
                 result = entity_index;
@@ -249,24 +250,24 @@ bool c_simulation_object_entity_definition::entity_replication_required_for_view
     return result;
 }
 
-void c_simulation_object_entity_definition::build_creation_data(long entity_index, long creation_data_size, void *creation_data)
+void c_simulation_object_entity_definition::build_creation_data(long gamestate_index, long creation_data_size, void *creation_data)
 {
-    long object_index = simulation_gamestate_entity_get_object_index(entity_index);
+    long object_index = simulation_gamestate_entity_get_object_index(gamestate_index);
     if (object_index != -1)
         this->build_object_creation_data(object_index, creation_data_size, creation_data);
 }
 
 bool c_simulation_object_entity_definition::build_updated_state_data(const s_simulation_entity *entity,
-    unsigned long *update_mask, long argument, void *data)
+    unsigned long *update_mask, long update_state_data_size, void *update_state_data)
 {
     bool result = false;
     long object_index = simulation_gamestate_entity_get_object_index(entity->gamestate_index);
     if (object_index != -1)
     {
         unsigned long mask = *update_mask;
-        if (object_get(object_index)->identifier.m_type == 1)
+        if (object_get(object_index)->object_identifier.m_type == _object_type_vehicle)
             mask &= 0x1ffff;
-        *update_mask = this->handle_object_update(object_index, mask, argument, data);
+        *update_mask = this->handle_object_update(object_index, mask, update_state_data_size, update_state_data);
         result = true;
     }
     return result;
@@ -274,27 +275,27 @@ bool c_simulation_object_entity_definition::build_updated_state_data(const s_sim
 
 // 0x40adf8
 bool c_simulation_object_entity_definition::create_game_entity(long gamestate_index, long creation_data_size,
-    const void *creation_data, unsigned long update_mask, long state_data_size, const void *state_data)
+    const void *creation_data, unsigned long initial_update_mask, long initial_state_data_size, const void *initial_state_data)
 {
     int created_object_index;
     int object_index;
-    s_object_header *header;
+    object_header_datum *header;
     object_datum *object_data;
     unsigned long creation_data_local;
     unsigned char is_simulation_mode;
     unsigned long creation_data_size_ref[1];
     bool result;
-    creation_data_size_ref[0] = update_mask;
+    creation_data_size_ref[0] = initial_update_mask;
     result = false;
-    created_object_index = this->create_object(creation_data_size, creation_data, creation_data_size_ref, state_data_size, state_data);
+    created_object_index = this->create_object(creation_data_size, creation_data, creation_data_size_ref, initial_state_data_size, initial_state_data);
     object_index = created_object_index;
     if (object_index != -1)
     {
         header = object_header_get(object_index);
         object_data = header->datum;
-        if (!(header->flags & 16))
+        if (!(header->flags & FLAG(_object_header_being_deleted_bit)))
         {
-            datum_get<s_simulation_gamestate_entity_datum>(
+            datum_get<s_simulation_gamestate_entity>(
                 tls_simulation_gamestate_entity_data(), gamestate_index)->object_index = object_index;
             object_attach_gamestate_entity(created_object_index, gamestate_index);
 #if !defined(_XBOX) || defined(__clang__)
@@ -303,44 +304,44 @@ bool c_simulation_object_entity_definition::create_game_entity(long gamestate_in
             creation_data_local = creation_data_size_ref[0];
             result = true;
             if (creation_data_local != 0)
-                this->apply_object_update(object_index, creation_data_local, state_data_size, state_data);
+                this->apply_object_update(object_index, creation_data_local, initial_state_data_size, initial_state_data);
             is_simulation_mode = 0;
-            if (tls_game_globals()->options.game_simulation == 4)
+            if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
                 is_simulation_mode = 1;
             if (is_simulation_mode)
             {
-                object_data->simulation_object_index = tls_game_time_globals()->time;
-                object_get_origin(object_index, &object_data->simulation_update_position);
+                object_data->simulation_last_position_time = tls_game_time_globals()->time;
+                object_get_origin(object_index, &object_data->simulation_last_position);
             }
         }
     }
     return result;
 }
 
-bool c_simulation_object_entity_definition::update_game_entity(long entity_index, unsigned long update_mask, long argument, const void *data)
+bool c_simulation_object_entity_definition::update_game_entity(long gamestate_index, unsigned long update_mask, long update_state_data_size, const void *update_state_data)
 {
     bool result = false;
-    long object_index = simulation_gamestate_entity_get_object_index(entity_index);
-    if (object_index != -1 && this->gameworld_attachment_valid(entity_index))
+    long object_index = simulation_gamestate_entity_get_object_index(gamestate_index);
+    if (object_index != -1 && this->gameworld_attachment_valid(gamestate_index))
     {
-        this->apply_object_update(object_index, update_mask, argument, data);
+        this->apply_object_update(object_index, update_mask, update_state_data_size, update_state_data);
         result = true;
     }
     return result;
 }
 
-bool c_simulation_object_entity_definition::delete_game_entity(long entity_index)
+bool c_simulation_object_entity_definition::delete_game_entity(long gamestate_index)
 {
     bool result = false;
-    long object_index = simulation_gamestate_entity_get_object_index(entity_index);
-    if (object_index != -1 && this->gameworld_attachment_valid(entity_index))
+    long object_index = simulation_gamestate_entity_get_object_index(gamestate_index);
+    if (object_index != -1 && this->gameworld_attachment_valid(gamestate_index))
     {
 #if !defined(_XBOX) || defined(__clang__)
         simulation_campaign_state_vehicle(object_get(object_index), _campaign_vehicle_deleted);
 #endif
         if (!this->handle_delete_object(object_index))
         {
-            object_detach_gamestate_entity(object_index, entity_index);
+            object_detach_gamestate_entity(object_index, gamestate_index);
             object_delete(object_index);
         }
         result = true;
@@ -348,72 +349,72 @@ bool c_simulation_object_entity_definition::delete_game_entity(long entity_index
     return result;
 }
 
-bool c_simulation_object_entity_definition::promote_game_entity_to_authority(long entity_index)
+bool c_simulation_object_entity_definition::promote_game_entity_to_authority(long gamestate_index)
 {
     bool result = false;
-    long object_index = simulation_gamestate_entity_get_object_index(entity_index);
-    if (object_index != -1 && this->gameworld_attachment_valid(entity_index))
+    long object_index = simulation_gamestate_entity_get_object_index(gamestate_index);
+    if (object_index != -1 && this->gameworld_attachment_valid(gamestate_index))
         result = this->promote_object_to_authority(object_index);
     return result;
 }
 
-bool c_simulation_object_entity_definition::gameworld_attachment_valid(long entity_index)
+bool c_simulation_object_entity_definition::gameworld_attachment_valid(long gamestate_index)
 {
     bool result = false;
-    long object_index = simulation_gamestate_entity_get_object_index(entity_index);
+    long object_index = simulation_gamestate_entity_get_object_index(gamestate_index);
     if (object_index != -1)
     {
-        s_object_datum *object = (s_object_datum *)object_try_and_get_and_verify_type(object_index, (unsigned long)-1);
-        if (object != 0 && object->simulation_entity_index == entity_index)
+        object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, (unsigned long)-1);
+        if (object != 0 && object->gamestate_index == gamestate_index)
             result = true;
     }
     return result;
 }
-static __forceinline float simulation_game_objects_scenario_object_get_scale(const s_scenario_object *object)
+static __forceinline float simulation_game_objects_scenario_object_get_scale(const s_scenario_object_datum *object)
 {
     return object->scale > 0.0f ? object->scale : 1.0f;
 }
 
 // @address 0x421c18 ?object_build_baseline_state_data@c_simulation_object_entity_definition@@KA_NPBUs_simulation_object_creation_data@@PAUs_simulation_object_state_data@@@Z
 bool c_simulation_object_entity_definition::object_build_baseline_state_data(
-    const s_simulation_object_creation_data *creation_data, s_simulation_object_state_data *state_data)
+    const s_simulation_object_creation_data *object_creation_data, s_simulation_object_state_data *object_baseline_state_data)
 {
     bool success = false;
-    if (tag_try_and_get_unsafe('obje', creation_data->definition_index))
+    if (tag_try_and_get_unsafe('obje', object_creation_data->object_definition_index))
     {
-        const s_object_definition *definition =
-            (const s_object_definition *)tag_get('obje', creation_data->definition_index);
-        state_data->position = *global_origin3d;
-        state_data->forward = *global_forward3d;
-        state_data->up = *global_up3d;
-        state_data->scale = 1.0f;
-        if (creation_data->scenario_datum_index != -1)
+        const _object_definition *definition =
+            (const _object_definition *)tag_get('obje', object_creation_data->object_definition_index);
+        object_baseline_state_data->relative_position = *global_origin3d;
+        object_baseline_state_data->forward = *global_forward3d;
+        object_baseline_state_data->up = *global_up3d;
+        object_baseline_state_data->scale = 1.0f;
+        if (object_creation_data->scenario_datum_index != -1)
         {
-            long object_type = definition->object_type;
+            long object_type = definition->type;
             const object_type_definition *type_definition = object_type_definitions[object_type];
-            if (type_definition->scenario_datums_offset != -1 && type_definition->scenario_palette_offset != -1)
+            if (type_definition->placement_tag_block_offset != -1 && type_definition->palette_tag_block_offset != -1)
             {
                 scenario *scenario_data = global_scenario;
                 long datum_size = 0;
-                long datums_offset = (short)object_type_definitions[object_type]->scenario_datums_offset;
-                datum_size = object_type_definitions[object_type]->scenario_datum_size;
+                long datums_offset = (short)object_type_definitions[object_type]->placement_tag_block_offset;
+                datum_size = object_type_definitions[object_type]->placement_tag_block_element_size;
                 const s_tag_block *datums = (s_tag_block *)((char *)scenario_data + datums_offset);
-                if (creation_data->scenario_datum_index >= 0 && creation_data->scenario_datum_index < datums->count)
+                if (object_creation_data->scenario_datum_index >= 0 && object_creation_data->scenario_datum_index < datums->count)
                 {
-                    const s_scenario_object *placement = (const s_scenario_object *)tag_block_get_range_with_size(datums,
-                        creation_data->scenario_datum_index, 1, datum_size);
-                    state_data->position = placement->position;
-                    vectors3d_from_euler_angles3d(&state_data->forward, &state_data->up, &placement->rotation);
-                    state_data->scale = simulation_game_objects_scenario_object_get_scale(placement);
+                    const s_scenario_object_datum *placement = (const s_scenario_object_datum *)tag_block_get_range_with_size(datums,
+                        object_creation_data->scenario_datum_index, 1, datum_size);
+                    object_baseline_state_data->relative_position = placement->position;
+                    vectors3d_from_euler_angles3d(&object_baseline_state_data->forward, &object_baseline_state_data->up, &placement->rotation);
+                    object_baseline_state_data->scale = simulation_game_objects_scenario_object_get_scale(placement);
                 }
             }
         }
-        state_data->region_count = 1;
-        state_data->constraint_count = 0;
-        state_data->body_stun_ticks_zero = true;
-        state_data->shield_stun_ticks_zero = true;
-        state_data->shield_stunned = false;
-        state_data->shield_depleted = false;
+        object_baseline_state_data->region_count = 1;
+        object_baseline_state_data->constraint_count = 0;
+        object_baseline_state_data->body_stun_ticks_is_zero = true;
+        object_baseline_state_data->shield_stun_ticks_is_zero = true;
+        object_baseline_state_data->shield_charging = false;
+        object_baseline_state_data->shield_depleted = false;
         if (definition->model.index != -1)
         {
             const s_model_definition *model = (const s_model_definition *)tag_get(
@@ -423,22 +424,22 @@ bool c_simulation_object_entity_definition::object_build_baseline_state_data(
                 const s_model_damage_info *damage =
                     (const s_model_damage_info *)tag_block_get_range_with_size(&model->damage_info, 0, 1, sizeof(s_model_damage_info));
                 if (damage->maximum_body_vitality > 0.0f)
-                    state_data->body_vitality = 1.0f;
+                    object_baseline_state_data->body_vitality = 1.0f;
                 if (damage->maximum_shield_vitality > 0.0f)
-                    state_data->shield_vitality = 1.0f;
-                state_data->constraint_count = (unsigned char)damage->constraints.count;
+                    object_baseline_state_data->shield_vitality = 1.0f;
+                object_baseline_state_data->constraint_count = (unsigned char)damage->damage_constraint_infos.count;
             }
-            if (model->regions.count > 0)
-                state_data->region_count = (unsigned char)model->regions.count;
+            if (model->runtime_regions.count > 0)
+                object_baseline_state_data->region_count = (unsigned char)model->runtime_regions.count;
         }
-        state_data->destroyed_regions = -1;
-        state_data->parent_entity_index = -1;
-        state_data->parent_gamestate_index = -1;
-        state_data->parent_node_index = -1;
-        state_data->parent_attached = false;
-        state_data->parent_up = *global_up3d;
-        state_data->parent_forward = *global_forward3d;
-        state_data->map_variant_index = creation_data->map_variant_index;
+        object_baseline_state_data->owner_team_index = -1;
+        object_baseline_state_data->parent_entity_index = -1;
+        object_baseline_state_data->parent_gamestate_index = -1;
+        object_baseline_state_data->parent_node_index = -1;
+        object_baseline_state_data->initial_attachment = false;
+        object_baseline_state_data->up_at_attachment_time = *global_up3d;
+        object_baseline_state_data->forward_at_attachment_time = *global_forward3d;
+        object_baseline_state_data->map_variant_index = object_creation_data->map_variant_index;
         success = true;
     }
     return success;
@@ -460,119 +461,119 @@ static __forceinline real_vector3d *simulation_game_objects_transform_vector(con
 
 // @address 0x4221b0 ?object_handle_update@c_simulation_object_entity_definition@@KAKJKPAUs_simulation_object_state_data@@@Z
 unsigned long c_simulation_object_entity_definition::object_handle_update(
-    long object_index, unsigned long update_mask, s_simulation_object_state_data *state_data)
+    long object_index, unsigned long update_mask, s_simulation_object_state_data *object_state_data)
 {
-    s_object_datum *object = object_get(object_index);
+    object_datum *object = object_get(object_index);
     unsigned long changed = 0;
     real_point3d position;
-    if (update_mask & 1)
+    if (update_mask & FLAG(_simulation_object_update_dead_bit))
     {
-        if (state_data->dead != (bool)((object->damage_flags >> 2) & 1))
+        if (object_state_data->dead != (bool)((object->damage_flags >> _object_dead_bit) & 1))
         {
-            state_data->dead = (bool)((object->damage_flags >> 2) & 1);
-            changed |= 1;
+            object_state_data->dead = (bool)((object->damage_flags >> _object_dead_bit) & 1);
+            changed |= FLAG(_simulation_object_update_dead_bit);
         }
     }
 
     float epsilon = 0.0001f;
     if (object->parent_object_index == -1)
     {
-        if (update_mask & 2)
+        if (update_mask & FLAG(_simulation_object_update_position_bit))
         {
             real_rectangle3d bounds;
             simulation_encoding_get_world_bounds(&bounds);
-            position.x = PIN(object->position.x, bounds.x0, bounds.x1);
-            position.y = PIN(object->position.y, bounds.y0, bounds.y1);
-            position.z = PIN(object->position.z, bounds.z0, bounds.z1);
-            if (fabsf(state_data->position.x - position.x) >= epsilon || fabsf(state_data->position.y - position.y) >= epsilon ||
-                fabsf(state_data->position.z - position.z) >= epsilon)
+            position.x = PIN(object->relative_position.x, bounds.x0, bounds.x1);
+            position.y = PIN(object->relative_position.y, bounds.y0, bounds.y1);
+            position.z = PIN(object->relative_position.z, bounds.z0, bounds.z1);
+            if (fabsf(object_state_data->relative_position.x - position.x) >= epsilon || fabsf(object_state_data->relative_position.y - position.y) >= epsilon ||
+                fabsf(object_state_data->relative_position.z - position.z) >= epsilon)
             {
-                state_data->position = position;
-                changed |= 2;
+                object_state_data->relative_position = position;
+                changed |= FLAG(_simulation_object_update_position_bit);
             }
         }
-        if ((update_mask & 4) &&
-            (fabsf(state_data->forward.i - object->forward.i) >= epsilon || fabsf(state_data->forward.j - object->forward.j) >= epsilon ||
-                fabsf(state_data->forward.k - object->forward.k) >= epsilon || fabsf(state_data->up.i - object->up.i) >= epsilon ||
-                fabsf(state_data->up.j - object->up.j) >= epsilon || fabsf(state_data->up.k - object->up.k) >= epsilon))
+        if ((update_mask & FLAG(_simulation_object_update_forward_and_up_bit)) &&
+            (fabsf(object_state_data->forward.i - object->forward.i) >= epsilon || fabsf(object_state_data->forward.j - object->forward.j) >= epsilon ||
+                fabsf(object_state_data->forward.k - object->forward.k) >= epsilon || fabsf(object_state_data->up.i - object->up.i) >= epsilon ||
+                fabsf(object_state_data->up.j - object->up.j) >= epsilon || fabsf(object_state_data->up.k - object->up.k) >= epsilon))
         {
-            state_data->forward = object->forward;
-            state_data->up = object->up;
-            changed |= 4;
+            object_state_data->forward = object->forward;
+            object_state_data->up = object->up;
+            changed |= FLAG(_simulation_object_update_forward_and_up_bit);
         }
     }
-    if (update_mask & 8)
+    if (update_mask & FLAG(_simulation_object_update_scale_bit))
     {
         float scale = PIN(object->scale, 0.0f, 10.0f);
-        if (state_data->scale != scale)
+        if (object_state_data->scale != scale)
         {
-            state_data->scale = scale;
-            changed |= 8;
+            object_state_data->scale = scale;
+            changed |= FLAG(_simulation_object_update_scale_bit);
         }
     }
     {
         real_vector3d velocity;
-        if (update_mask & 16)
+        if (update_mask & FLAG(_simulation_object_update_translational_velocity_bit))
         {
             velocity = object->translational_velocity;
             limit3d(&velocity, 350.0f);
-            if (fabsf(state_data->translational_velocity.i - velocity.i) >= epsilon ||
-                fabsf(state_data->translational_velocity.j - velocity.j) >= epsilon ||
-                fabsf(state_data->translational_velocity.k - velocity.k) >= epsilon)
+            if (fabsf(object_state_data->translational_velocity.i - velocity.i) >= epsilon ||
+                fabsf(object_state_data->translational_velocity.j - velocity.j) >= epsilon ||
+                fabsf(object_state_data->translational_velocity.k - velocity.k) >= epsilon)
             {
-                state_data->translational_velocity = velocity;
-                changed |= 16;
+                object_state_data->translational_velocity = velocity;
+                changed |= FLAG(_simulation_object_update_translational_velocity_bit);
             }
         }
-        if (update_mask & 32)
+        if (update_mask & FLAG(_simulation_object_update_angular_velocity_bit))
         {
             velocity = object->angular_velocity;
             limit3d(&velocity, 30.0f);
-            if (fabsf(state_data->angular_velocity.i - velocity.i) >= epsilon ||
-                fabsf(state_data->angular_velocity.j - velocity.j) >= epsilon ||
-                fabsf(state_data->angular_velocity.k - velocity.k) >= epsilon)
+            if (fabsf(object_state_data->angular_velocity.i - velocity.i) >= epsilon ||
+                fabsf(object_state_data->angular_velocity.j - velocity.j) >= epsilon ||
+                fabsf(object_state_data->angular_velocity.k - velocity.k) >= epsilon)
             {
-                state_data->angular_velocity = velocity;
-                changed |= 32;
+                object_state_data->angular_velocity = velocity;
+                changed |= FLAG(_simulation_object_update_angular_velocity_bit);
             }
         }
     }
-    if (update_mask & 64)
+    if (update_mask & FLAG(_simulation_object_update_body_vitality_bit))
     {
         float vitality = PIN(object->body_vitality, -1.0f, 1.0f);
         bool unstunned = object->body_stun_ticks == 0;
-        if (state_data->body_vitality != vitality || state_data->body_stun_ticks_zero != unstunned)
+        if (object_state_data->body_vitality != vitality || object_state_data->body_stun_ticks_is_zero != unstunned)
         {
-            state_data->body_vitality = vitality;
-            state_data->body_stun_ticks_zero = unstunned;
-            changed |= 64;
+            object_state_data->body_vitality = vitality;
+            object_state_data->body_stun_ticks_is_zero = unstunned;
+            changed |= FLAG(_simulation_object_update_body_vitality_bit);
         }
     }
-    if (update_mask & 128)
+    if (update_mask & FLAG(_simulation_object_update_shield_vitality_bit))
     {
         float vitality = PIN(object->shield_vitality, 0.0f, 4.0f);
         bool unstunned = object->shield_stun_ticks == 0;
-        bool stunned = (bool)((object->damage_flags >> 10) & 1);
-        bool depleted = (bool)((object->damage_flags >> 3) & 1);
-        if (state_data->shield_vitality != vitality || state_data->shield_stun_ticks_zero != unstunned ||
-            state_data->shield_stunned != stunned || state_data->shield_depleted != depleted)
+        bool stunned = (bool)((object->damage_flags >> _object_shield_charging_bit) & 1);
+        bool depleted = (bool)((object->damage_flags >> _object_shield_depleted_bit) & 1);
+        if (object_state_data->shield_vitality != vitality || object_state_data->shield_stun_ticks_is_zero != unstunned ||
+            object_state_data->shield_charging != stunned || object_state_data->shield_depleted != depleted)
         {
-            state_data->shield_vitality = vitality;
-            state_data->shield_stun_ticks_zero = unstunned;
-            state_data->shield_stunned = stunned;
-            state_data->shield_depleted = depleted;
-            changed |= 128;
+            object_state_data->shield_vitality = vitality;
+            object_state_data->shield_stun_ticks_is_zero = unstunned;
+            object_state_data->shield_charging = stunned;
+            object_state_data->shield_depleted = depleted;
+            changed |= FLAG(_simulation_object_update_shield_vitality_bit);
         }
     }
-    if (update_mask & 256)
+    if (update_mask & FLAG(_simulation_object_update_region_state_bit))
     {
         object_region_information *regions = 0;
         long region_count = 0;
         get_model_region_information(object_index, &region_count, 0, 0, &regions);
-        if (state_data->region_count == region_count && region_count > 0)
+        if (object_state_data->region_count == region_count && region_count > 0)
         {
             unsigned char *source = (unsigned char *)regions + 1;
-            unsigned char *destination = &state_data->region_states[0];
+            unsigned char *destination = &object_state_data->region_state[0];
             unsigned long remaining = (unsigned long)region_count;
             do
             {
@@ -580,7 +581,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
                 if (*destination != (signed char)value)
                 {
                     *destination = value;
-                    changed |= 256;
+                    changed |= FLAG(_simulation_object_update_region_state_bit);
                 }
                 remaining = remaining - 1;
                 source = source + 8;
@@ -588,46 +589,46 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             } while (remaining != 0);
         }
     }
-    if (update_mask & 512)
+    if (update_mask & FLAG(_simulation_object_update_constraints_bit))
     {
-        const s_object_definition *definition =
-            TAG_GET('obje', const s_object_definition, object->definition_index);
+        const _object_definition *definition =
+            TAG_GET('obje', const _object_definition, object->definition_index);
         long constraint_count = 0;
         if (definition->model.index != -1)
         {
             const s_model_definition *model = (const s_model_definition *)tag_get(
                 'hlmt', definition->model.index);
             if (model->damage_info.count > 0)
-                constraint_count = ((s_model_damage_info *)model->damage_info.address)->constraints.count;
+                constraint_count = ((s_model_damage_info *)model->damage_info.address)->damage_constraint_infos.count;
         }
-        if (state_data->constraint_count == constraint_count)
+        if (object_state_data->constraint_count == constraint_count)
         {
-            if (state_data->destroyed_constraints != object->destroyed_constraints ||
-                state_data->loosened_constraints != object->loosened_constraints)
+            if (object_state_data->destroyed_constraints != object->destroyed_constraints ||
+                object_state_data->loosened_constraints != object->loosened_constraints)
             {
-                state_data->destroyed_constraints |= object->destroyed_constraints;
-                state_data->loosened_constraints |= object->loosened_constraints;
-                changed |= 512;
+                object_state_data->destroyed_constraints |= object->destroyed_constraints;
+                object_state_data->loosened_constraints |= object->loosened_constraints;
+                changed |= FLAG(_simulation_object_update_constraints_bit);
             }
         }
     }
-    if ((update_mask & 1024) && state_data->destroyed_regions != object->destroyed_regions)
+    if ((update_mask & FLAG(_simulation_object_update_owner_team_bit)) && object_state_data->owner_team_index != object->owner_team_index)
     {
-        state_data->destroyed_regions = object->destroyed_regions;
-        changed |= 1024;
+        object_state_data->owner_team_index = object->owner_team_index;
+        changed |= FLAG(_simulation_object_update_owner_team_bit);
     }
-    if (update_mask & 2048)
+    if (update_mask & FLAG(_simulation_object_update_parent_bit))
     {
         long parent_object_index = object->parent_object_index;
         long parent_entity_index = -1;
         long parent_node_index = -1;
-        bool attached = (bool)((object->flags >> 26) & 1);
+        bool attached = (bool)((object->flags >> _object_created_with_parent_bit) & 1);
         if (parent_object_index != -1)
         {
-            s_object_datum *parent = object_get(parent_object_index);
-            if (parent->simulation_entity_index == -1)
+            object_datum *parent = object_get(parent_object_index);
+            if (parent->gamestate_index == -1)
             {
-                if (parent->parent_object_index != -1 && object_header_get(parent->parent_object_index)->object_type == 0)
+                if (parent->parent_object_index != -1 && object_header_get(parent->parent_object_index)->type == _object_type_biped)
                 {
                     parent_node_index = parent->parent_node_index;
                     parent_object_index = parent->parent_object_index;
@@ -639,15 +640,15 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
                 parent_node_index = object->parent_node_index;
             parent_entity_index = simulation_object_get_authoritative_entity_internal(parent_object_index, false);
         }
-        if (state_data->parent_entity_index != parent_entity_index || state_data->parent_node_index != parent_node_index ||
-            state_data->parent_attached != attached)
+        if (object_state_data->parent_entity_index != parent_entity_index || object_state_data->parent_node_index != parent_node_index ||
+            object_state_data->initial_attachment != attached)
         {
-            state_data->parent_entity_index = parent_entity_index;
-            state_data->parent_node_index = parent_node_index;
-            state_data->parent_attached = attached;
-            real_point3d *parent_position = &state_data->parent_position;
+            object_state_data->parent_entity_index = parent_entity_index;
+            object_state_data->parent_node_index = parent_node_index;
+            object_state_data->initial_attachment = attached;
+            real_point3d *parent_position = &object_state_data->position_at_attachment_time;
             object_get_origin(object_index, parent_position);
-            ::object_get_orientation(object_index, &state_data->parent_forward, &state_data->parent_up);
+            ::object_get_orientation(object_index, &object_state_data->forward_at_attachment_time, &object_state_data->up_at_attachment_time);
             if (parent_entity_index != -1 && parent_node_index != -1)
             {
                 long parent_matrices_count;
@@ -656,14 +657,14 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
                 real_matrix4x3 inverse;
                 matrix4x3_inverse(parent_matrix, &inverse);
                 matrix4x3_transform_point(&inverse, parent_position, parent_position);
-                real_matrix3x3 *rotation = &inverse.rotation;
-                simulation_game_objects_transform_vector(rotation, &state_data->parent_up, &state_data->parent_up);
-                simulation_game_objects_transform_vector(rotation, &state_data->parent_forward, &state_data->parent_forward);
+                real_matrix3x3 *rotation = &inverse.matrix3x3;
+                simulation_game_objects_transform_vector(rotation, &object_state_data->up_at_attachment_time, &object_state_data->up_at_attachment_time);
+                simulation_game_objects_transform_vector(rotation, &object_state_data->forward_at_attachment_time, &object_state_data->forward_at_attachment_time);
             }
-            changed |= 2048;
+            changed |= FLAG(_simulation_object_update_parent_bit);
         }
     }
-    if (update_mask & 4096)
+    if (update_mask & FLAG(_simulation_object_update_multiplayer_properties_bit))
     {
         void *object_data = object_try_and_get_and_verify_type(object_index, (unsigned long)-1);
         if (object_data != 0)
@@ -672,21 +673,21 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             if (multiplayer_offset != -1)
             {
                 s_multiplayer_object_properties *multiplayer = (s_multiplayer_object_properties *)((char *)object_data + multiplayer_offset);
-                if (multiplayer != 0 && state_data->multiplayer_flags != multiplayer->flags)
+                if (multiplayer != 0 && object_state_data->multiplayer_object_data_flags != multiplayer->flags)
                 {
-                    state_data->multiplayer_flags = multiplayer->flags;
-                    changed |= 4096;
+                    object_state_data->multiplayer_object_data_flags = multiplayer->flags;
+                    changed |= FLAG(_simulation_object_update_multiplayer_properties_bit);
                 }
             }
         }
     }
-    if (update_mask & 8192)
+    if (update_mask & FLAG(_simulation_object_update_map_variant_index_bit))
     {
         long map_variant_index = object->map_variant_index;
-        if (map_variant_index != state_data->map_variant_index)
+        if (map_variant_index != object_state_data->map_variant_index)
         {
-            state_data->map_variant_index = map_variant_index;
-            changed |= 8192;
+            object_state_data->map_variant_index = map_variant_index;
+            changed |= FLAG(_simulation_object_update_map_variant_index_bit);
             return changed;
         }
     }
@@ -696,10 +697,10 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
 static __forceinline void get_model_region_information(long object_index, long *region_count,
     char **region_permutations, char **visible_permutations, object_region_information **region_information)
 {
-    s_object_datum *object = object_get(object_index);
+    object_datum *object = object_get(object_index);
     *region_count = object->region_information_size;
     char *base = (char *)object + object->region_information_offset;
-    bool region_damaged = flags_test(object->flags, 11);
+    bool region_damaged = flags_test(object->flags, _object_render_model_has_instances_bit);
     if (region_damaged)
         *region_count -= 16;
     *region_count /= 10;
@@ -712,27 +713,27 @@ static __forceinline void get_model_region_information(long object_index, long *
 }
 static __forceinline void simulation_game_objects_object_set_body_vitality(long object_index, float body_vitality, short stun_ticks)
 {
-    s_object_datum *object = object_get(object_index);
+    object_datum *object = object_get(object_index);
     object->body_vitality = body_vitality;
     object->body_stun_ticks = stun_ticks;
 }
 static __forceinline void simulation_game_objects_object_set_shield_stun_ticks(long object_index, long stun_ticks)
 {
-    s_object_datum *object = object_get(object_index);
+    object_datum *object = object_get(object_index);
     stun_ticks = PIN(stun_ticks, 0, 32766);
     object->shield_stun_ticks = (short)stun_ticks;
 }
 static __forceinline void simulation_game_objects_object_set_shield_vitality(
     long object_index, float shield_vitality, short stun_ticks, bool depleted, bool recharging)
 {
-    s_object_datum *object = object_get(object_index);
+    object_datum *object = object_get(object_index);
     object->shield_vitality = shield_vitality;
     simulation_game_objects_object_set_shield_stun_ticks(object_index, stun_ticks);
     if (recharging)
-        object->damage_flags |= FLAG(11);
+        object->damage_flags |= FLAG(_object_shield_charging_networked_bit);
     else
-        object->damage_flags &= ~FLAG(11);
-    object_set_shield_depleted(object_index, depleted, damage_owner_unknown());
+        object->damage_flags &= ~FLAG(_object_shield_charging_networked_bit);
+    object_deplete_shield(object_index, depleted, damage_owner_unknown());
 }
 static __forceinline void simulation_game_objects_object_set_region_state(long object_index, long region_count, const unsigned char *region_states)
 {
@@ -750,19 +751,19 @@ static __forceinline bool simulation_game_objects_multiplayer_flags_valid(
 }
 static __forceinline real_matrix4x3 *simulation_game_objects_object_get_node_matrices_with_count(long object_index, long *node_count)
 {
-    s_object_datum *object = object_get(object_index);
+    object_datum *object = object_get(object_index);
     *node_count = object->node_matrices_size / sizeof(real_matrix4x3);
     return (real_matrix4x3 *)((char *)object + object->node_matrices_offset);
 }
 
 // @address 0x422ae0 ?object_apply_update@c_simulation_object_entity_definition@@IAAXJKPBUs_simulation_object_state_data@@@Z
 void c_simulation_object_entity_definition::object_apply_update(long object_index, unsigned long update_mask,
-    const s_simulation_object_state_data *state_data)
+    const s_simulation_object_state_data *object_state_data)
 {
-    if (TEST_BIT(update_mask, 0) && state_data->dead)
+    if (TEST_BIT(update_mask, _simulation_object_update_dead_bit) && object_state_data->dead)
         object_cause_fatal_damage_aftermath(object_index);
 
-    if (TEST_BIT(update_mask, 1) || TEST_BIT(update_mask, 2) || TEST_BIT(update_mask, 4) || TEST_BIT(update_mask, 5))
+    if (TEST_BIT(update_mask, _simulation_object_update_position_bit) || TEST_BIT(update_mask, _simulation_object_update_forward_and_up_bit) || TEST_BIT(update_mask, _simulation_object_update_translational_velocity_bit) || TEST_BIT(update_mask, _simulation_object_update_angular_velocity_bit))
     {
         if (object_get(object_index)->parent_object_index == -1)
         {
@@ -771,83 +772,83 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
             const real_vector3d *up = 0;
             const real_vector3d *translational_velocity = 0;
             const real_vector3d *angular_velocity = 0;
-            if (TEST_BIT(update_mask, 1))
-                position = &state_data->position;
-            if (TEST_BIT(update_mask, 2))
+            if (TEST_BIT(update_mask, _simulation_object_update_position_bit))
+                position = &object_state_data->relative_position;
+            if (TEST_BIT(update_mask, _simulation_object_update_forward_and_up_bit))
             {
-                forward = &state_data->forward;
-                up = &state_data->up;
+                forward = &object_state_data->forward;
+                up = &object_state_data->up;
             }
-            if (TEST_BIT(update_mask, 4))
-                translational_velocity = &state_data->translational_velocity;
-            if (TEST_BIT(update_mask, 5))
-                angular_velocity = &state_data->angular_velocity;
-            e_simulation_game_position_update_context context = simulation_query_local_predictive_control(object_index, 0)
-                ? _simulation_game_position_update_context_predicted
-                : _simulation_game_position_update_context_authority;
+            if (TEST_BIT(update_mask, _simulation_object_update_translational_velocity_bit))
+                translational_velocity = &object_state_data->translational_velocity;
+            if (TEST_BIT(update_mask, _simulation_object_update_angular_velocity_bit))
+                angular_velocity = &object_state_data->angular_velocity;
+            e_simulation_game_position_update_context context = simulation_query_local_predictive_control(object_index, _simulation_query_control_motion)
+                ? _position_update_context_correction
+                : _position_update_context_authoritative;
             e_simulation_game_position_update_result result = simulation_evaluate_position_update(
                 object_index, context, position, forward, up, translational_velocity, angular_velocity);
             simulation_apply_position_update(object_index, context, result, position, forward, up, translational_velocity, angular_velocity);
         }
     }
 
-    if (TEST_BIT(update_mask, 3))
-        object_set_scale(object_index, state_data->scale, 0.0f, true);
+    if (TEST_BIT(update_mask, _simulation_object_update_scale_bit))
+        object_set_scale(object_index, object_state_data->scale, 0.0f, true);
 
-    if (TEST_BIT(update_mask, 6))
-        simulation_game_objects_object_set_body_vitality(object_index, state_data->body_vitality, !state_data->body_stun_ticks_zero);
+    if (TEST_BIT(update_mask, _simulation_object_update_body_vitality_bit))
+        simulation_game_objects_object_set_body_vitality(object_index, object_state_data->body_vitality, !object_state_data->body_stun_ticks_is_zero);
 
-    if (TEST_BIT(update_mask, 7))
+    if (TEST_BIT(update_mask, _simulation_object_update_shield_vitality_bit))
     {
-        float shield_vitality = state_data->shield_vitality;
-        s_object_datum *object = object_get(object_index);
-        if (shield_vitality < object->shield_vitality && state_data->shield_stunned && flags_test(object->damage_flags, 10))
+        float shield_vitality = object_state_data->shield_vitality;
+        object_datum *object = object_get(object_index);
+        if (shield_vitality < object->shield_vitality && object_state_data->shield_charging && flags_test(object->damage_flags, _object_shield_charging_bit))
             shield_vitality = object->shield_vitality;
         simulation_game_objects_object_set_shield_vitality(
-            object_index, shield_vitality, !state_data->shield_stun_ticks_zero, state_data->shield_depleted, state_data->shield_stunned);
+            object_index, shield_vitality, !object_state_data->shield_stun_ticks_is_zero, object_state_data->shield_depleted, object_state_data->shield_charging);
     }
 
-    if (TEST_BIT(update_mask, 8))
+    if (TEST_BIT(update_mask, _simulation_object_update_region_state_bit))
     {
         long region_count;
         get_model_region_information(object_index, &region_count, 0, 0, 0);
-        if (region_count == state_data->region_count)
-            simulation_game_objects_object_set_region_state(object_index, state_data->region_count, state_data->region_states);
+        if (region_count == object_state_data->region_count)
+            simulation_game_objects_object_set_region_state(object_index, object_state_data->region_count, object_state_data->region_state);
     }
 
-    if (TEST_BIT(update_mask, 9))
+    if (TEST_BIT(update_mask, _simulation_object_update_constraints_bit))
     {
-        s_object_datum *object = object_get(object_index);
-        const s_object_definition *definition =
-            (const s_object_definition *)tag_get('obje', object->definition_index);
+        object_datum *object = object_get(object_index);
+        const _object_definition *definition =
+            (const _object_definition *)tag_get('obje', object->definition_index);
         long constraint_count = 0;
         if (definition->model.index != -1)
         {
             const s_model_definition *model = (const s_model_definition *)tag_get(
                 'hlmt', definition->model.index);
             if (model->damage_info.count > 0)
-                constraint_count = ((s_model_damage_info *)model->damage_info.address)->constraints.count;
+                constraint_count = ((s_model_damage_info *)model->damage_info.address)->damage_constraint_infos.count;
         }
-        if (state_data->constraint_count == constraint_count && (state_data->destroyed_constraints || state_data->loosened_constraints))
+        if (object_state_data->constraint_count == constraint_count && (object_state_data->destroyed_constraints || object_state_data->loosened_constraints))
         {
-            object_damage_constraints(object_index, state_data->destroyed_constraints, state_data->loosened_constraints);
+            object_damage_constraints(object_index, object_state_data->destroyed_constraints, object_state_data->loosened_constraints);
             object_set_at_rest(object_index, false);
         }
     }
 
-    if (TEST_BIT(update_mask, 10))
+    if (TEST_BIT(update_mask, _simulation_object_update_owner_team_bit))
     {
-        short destroyed_regions = state_data->destroyed_regions;
+        short destroyed_regions = object_state_data->owner_team_index;
         if (destroyed_regions == -1 || VALID_INDEX(destroyed_regions, 8))
-            object_get(object_index)->destroyed_regions = destroyed_regions;
+            object_get(object_index)->owner_team_index = destroyed_regions;
     }
 
-    if (TEST_BIT(update_mask, 11))
+    if (TEST_BIT(update_mask, _simulation_object_update_parent_bit))
     {
-        long parent_gamestate_index = state_data->parent_gamestate_index;
+        long parent_gamestate_index = object_state_data->parent_gamestate_index;
         long parent_object_index = -1;
         bool parent_valid = true;
-        s_object_datum *object = object_get(object_index);
+        object_datum *object = object_get(object_index);
         if (parent_gamestate_index != -1)
         {
             parent_object_index = simulation_gamestate_entity_get_object_index(parent_gamestate_index);
@@ -858,7 +859,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
         {
             long parent_node_count;
             simulation_game_objects_object_get_node_matrices_with_count(parent_object_index, &parent_node_count);
-            if (!VALID_INDEX(state_data->parent_node_index, parent_node_count))
+            if (!VALID_INDEX(object_state_data->parent_node_index, parent_node_count))
                 parent_valid = false;
         }
         if (parent_valid)
@@ -872,7 +873,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
                 if (parent_object_index != -1)
                     attach = true;
             }
-            else if (object->parent_object_index != -1 && object->parent_node_index != state_data->parent_node_index)
+            else if (object->parent_object_index != -1 && object->parent_node_index != object_state_data->parent_node_index)
             {
                 detach = true;
                 attach = true;
@@ -896,41 +897,41 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
                 real_point3d position;
                 real_vector3d forward;
                 real_vector3d up;
-                matrix4x3_transform_point(&node_matrices[state_data->parent_node_index], &state_data->parent_position, &position);
-                matrix4x3_transform_normal(&node_matrices[state_data->parent_node_index], &state_data->parent_up, &up);
-                matrix4x3_transform_normal(&node_matrices[state_data->parent_node_index],
-                    &state_data->parent_forward, &forward);
+                matrix4x3_transform_point(&node_matrices[object_state_data->parent_node_index], &object_state_data->position_at_attachment_time, &position);
+                matrix4x3_transform_normal(&node_matrices[object_state_data->parent_node_index], &object_state_data->up_at_attachment_time, &up);
+                matrix4x3_transform_normal(&node_matrices[object_state_data->parent_node_index],
+                    &object_state_data->forward_at_attachment_time, &forward);
                 object_set_position_direct(object_index, &position, &forward, &up, 0, false);
                 if (attach_to_parent)
                 {
-                    object_attach_to_node_with_type(parent_object_index, object_index, (short)state_data->parent_node_index);
-                    if (state_data->parent_attached)
-                        object->flags |= FLAG(26);
+                    object_attach_to_node(parent_object_index, object_index, (short)object_state_data->parent_node_index);
+                    if (object_state_data->initial_attachment)
+                        object->flags |= FLAG(_object_created_with_parent_bit);
                     else
-                        object->flags &= ~FLAG(26);
+                        object->flags &= ~FLAG(_object_created_with_parent_bit);
                 }
             }
         }
     }
 
-    if (TEST_BIT(update_mask, 12))
+    if (TEST_BIT(update_mask, _simulation_object_update_multiplayer_properties_bit))
     {
         void *object_data = object_try_and_get_and_verify_type(object_index, (unsigned long)-1);
         if (object_data)
         {
-            short multiplayer_offset = ((s_object_datum *)object_data)->multiplayer_data_offset;
+            short multiplayer_offset = ((object_datum *)object_data)->multiplayer_data_offset;
             if (multiplayer_offset != -1)
             {
                 s_multiplayer_object_properties *multiplayer = (s_multiplayer_object_properties *)((char *)object_data + multiplayer_offset);
                 if (multiplayer)
                 {
                     c_flags<e_multiplayer_object_data_flags, short,
-                        k_multiplayer_object_data_flags_count> multiplayer_flags(state_data->multiplayer_flags);
+                        k_multiplayer_object_data_flags_count> multiplayer_flags(object_state_data->multiplayer_object_data_flags);
                     if (simulation_game_objects_multiplayer_flags_valid(multiplayer_flags))
                     {
-                        if (!flags_test(multiplayer_flags.get(), 11) &&
-                            flags_test(multiplayer->flags, 11))
-                            game_engine_sandbox_set_object_connected(object_index, 0);
+                        if (!flags_test(multiplayer_flags.get(), _object_tracked_in_sandbox) &&
+                            flags_test(multiplayer->flags, _object_tracked_in_sandbox))
+                            force_object_physics_to_dynamic(object_index, 0);
                         multiplayer->flags = multiplayer_flags;
                     }
                 }
@@ -938,21 +939,21 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
         }
     }
 
-    if (TEST_BIT(update_mask, 13))
+    if (TEST_BIT(update_mask, _simulation_object_update_map_variant_index_bit))
     {
         if (object_get_and_verify_type(object_index, (unsigned long)-1) != 0)
         {
-            s_object_datum *object = (s_object_datum *)object_get_and_verify_type(object_index, (unsigned long)-1);
-            short map_variant_index = state_data->map_variant_index;
-            c_map_variant *map_variant = &tls_game_engine_globals()->map_info;
+            object_datum *object = (object_datum *)object_get_and_verify_type(object_index, (unsigned long)-1);
+            short map_variant_index = object_state_data->map_variant_index;
+            c_map_variant *map_variant = &tls_game_engine_globals()->runtime_map_variant;
             if (map_variant_index != -1)
             {
-                if (map_variant_index < map_variant->m_number_of_scenario_objects && object->name_index == -1)
+                if (map_variant_index < map_variant->m_number_of_scenario_objects && object->scenario_datum_index == -1)
                     map_variant_index = -1;
             }
             else if (object->map_variant_index != -1)
             {
-                map_variant->remove_object(object->map_variant_index, _object_removal_origin_0);
+                map_variant->remove_object(object->map_variant_index, _map_variant_object_removed_from_game_engine);
             }
             object->map_variant_index = map_variant_index;
         }
@@ -960,207 +961,207 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
 }
 
 // @address 0x423308 ?object_creation_encode@c_simulation_object_entity_definition@@KAXPBUs_simulation_object_creation_data@@PAVc_bitstream@@_N@Z
-void c_simulation_object_entity_definition::object_creation_encode(const s_simulation_object_creation_data *creation_data,
-    c_bitstream *packet, bool quantize)
+void c_simulation_object_entity_definition::object_creation_encode(const s_simulation_object_creation_data *object_creation_data,
+    c_bitstream *packet, bool encode_for_network)
 {
-    simulation_write_definition_index("object-definition-index", packet, creation_data->definition_index);
-    packet->write_bool("object-scenario-datum-index-exists", creation_data->scenario_datum_index != -1);
-    if (creation_data->scenario_datum_index != -1)
-        packet->write_integer("object-scenario-datum-index", creation_data->scenario_datum_index, 13);
-    packet->write_bool("object-map-variant-index-exists", creation_data->map_variant_index != -1);
-    if (creation_data->map_variant_index != -1)
-        packet->write_integer("object-map-variant-index", creation_data->map_variant_index, 10);
-    packet->write_bool("allow-duplicate-scenario-objects", creation_data->allow_duplicate_scenario_objects);
-    packet->write_integer("child-variant-index", creation_data->child_variant_index + 1, 5);
+    simulation_write_definition_index("object-definition-index", packet, object_creation_data->object_definition_index);
+    packet->write_bool("object-scenario-datum-index-exists", object_creation_data->scenario_datum_index != -1);
+    if (object_creation_data->scenario_datum_index != -1)
+        packet->write_integer("object-scenario-datum-index", object_creation_data->scenario_datum_index, 13);
+    packet->write_bool("object-map-variant-index-exists", object_creation_data->map_variant_index != -1);
+    if (object_creation_data->map_variant_index != -1)
+        packet->write_integer("object-map-variant-index", object_creation_data->map_variant_index, 10);
+    packet->write_bool("allow-duplicate-scenario-objects", object_creation_data->object_respawned);
+    packet->write_integer("child-variant-index", object_creation_data->child_variant_index + 1, 5);
 }
 
 // @address 0x4233d0 ?object_creation_decode@c_simulation_object_entity_definition@@KA_NPAUs_simulation_object_creation_data@@PAVc_bitstream@@_N@Z
-bool c_simulation_object_entity_definition::object_creation_decode(s_simulation_object_creation_data *creation_data,
-    c_bitstream *packet, bool quantize)
+bool c_simulation_object_entity_definition::object_creation_decode(s_simulation_object_creation_data *object_creation_data,
+    c_bitstream *packet, bool decode_for_network)
 {
-    creation_data->definition_index = simulation_read_definition_index("object-definition-index", packet);
+    object_creation_data->object_definition_index = simulation_read_definition_index("object-definition-index", packet);
     if (packet->read_bool("object-scenario-datum-index-exists"))
-        creation_data->scenario_datum_index = packet->read_integer("object-scenario-datum-index", 13);
+        object_creation_data->scenario_datum_index = packet->read_integer("object-scenario-datum-index", 13);
     else
-        creation_data->scenario_datum_index = -1;
+        object_creation_data->scenario_datum_index = -1;
     if (packet->read_bool("object-map-variant-index-exists"))
-        creation_data->map_variant_index = (short)packet->read_integer("object-map-variant-index", 10);
+        object_creation_data->map_variant_index = (short)packet->read_integer("object-map-variant-index", 10);
     else
-        creation_data->map_variant_index = -1;
-    creation_data->allow_duplicate_scenario_objects = packet->read_bool("allow-duplicate-scenario-objects");
-    creation_data->child_variant_index = packet->read_integer("child-variant-index", 5) - 1;
-    return !packet->overflowed() && creation_data->definition_index != -1;
+        object_creation_data->map_variant_index = -1;
+    object_creation_data->object_respawned = packet->read_bool("allow-duplicate-scenario-objects");
+    object_creation_data->child_variant_index = packet->read_integer("child-variant-index", 5) - 1;
+    return !packet->overflowed() && object_creation_data->object_definition_index != -1;
 }
 
 void c_simulation_object_entity_definition::object_calculate_update_requirements(
-    const s_simulation_entity *, const s_entity_update_data *update, long *required_bits)
+    const s_simulation_entity *, const s_entity_update_data *update_data, long *out_minimum_required_bits)
 {
     long minimum_bits = 0x7fffffff;
-    unsigned long update_mask = update->update_mask;
-    if ((update_mask & 2) != 0)
+    unsigned long update_mask = update_data->update_mask;
+    if ((update_mask & FLAG(_simulation_object_update_position_bit)) != 0)
     {
         long bits = 62;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 4) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_forward_and_up_bit)) != 0)
     {
         long bits = 41;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 8) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_scale_bit)) != 0)
     {
         long bits = 22;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 16) != 0 || (update_mask & 32) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_translational_velocity_bit)) != 0 || (update_mask & FLAG(_simulation_object_update_angular_velocity_bit)) != 0)
     {
         long bits = 43;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 64) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_body_vitality_bit)) != 0)
     {
         long bits = 23;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 128) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_shield_vitality_bit)) != 0)
     {
         long bits = 24;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 1) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_dead_bit)) != 0)
     {
         long bits = 15;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 256) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_region_state_bit)) != 0)
     {
         long bits = 18;
         bits += 48;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 512) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_constraints_bit)) != 0)
     {
         long bits = 19;
         bits += 32;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 1024) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_owner_team_bit)) != 0)
     {
         long bits = 19;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 2048) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_parent_bit)) != 0)
     {
         long bits = 112;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 4096) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_multiplayer_properties_bit)) != 0)
     {
         long bits = 26;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 8192) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_map_variant_index_bit)) != 0)
     {
         long bits = 30;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
     if (minimum_bits == 0x7fffffff)
         minimum_bits = 0;
-    *required_bits = minimum_bits;
+    *out_minimum_required_bits = minimum_bits;
 }
 
 bool c_simulation_object_entity_definition::object_update_encode(bool initial_update, unsigned long update_mask,
-    unsigned long *updated_mask, const s_simulation_view_telemetry_data *telemetry, const s_simulation_object_state_data *state_data,
-    c_bitstream *packet, long maximum_bits, bool final_update, bool is_replicated)
+    unsigned long *update_mask_written, const s_simulation_view_telemetry_data *telemetry_data, const s_simulation_object_state_data *object_state_data,
+    c_bitstream *packet, long must_leave_space_bits, bool ensure_position_update_quantization_inside_bsp, bool encode_for_network)
 {
     c_entity_update_encode_helper helper;
     bool result = false;
-    if (helper.make_room_for_update(packet, maximum_bits, 0, 14, update_mask))
+    if (helper.make_room_for_update(packet, must_leave_space_bits, 0, 14, update_mask))
     {
         if (helper.write_component_header(0, "dead-exists"))
-            packet->write_bool("dead", state_data->dead);
+            packet->write_bool("dead", object_state_data->dead);
         helper.finish_component();
         if (helper.write_component_header(1, "position-exists"))
         {
-            bool within_world = initial_update || final_update;
-            simulation_write_quantized_position(packet, &state_data->position, 16, within_world, 0);
+            bool within_world = initial_update || ensure_position_update_quantization_inside_bsp;
+            simulation_write_quantized_position(packet, &object_state_data->relative_position, 16, within_world, 0);
         }
         helper.finish_component();
         if (helper.write_component_header(2, "forward-and-up-exists"))
-            packet->write_axes("forward-and-up", &state_data->forward, &state_data->up);
+            packet->write_axes("forward-and-up", &object_state_data->forward, &object_state_data->up);
         helper.finish_component();
         if (helper.write_component_header(3, "scale-exists"))
         {
-            bool identity = (float)fabs(state_data->scale - 1.0f) < k_real_epsilon;
+            bool identity = (float)fabs(object_state_data->scale - 1.0f) < k_real_epsilon;
             packet->write_bool("scale-is-identity", identity);
             if (!identity)
-                packet->write_quantized_real("scale", state_data->scale, 0.0f,
+                packet->write_quantized_real("scale", object_state_data->scale, 0.0f,
                     k_simulation_object_maximum_scale, 7, false, false);
         }
         helper.finish_component();
         if (helper.write_component_header(4, "translational-velocity-exists"))
-            packet->write_vector("translational-velocity", &state_data->translational_velocity,
+            packet->write_vector("translational-velocity", &object_state_data->translational_velocity,
                 k_simulation_object_minimum_velocity, k_simulation_object_maximum_translational_velocity, 10);
         helper.finish_component();
         if (helper.write_component_header(5, "angular-velocity-exists"))
-            packet->write_vector("angular-velocity", &state_data->angular_velocity, k_simulation_object_minimum_velocity,
+            packet->write_vector("angular-velocity", &object_state_data->angular_velocity, k_simulation_object_minimum_velocity,
                 k_simulation_object_maximum_angular_velocity, 8);
         helper.finish_component();
         if (helper.write_component_header(6, "body-vitality-exists"))
         {
-            packet->write_quantized_real("body-vitality", state_data->body_vitality,
+            packet->write_quantized_real("body-vitality", object_state_data->body_vitality,
                 k_simulation_object_minimum_body_vitality, k_simulation_object_maximum_body_vitality, 8, true, true);
-            packet->write_bool("body-stun-ticks-is-zero", state_data->body_stun_ticks_zero);
+            packet->write_bool("body-stun-ticks-is-zero", object_state_data->body_stun_ticks_is_zero);
         }
         helper.finish_component();
         if (helper.write_component_header(7, "shield-vitality-exists"))
         {
-            packet->write_quantized_real("shield-vitality", state_data->shield_vitality,
+            packet->write_quantized_real("shield-vitality", object_state_data->shield_vitality,
                 k_simulation_object_minimum_shield_vitality, k_simulation_object_maximum_shield_vitality, 8, true, true);
-            packet->write_bool("shield-stun-ticks-is-zero", state_data->shield_stun_ticks_zero);
-            packet->write_bool("shield-charging", state_data->shield_stunned);
-            packet->write_bool("shield-depleted", state_data->shield_depleted);
+            packet->write_bool("shield-stun-ticks-is-zero", object_state_data->shield_stun_ticks_is_zero);
+            packet->write_bool("shield-charging", object_state_data->shield_charging);
+            packet->write_bool("shield-depleted", object_state_data->shield_depleted);
         }
         helper.finish_component();
         if (helper.write_component_header(8, "region-state-exists"))
         {
-            packet->write_integer("region-count", state_data->region_count, 4);
+            packet->write_integer("region-count", object_state_data->region_count, 4);
             for (long region_index = 0; region_index < 16; region_index++)
-                packet->write_integer("region-state", state_data->region_states[region_index], 3);
+                packet->write_integer("region-state", object_state_data->region_state[region_index], 3);
         }
         helper.finish_component();
         if (helper.write_component_header(9, "constraint-state-exists"))
         {
-            packet->write_integer("constraint-count", state_data->constraint_count, 5);
-            if (state_data->constraint_count > 0)
+            packet->write_integer("constraint-count", object_state_data->constraint_count, 5);
+            if (object_state_data->constraint_count > 0)
             {
-                packet->write_integer("destroyed-constraints", state_data->destroyed_constraints, state_data->constraint_count);
-                packet->write_integer("loosened-constraints", state_data->loosened_constraints, state_data->constraint_count);
+                packet->write_integer("destroyed-constraints", object_state_data->destroyed_constraints, object_state_data->constraint_count);
+                packet->write_integer("loosened-constraints", object_state_data->loosened_constraints, object_state_data->constraint_count);
             }
         }
         helper.finish_component();
         if (helper.write_component_header(10, "owner-team-index-exists"))
-            packet->write_integer("owner-team-index", state_data->destroyed_regions + 1, 5);
+            packet->write_integer("owner-team-index", object_state_data->owner_team_index + 1, 5);
         helper.finish_component();
         if (helper.write_component_header(11, "parent-state-exists"))
         {
-            if (is_replicated)
+            if (encode_for_network)
             {
                 bool active = true;
-                if (state_data->parent_entity_index != -1 && telemetry)
-                    active = telemetry->provider->entity_is_active(state_data->parent_entity_index);
+                if (object_state_data->parent_entity_index != -1 && telemetry_data)
+                    active = telemetry_data->provider->entity_is_active(object_state_data->parent_entity_index);
                 if (active)
                 {
-                    bool attached = state_data->parent_entity_index != -1 && state_data->parent_node_index != -1;
+                    bool attached = object_state_data->parent_entity_index != -1 && object_state_data->parent_node_index != -1;
                     packet->write_bool("attached", attached);
                     if (attached)
                     {
-                        replication_entity_index_encode(packet, state_data->parent_entity_index);
-                        packet->write_integer("node", state_data->parent_node_index, 8);
-                        packet->write_bool("initial-attachment", state_data->parent_attached);
-                        simulation_write_quantized_node_space_position(packet, &state_data->parent_position,
-                            _simulation_node_space_encoding_type_world, 16);
-                        packet->write_axes("attachment-axes", &state_data->parent_forward, &state_data->parent_up);
+                        replication_entity_index_encode(packet, object_state_data->parent_entity_index);
+                        packet->write_integer("node", object_state_data->parent_node_index, 8);
+                        packet->write_bool("initial-attachment", object_state_data->initial_attachment);
+                        simulation_write_quantized_node_space_position(packet, &object_state_data->position_at_attachment_time,
+                            _simulation_node_space_encoding_default, 16);
+                        packet->write_axes("attachment-axes", &object_state_data->forward_at_attachment_time, &object_state_data->up_at_attachment_time);
                     }
                 }
                 else
@@ -1170,210 +1171,210 @@ bool c_simulation_object_entity_definition::object_update_encode(bool initial_up
             }
             else
             {
-                bool attached = state_data->parent_gamestate_index != -1 && state_data->parent_node_index != -1;
+                bool attached = object_state_data->parent_gamestate_index != -1 && object_state_data->parent_node_index != -1;
                 packet->write_bool("attached", attached);
                 if (attached)
                 {
-                    simulation_gamestate_index_encode(packet, state_data->parent_gamestate_index);
-                    packet->write_integer("node", state_data->parent_node_index, 8);
-                    packet->write_bool("initial-attachment", state_data->parent_attached);
-                    simulation_write_quantized_node_space_position(packet, &state_data->parent_position,
-                        _simulation_node_space_encoding_type_world, 16);
-                    packet->write_axes("attachment-axes", &state_data->parent_forward, &state_data->parent_up);
+                    simulation_gamestate_index_encode(packet, object_state_data->parent_gamestate_index);
+                    packet->write_integer("node", object_state_data->parent_node_index, 8);
+                    packet->write_bool("initial-attachment", object_state_data->initial_attachment);
+                    simulation_write_quantized_node_space_position(packet, &object_state_data->position_at_attachment_time,
+                        _simulation_node_space_encoding_default, 16);
+                    packet->write_axes("attachment-axes", &object_state_data->forward_at_attachment_time, &object_state_data->up_at_attachment_time);
                 }
             }
         }
         helper.finish_component();
         if (helper.write_component_header(12, "multiplayer-properties-exists"))
-            packet->write_integer("multiplayer-properties-data-flags", state_data->multiplayer_flags, 12);
+            packet->write_integer("multiplayer-properties-data-flags", object_state_data->multiplayer_object_data_flags, 12);
         helper.finish_component();
         if (helper.write_component_header(13, "map-variant-index-exists"))
-            packet->write_integer("map-variant-index", (unsigned short)state_data->map_variant_index, 16);
+            packet->write_integer("map-variant-index", (unsigned short)object_state_data->map_variant_index, 16);
         helper.finish_component();
-        helper.finish_update(updated_mask);
+        helper.finish_update(update_mask_written);
     result = true;
     }
     return result;
 }
 
 bool c_simulation_object_entity_definition::object_update_decode(
-    bool initial_update, unsigned long *update_mask, s_simulation_object_state_data *state_data, c_bitstream *packet, bool is_replicated)
+    bool initial_update, unsigned long *update_mask, s_simulation_object_state_data *object_state_data, c_bitstream *packet, bool decode_for_network)
 {
     bool valid = true;
     if (packet->read_bool("dead-exists"))
     {
-        state_data->dead = packet->read_bool("dead");
-        *update_mask |= 1;
+        object_state_data->dead = packet->read_bool("dead");
+        *update_mask |= FLAG(_simulation_object_update_dead_bit);
     }
     if (packet->read_bool("position-exists"))
     {
-        ::simulation_read_quantized_position(packet, &state_data->position, 16, 0);
-        *update_mask |= 2;
-        valid = valid && valid_real_point3d(&state_data->position);
+        ::simulation_read_quantized_position(packet, &object_state_data->relative_position, 16, 0);
+        *update_mask |= FLAG(_simulation_object_update_position_bit);
+        valid = valid && valid_real_point3d(&object_state_data->relative_position);
     }
     if (packet->read_bool("forward-and-up-exists"))
     {
-        packet->read_axes("forward-and-up", &state_data->forward, &state_data->up);
-        *update_mask |= 4;
-        valid = valid && valid_real_vector3d_axes2(&state_data->forward, &state_data->up);
+        packet->read_axes("forward-and-up", &object_state_data->forward, &object_state_data->up);
+        *update_mask |= FLAG(_simulation_object_update_forward_and_up_bit);
+        valid = valid && valid_real_vector3d_axes2(&object_state_data->forward, &object_state_data->up);
     }
     if (packet->read_bool("scale-exists"))
     {
         if (packet->read_bool("scale-is-identity"))
-            state_data->scale = 1.0f;
+            object_state_data->scale = 1.0f;
         else
-            state_data->scale = packet->read_quantized_real("scale", 0.0f,
+            object_state_data->scale = packet->read_quantized_real("scale", 0.0f,
                 k_simulation_object_maximum_scale, 7, false);
-        *update_mask |= 8;
-        valid = valid && valid_real(state_data->scale);
+        *update_mask |= FLAG(_simulation_object_update_scale_bit);
+        valid = valid && valid_real(object_state_data->scale);
     }
     if (packet->read_bool("translational-velocity-exists"))
     {
-        packet->read_vector("translational-velocity", &state_data->translational_velocity, k_simulation_object_minimum_velocity,
+        packet->read_vector("translational-velocity", &object_state_data->translational_velocity, k_simulation_object_minimum_velocity,
             k_simulation_object_maximum_translational_velocity, 10);
-        *update_mask |= 16;
-        valid = valid && valid_real_vector3d(&state_data->translational_velocity);
+        *update_mask |= FLAG(_simulation_object_update_translational_velocity_bit);
+        valid = valid && valid_real_vector3d(&object_state_data->translational_velocity);
     }
     if (packet->read_bool("angular-velocity-exists"))
     {
-        packet->read_vector("angular-velocity", &state_data->angular_velocity, k_simulation_object_minimum_velocity,
+        packet->read_vector("angular-velocity", &object_state_data->angular_velocity, k_simulation_object_minimum_velocity,
             k_simulation_object_maximum_angular_velocity, 8);
-        *update_mask |= 32;
-        valid = valid && valid_real_vector3d(&state_data->angular_velocity);
+        *update_mask |= FLAG(_simulation_object_update_angular_velocity_bit);
+        valid = valid && valid_real_vector3d(&object_state_data->angular_velocity);
     }
     if (packet->read_bool("body-vitality-exists"))
     {
-        state_data->body_vitality = packet->read_quantized_real("body-vitality", k_simulation_object_minimum_body_vitality,
+        object_state_data->body_vitality = packet->read_quantized_real("body-vitality", k_simulation_object_minimum_body_vitality,
             k_simulation_object_maximum_body_vitality, 8, true);
-        state_data->body_stun_ticks_zero = packet->read_bool("body-stun-ticks-is-zero");
-        *update_mask |= 64;
-        valid = valid && valid_real(state_data->body_vitality);
+        object_state_data->body_stun_ticks_is_zero = packet->read_bool("body-stun-ticks-is-zero");
+        *update_mask |= FLAG(_simulation_object_update_body_vitality_bit);
+        valid = valid && valid_real(object_state_data->body_vitality);
     }
     if (packet->read_bool("shield-vitality-exists"))
     {
-        state_data->shield_vitality = packet->read_quantized_real("shield-vitality", k_simulation_object_minimum_shield_vitality,
+        object_state_data->shield_vitality = packet->read_quantized_real("shield-vitality", k_simulation_object_minimum_shield_vitality,
             k_simulation_object_maximum_shield_vitality, 8, true);
-        state_data->shield_stun_ticks_zero = packet->read_bool("shield-stun-ticks-is-zero");
-        state_data->shield_stunned = packet->read_bool("shield-charging");
-        state_data->shield_depleted = packet->read_bool("shield-depleted");
-        *update_mask |= 128;
-        valid = valid && valid_real(state_data->shield_vitality);
+        object_state_data->shield_stun_ticks_is_zero = packet->read_bool("shield-stun-ticks-is-zero");
+        object_state_data->shield_charging = packet->read_bool("shield-charging");
+        object_state_data->shield_depleted = packet->read_bool("shield-depleted");
+        *update_mask |= FLAG(_simulation_object_update_shield_vitality_bit);
+        valid = valid && valid_real(object_state_data->shield_vitality);
     }
     if (packet->read_bool("region-state-exists"))
     {
-        state_data->region_count = (unsigned char)packet->read_integer("region-count", 4);
-        valid = valid && state_data->region_count <= 16;
+        object_state_data->region_count = (unsigned char)packet->read_integer("region-count", 4);
+        valid = valid && object_state_data->region_count <= 16;
         for (long region_index = 0; region_index < 16; region_index++)
         {
-            state_data->region_states[region_index] = (unsigned char)packet->read_integer("region-state", 3);
-            valid = valid && state_data->region_states[region_index] < 12;
+            object_state_data->region_state[region_index] = (unsigned char)packet->read_integer("region-state", 3);
+            valid = valid && object_state_data->region_state[region_index] < 12;
         }
-        *update_mask |= 256;
+        *update_mask |= FLAG(_simulation_object_update_region_state_bit);
     }
     if (packet->read_bool("constraint-state-exists"))
     {
-        state_data->constraint_count = (unsigned char)packet->read_integer("constraint-count", 5);
-        valid = valid && state_data->constraint_count <= 16;
-        if (state_data->constraint_count > 0)
+        object_state_data->constraint_count = (unsigned char)packet->read_integer("constraint-count", 5);
+        valid = valid && object_state_data->constraint_count <= 16;
+        if (object_state_data->constraint_count > 0)
         {
-            state_data->destroyed_constraints = (unsigned short)packet->read_integer("destroyed-constraints", state_data->constraint_count);
-            state_data->loosened_constraints = (unsigned short)packet->read_integer("loosened-constraints", state_data->constraint_count);
+            object_state_data->destroyed_constraints = (unsigned short)packet->read_integer("destroyed-constraints", object_state_data->constraint_count);
+            object_state_data->loosened_constraints = (unsigned short)packet->read_integer("loosened-constraints", object_state_data->constraint_count);
         }
-        *update_mask |= 512;
+        *update_mask |= FLAG(_simulation_object_update_constraints_bit);
     }
     if (packet->read_bool("owner-team-index-exists"))
     {
-        state_data->destroyed_regions = (short)(packet->read_integer("owner-team-index", 5) - 1);
-        *update_mask |= 1024;
+        object_state_data->owner_team_index = (short)(packet->read_integer("owner-team-index", 5) - 1);
+        *update_mask |= FLAG(_simulation_object_update_owner_team_bit);
     }
     if (packet->read_bool("parent-state-exists"))
     {
         if (packet->read_bool("attached"))
         {
-            if (is_replicated)
-                replication_entity_index_decode(packet, &state_data->parent_entity_index);
+            if (decode_for_network)
+                replication_entity_index_decode(packet, &object_state_data->parent_entity_index);
             else
-                simulation_gamestate_index_decode(packet, &state_data->parent_gamestate_index);
-            state_data->parent_node_index = packet->read_integer("node", 8);
-            state_data->parent_attached = packet->read_bool("initial-attachment");
-            simulation_read_quantized_node_space_position(packet, &state_data->parent_position, 0, 16);
-            packet->read_axes("attachment-axes", &state_data->parent_forward, &state_data->parent_up);
+                simulation_gamestate_index_decode(packet, &object_state_data->parent_gamestate_index);
+            object_state_data->parent_node_index = packet->read_integer("node", 8);
+            object_state_data->initial_attachment = packet->read_bool("initial-attachment");
+            simulation_read_quantized_node_space_position(packet, &object_state_data->position_at_attachment_time, _simulation_node_space_encoding_default, 16);
+            packet->read_axes("attachment-axes", &object_state_data->forward_at_attachment_time, &object_state_data->up_at_attachment_time);
         }
         else
         {
-            state_data->parent_gamestate_index = -1;
-            state_data->parent_entity_index = -1;
-            state_data->parent_node_index = -1;
-            state_data->parent_attached = false;
+            object_state_data->parent_gamestate_index = -1;
+            object_state_data->parent_entity_index = -1;
+            object_state_data->parent_node_index = -1;
+            object_state_data->initial_attachment = false;
         }
-        *update_mask |= 2048;
+        *update_mask |= FLAG(_simulation_object_update_parent_bit);
     }
     if (packet->read_bool("multiplayer-properties-exists"))
     {
-        state_data->multiplayer_flags = (unsigned short)packet->read_integer("multiplayer-properties-data-flags", 12);
-        *update_mask |= 4096;
+        object_state_data->multiplayer_object_data_flags = (unsigned short)packet->read_integer("multiplayer-properties-data-flags", 12);
+        *update_mask |= FLAG(_simulation_object_update_multiplayer_properties_bit);
     }
     if (packet->read_bool("map-variant-index-exists"))
     {
         unsigned long map_variant_index = packet->read_integer("map-variant-index", 16);
         if (map_variant_index & 0x8000)
             map_variant_index |= 0xffff0000;
-        state_data->map_variant_index = (short)map_variant_index;
-        *update_mask |= 8192;
+        object_state_data->map_variant_index = (short)map_variant_index;
+        *update_mask |= FLAG(_simulation_object_update_map_variant_index_bit);
     }
     return valid && !packet->overflowed();
 }
 
 
-bool c_simulation_object_entity_definition::object_state_compare(s_simulation_object_state_data *first, s_simulation_object_state_data *second)
+bool c_simulation_object_entity_definition::object_state_compare(s_simulation_object_state_data *object_state_data_a, s_simulation_object_state_data *object_state_data_b)
 {
     bool equal = true;
-    equal = equal && simulation_compare_quantized_positions(&first->position, &second->position, 16, 0);
-    first->position = second->position = *global_origin3d;
-    equal = equal && c_bitstream::compare_axes(&first->forward, &first->up, &second->forward, &second->up);
-    first->forward = second->forward = *global_zero_vector3d;
-    first->up = second->up = *global_zero_vector3d;
-    equal = equal && c_bitstream::compare_quantized_reals(first->scale, second->scale, 0.0f,
+    equal = equal && simulation_compare_quantized_positions(&object_state_data_a->relative_position, &object_state_data_b->relative_position, 16, 0);
+    object_state_data_a->relative_position = object_state_data_b->relative_position = *global_origin3d;
+    equal = equal && c_bitstream::compare_axes(&object_state_data_a->forward, &object_state_data_a->up, &object_state_data_b->forward, &object_state_data_b->up);
+    object_state_data_a->forward = object_state_data_b->forward = *global_zero_vector3d;
+    object_state_data_a->up = object_state_data_b->up = *global_zero_vector3d;
+    equal = equal && c_bitstream::compare_quantized_reals(object_state_data_a->scale, object_state_data_b->scale, 0.0f,
         k_simulation_object_maximum_scale, 7, false, false);
-    first->scale = second->scale = 0.0f;
-    equal = equal && c_bitstream::compare_vectors(&first->translational_velocity, &second->translational_velocity,
+    object_state_data_a->scale = object_state_data_b->scale = 0.0f;
+    equal = equal && c_bitstream::compare_vectors(&object_state_data_a->translational_velocity, &object_state_data_b->translational_velocity,
         k_simulation_object_minimum_velocity, k_simulation_object_maximum_translational_velocity, 10);
-    first->translational_velocity = second->translational_velocity = *global_zero_vector3d;
-    equal = equal && c_bitstream::compare_vectors(&first->angular_velocity, &second->angular_velocity,
+    object_state_data_a->translational_velocity = object_state_data_b->translational_velocity = *global_zero_vector3d;
+    equal = equal && c_bitstream::compare_vectors(&object_state_data_a->angular_velocity, &object_state_data_b->angular_velocity,
         k_simulation_object_minimum_velocity, k_simulation_object_maximum_angular_velocity, 8);
-    first->angular_velocity = second->angular_velocity = *global_zero_vector3d;
-    equal = equal && c_bitstream::compare_quantized_reals(first->body_vitality, second->body_vitality,
+    object_state_data_a->angular_velocity = object_state_data_b->angular_velocity = *global_zero_vector3d;
+    equal = equal && c_bitstream::compare_quantized_reals(object_state_data_a->body_vitality, object_state_data_b->body_vitality,
         k_simulation_object_minimum_body_vitality, k_simulation_object_maximum_body_vitality, 8, true, false);
-    first->body_vitality = second->body_vitality = 0.0f;
-    equal = equal && c_bitstream::compare_quantized_reals(first->shield_vitality, second->shield_vitality,
+    object_state_data_a->body_vitality = object_state_data_b->body_vitality = 0.0f;
+    equal = equal && c_bitstream::compare_quantized_reals(object_state_data_a->shield_vitality, object_state_data_b->shield_vitality,
         k_simulation_object_minimum_shield_vitality, k_simulation_object_maximum_shield_vitality, 8, true, false);
-    first->shield_vitality = second->shield_vitality = 0.0f;
+    object_state_data_a->shield_vitality = object_state_data_b->shield_vitality = 0.0f;
     return equal;
 }
 
 // @address 0x424738 ?object_attach_to_initial_parent@c_simulation_object_entity_definition@@AAAXJPBUs_simulation_object_creation_data@@PBUs_simulation_object_state_data@@@Z
 void c_simulation_object_entity_definition::object_attach_to_initial_parent(
-    long object_index, const s_simulation_object_creation_data *creation_data, const s_simulation_object_state_data *state_data)
+    long object_index, const s_simulation_object_creation_data *object_creation_data, const s_simulation_object_state_data *object_state_data)
 {
-    long parent_object_index = simulation_gamestate_entity_get_object_index(state_data->parent_gamestate_index);
-    s_object_datum *child = (s_object_datum *)object_get(object_index);
+    long parent_object_index = simulation_gamestate_entity_get_object_index(object_state_data->parent_gamestate_index);
+    object_datum *child = (object_datum *)object_get(object_index);
     if (parent_object_index != -1)
     {
-        s_object_datum *parent = (s_object_datum *)object_get(parent_object_index);
-        s_object_definition *definition =
-            TAG_GET('obje', s_object_definition, parent->definition_index);
+        object_datum *parent = (object_datum *)object_get(parent_object_index);
+        _object_definition *definition =
+            TAG_GET('obje', _object_definition, parent->definition_index);
         s_model_definition *model = TAG_GET('hlmt', s_model_definition, definition->model.index);
         s_model_variant *variant = (s_model_variant *)model->variants.address + parent->variant_index;
-        if (creation_data->child_variant_index >= 0 && creation_data->child_variant_index < variant->attachments.count)
+        if (object_creation_data->child_variant_index >= 0 && object_creation_data->child_variant_index < variant->objects.count)
         {
-            s_model_variant_attachment *attachment = (s_model_variant_attachment *)variant->attachments.address +
-                creation_data->child_variant_index;
-            if (attachment->child_object.index != -1 && attachment->child_object.index == creation_data->definition_index)
+            s_model_variant_object *attachment = (s_model_variant_object *)variant->objects.address +
+                object_creation_data->child_variant_index;
+            if (attachment->child_object.index != -1 && attachment->child_object.index == object_creation_data->object_definition_index)
             {
-                object_attach_to_marker_with_type(parent_object_index, attachment->parent_marker, object_index, attachment->child_marker);
-                child->flags |= 1 << 26;
-                child->marker = creation_data->child_variant_index;
-                if (((1 << parent->object_type) & 0x1003) != 0 && ((1 << child->object_type) & 0x1003) != 0)
+                object_attach_to_marker(parent_object_index, attachment->parent_marker_name, object_index, attachment->child_marker_name);
+                child->flags |= 1 << _object_created_with_parent_bit;
+                child->child_variant_index = object_creation_data->child_variant_index;
+                if (((1 << parent->type) & _object_mask_unit) != 0 && ((1 << child->type) & _object_mask_unit) != 0)
                     unit_update_driver_and_gunner(parent_object_index);
             }
         }
@@ -1382,16 +1383,16 @@ void c_simulation_object_entity_definition::object_attach_to_initial_parent(
 
 // @address 0x424868 ?calculate_relevance@c_simulation_object_refresh_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
 float c_simulation_object_refresh_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
     return 1.0f;
 }
 
 // 0x40dd70
 void c_simulation_object_refresh_event_definition::write_description_to_string(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance, long buffer_size, char *buffer)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "object-refresh");
+    csnzprintf(buffer, buffer_length, "object-refresh");
 }
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -1417,19 +1418,19 @@ bool c_simulation_object_refresh_event_definition::reference_delays_entity_delet
 }
 
 bool c_simulation_object_refresh_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return true;
 }
 
 long c_simulation_object_refresh_event_definition::minimum_required_bits(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return 0;
 }
 
-s_simulation_event_requirements c_simulation_object_refresh_event_definition::event_requirements(
-    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
+s_simulation_event_requirements c_simulation_object_refresh_event_definition::gather_requirements_data(
+    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 1;
@@ -1440,12 +1441,12 @@ s_simulation_event_requirements c_simulation_object_refresh_event_definition::ev
 }
 
 void c_simulation_object_refresh_event_definition::event_payload_encode(long payload_size, const void *payload,
-    c_bitstream *packet, bool force)
+    c_bitstream *packet, bool encode_for_network)
 {
 }
 
 bool c_simulation_object_refresh_event_definition::event_payload_decode(long payload_size, void *payload,
-    c_bitstream *packet, bool force)
+    c_bitstream *packet, bool decode_for_network)
 {
     return true;
 }
@@ -1458,39 +1459,39 @@ c_simulation_object_refresh_event_definition g_simulation_object_refresh_event_d
 #endif
 
 // @address 0x421e98 ?object_setup_placement_data@c_simulation_object_entity_definition@@KA_NPBUs_simulation_object_creation_data@@PBUs_simulation_object_state_data@@PAKPAUobject_placement_data@@@Z
-bool c_simulation_object_entity_definition::object_setup_placement_data(struct s_simulation_object_creation_data const *p0,
-    struct s_simulation_object_state_data const *p1, unsigned long *p2, struct object_placement_data *p3)
+bool c_simulation_object_entity_definition::object_setup_placement_data(struct s_simulation_object_creation_data const *object_creation_data,
+    struct s_simulation_object_state_data const *object_state_data, unsigned long *initial_update_mask, struct object_placement_data *placement_data)
 {
     bool result = false;
-    if (p0->scenario_datum_index == -1)
+    if (object_creation_data->scenario_datum_index == -1)
     {
-        object_placement_data_new(p3, p0->definition_index, -1, 0);
-        p3->flags |= 0x12;
-        if (*p2 & 0x2)
+        object_placement_data_new(placement_data, object_creation_data->object_definition_index, -1, 0);
+        placement_data->flags |= (FLAG(_new_object_disable_automatic_deletion_bit) | FLAG(_new_object_exact_placement_bit));
+        if (*initial_update_mask & FLAG(_simulation_object_update_position_bit))
         {
-            p3->position = p1->position;
-            *p2 &= ~0x2;
+            placement_data->position = object_state_data->relative_position;
+            *initial_update_mask &= ~FLAG(_simulation_object_update_position_bit);
         }
-        if (*p2 & 0x4)
+        if (*initial_update_mask & FLAG(_simulation_object_update_forward_and_up_bit))
         {
-            p3->forward = p1->forward;
-            p3->up = p1->up;
-            *p2 &= ~0x4;
+            placement_data->forward = object_state_data->forward;
+            placement_data->up = object_state_data->up;
+            *initial_update_mask &= ~FLAG(_simulation_object_update_forward_and_up_bit);
         }
-        if (*p2 & 0x8)
+        if (*initial_update_mask & FLAG(_simulation_object_update_scale_bit))
         {
-            p3->scale = p1->scale;
-            *p2 &= ~0x8;
+            placement_data->scale = object_state_data->scale;
+            *initial_update_mask &= ~FLAG(_simulation_object_update_scale_bit);
         }
-        if (*p2 & 0x10)
+        if (*initial_update_mask & FLAG(_simulation_object_update_translational_velocity_bit))
         {
-            p3->linear_velocity = p1->translational_velocity;
-            *p2 &= ~0x10;
+            placement_data->translational_velocity = object_state_data->translational_velocity;
+            *initial_update_mask &= ~FLAG(_simulation_object_update_translational_velocity_bit);
         }
-        if (*p2 & 0x20)
+        if (*initial_update_mask & FLAG(_simulation_object_update_angular_velocity_bit))
         {
-            p3->angular_velocity = p1->angular_velocity;
-            *p2 &= ~0x20;
+            placement_data->angular_velocity = object_state_data->angular_velocity;
+            *initial_update_mask &= ~FLAG(_simulation_object_update_angular_velocity_bit);
         }
         result = true;
     }
@@ -1509,40 +1510,40 @@ static __forceinline void simulation_game_objects_set_variant_flag(s_variant_obj
 }
 
 // @address 0x422020
-long c_simulation_object_entity_definition::object_create_object(const s_simulation_object_creation_data *creation_data,
-    const s_simulation_object_state_data *state_data, unsigned long *flags, object_placement_data *placement_data)
+long c_simulation_object_entity_definition::object_create_object(const s_simulation_object_creation_data *object_creation_data,
+    const s_simulation_object_state_data *object_state_data, unsigned long *initial_update_mask, object_placement_data *placement_data)
 {
     long object_index = -1;
     objects_garbage_collection();
-    if (creation_data->definition_index != -1 && tag_try_and_get_unsafe('obje', creation_data->definition_index))
+    if (object_creation_data->object_definition_index != -1 && tag_try_and_get_unsafe('obje', object_creation_data->object_definition_index))
     {
-        if (creation_data->scenario_datum_index != -1)
-            object_index = object_placement_create_from_simulation(creation_data);
+        if (object_creation_data->scenario_datum_index != -1)
+            object_index = simulation_object_entity_definition_object_create_object_by_scenario_datum_index(object_creation_data);
         else
             object_index = object_new(placement_data);
 
         if (object_index != -1)
         {
-            if (state_data->parent_gamestate_index != -1 && state_data->parent_attached && creation_data->child_variant_index != -1)
-                object_attach_to_initial_parent(object_index, creation_data, state_data);
+            if (object_state_data->parent_gamestate_index != -1 && object_state_data->initial_attachment && object_creation_data->child_variant_index != -1)
+                object_attach_to_initial_parent(object_index, object_creation_data, object_state_data);
 
-            if (creation_data->map_variant_index != -1)
+            if (object_creation_data->map_variant_index != -1)
             {
-                if (creation_data->allow_duplicate_scenario_objects)
+                if (object_creation_data->object_respawned)
                 {
                     s_variant_object_datum variant_object;
-                    long variant_object_index = creation_data->map_variant_index;
-                    c_map_variant *map_variant = &tls_game_engine_globals()->map_info;
+                    long variant_object_index = object_creation_data->map_variant_index;
+                    c_map_variant *map_variant = &tls_game_engine_globals()->runtime_map_variant;
                     map_variant->get_variant_object_datum(variant_object_index, &variant_object);
-                    simulation_game_objects_set_variant_flag(&variant_object, _variant_object_placement_preserve_helper_bit, true);
+                    simulation_game_objects_set_variant_flag(&variant_object, _map_variant_object_candy_monitored, true);
                     map_variant->set_variant_object_datum(variant_object_index, &variant_object, false);
                 }
 
                 s_variant_object_datum variant_object;
-                tls_game_globals()->options.map_variant.get_variant_object_datum(creation_data->map_variant_index, &variant_object);
-                if (variant_object.flags.test(_variant_object_placement_edited_bit))
-                    tls_game_engine_globals()->map_info.apply_multiplayer_properties(&variant_object.properties, object_index);
-                c_map_variant::find_definition_index(object_index, creation_data->map_variant_index, 1);
+                tls_game_globals()->options.map_variant.get_variant_object_datum(object_creation_data->map_variant_index, &variant_object);
+                if (variant_object.flags.test(_map_variant_object_edited))
+                    tls_game_engine_globals()->runtime_map_variant.apply_multiplayer_properties(&variant_object.multiplayer_game_object_properties, object_index);
+                map_variant_register_object(object_index, object_creation_data->map_variant_index, _map_variant_object_created_by_engine);
             }
         }
     }

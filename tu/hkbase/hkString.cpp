@@ -510,7 +510,7 @@ phys_string phys_string::replace(char from, char to, replace_mode all) const
   int i = 0;
   if (0 < n) {
     do {
-      if (text[i] == from && (text[i] = to, all == 0)) break;
+      if (text[i] == from && (text[i] = to, all == STRING_REPLACE_FIRST)) break;
       i++;
     } while (i < get_string_length());
   }

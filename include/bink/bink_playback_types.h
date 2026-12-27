@@ -145,12 +145,21 @@ enum
     _bink_prediction_message_none = 0,
     _bink_prediction_message_queued = 2,
 };
+// values of s_bink_prediction_message::state
+enum e_bink_prediction_state
+{
+    _bink_prediction_state_available = 0,
+    _bink_prediction_state_queued,
+    _bink_prediction_state_in_progress,
+    k_number_of_bink_prediction_states
+};
+
 struct s_bink_prediction_message
 {
-    c_static_string<256> name;
-    long index;
+    c_static_string<256> bink_path;
+    long tag_index;
     long state;
-    bool recording;
+    bool mask_load_times;
     unsigned long flags;
     __forceinline s_bink_prediction_message &operator=(const s_bink_prediction_message &other)
     {
@@ -158,7 +167,6 @@ struct s_bink_prediction_message
         return *this;
     }
 };
-typedef D3DTexture s_bink_texture;
 struct BINKPLANE {
     long Allocate;
     void *Buffer;
@@ -174,62 +182,82 @@ struct s_bink_frame_buffers
 };
 struct s_bink_prepare_texture_set
 {
-    s_bink_texture y, cr, cb, alpha;
+    D3DTexture y, cr, cb, alpha;
     unsigned long fence;
     bool fence_pending;
 };
-struct s_bink_video_state
+struct s_bink_video_frame
 {
     bool started[2];
     s_bink_prepare_texture_set texture_sets[2];
     s_bink_frame_buffers buffers;
-    void *texture_memory[2];
-    unsigned long texture_memory_size[2];
+    void *buffer_base_addresses[2];
+    unsigned long buffer_sizes[2];
 };
 struct s_bink_runtime
 {
-    bool thread_started;
-    bool playing;
-    float fade_start_time;
-    float playback_rate;
-    long frame_index;
-    long frames_decoded;
-    long frames_skipped;
-    long thread_running;
-    long thread_finished;
-    long exit_requested;
+    bool mask_load_times;
+    bool bink_signal_fading_out;
+    float bink_fade_out_start_time;
+    float bink_screen_fade_amount;
+    long bink_signal_movie_finished;
+    long bink_signal_stopping;
+    long bink_signal_stop;
+    long bink_signal_ready;
+    long bink_signal_cleaned_up;
+    long bink_playback_predict;
     // March bink_thread_should_stop_playback reads this word: the worker thread stops when it is 0.
-    long playback_requested;
+    long bink_playback_start;
     // March bink_thread_should_stop_forever reads this word: the worker thread exits when it is nonzero.
-    long stop_forever_requested;
+    long bink_playback_stop;
     s_bink_info *bink;
-    s_bink_video_state video;
-    bool have_decoded_texture;
-    long decoded_texture;
-    unsigned long next_frame;
-    long movie_width;
-    long movie_height;
-    c_synchronized_long prediction_state_lock;
-    s_bink_prediction_message queued_prediction_message;
+    s_bink_video_frame video_frame;
+    bool force_frame_and_bink_is_done;
+    long actual_bink_frame_num;
+    unsigned long force_bink_frame_num;
+    long bink_frame_width;
+    long bink_frame_height;
+    c_synchronized_long release_texture_index;
+    s_bink_prediction_message predict_message;
 };
+// bits of _bink_globals::playback_flags
+enum
+{
+    _bink_playback_loop_bit = 0,
+    _bink_playback_button_click_stops_movie_bit,
+    _bink_playback_prevent_events_to_ui_bit,
+    _bink_playback_dont_render_ui_bit,
+    _bink_playback_full_screen_bit,
+    _bink_playback_return_to_main_menu_when_finished_bit,
+    _bink_playback_dont_allow_skipping_if_filesystem_check_thread_is_active_bit,
+    _bink_playback_mask_loading_times_bit,
+    _bink_playback_starting_before_a_map_load_bit,
+    _bink_playback_lock_to_game_time,
+    _bink_playback_outro_bit,
+    _bink_playback_deterministic_bit,
+    _bink_playback_from_tag_bit,
+    _bink_playback_button_click_launches_main_menu_bit,
+    _bink_playback_requires_beaver_sized_appetite_bit
+};
+
 struct _bink_globals {
-    bool enabled;
-    bool active;
-    char spare_after_active[2];
-    bool ready;
-    char spare_after_ready;
     bool playing;
-    unsigned long start_tick;
-    long movie_tag_index;
+    bool initialized;
+    char spare_after_active[2];
+    bool map_load_complete;
+    char stop_bink_playback;
+    bool should_be_playing_deterministic_bink;
+    unsigned long bink_start_tick;
+    long bink_resource_tag_index;
     void *movie_data;
     unsigned __int64 movie_resource_flags;
-    unsigned long control_flags;
-    s_bink_prediction_message message;
-    bool recording_enabled;
-    s_bink_runtime runtime;
+    unsigned long playback_flags;
+    s_bink_prediction_message queued_predict_message;
+    bool use_large_bink_size;
+    s_bink_runtime bink_runtime;
     void *pending_load_procs;
     unsigned long load_procs_pending;
-    char *memory_pool;
+    char *memory_pool_base;
     long memory_pool_offset, memory_pool_size;
 };
 
@@ -237,20 +265,20 @@ typedef char bink_prediction_message_size[(sizeof(s_bink_prediction_message) == 
 typedef char bink_texture_set_size[(sizeof(s_bink_prepare_texture_set) == 0xd8) ? 1 : -1];
 typedef char bink_runtime_size[(sizeof(void *) != 4 || ((sizeof(s_bink_runtime) == 0x394) )) ? 1 : -1];
 typedef char bink_globals_size[(sizeof(void *) != 4 || ((sizeof(_bink_globals) == 0x4e0) )) ? 1 : -1];
-typedef char bink_globals_enabled_offset[(offsetof(_bink_globals, enabled) == 0) ? 1 : -1];
-typedef char bink_globals_active_offset[(offsetof(_bink_globals, active) == 1) ? 1 : -1];
-typedef char bink_globals_runtime_offset[(sizeof(void *) != 4 || ((offsetof(_bink_globals, runtime) == 0x138) )) ? 1 : -1];
+typedef char bink_globals_playing_offset[(offsetof(_bink_globals, playing) == 0) ? 1 : -1];
+typedef char bink_globals_initialized_offset[(offsetof(_bink_globals, initialized) == 1) ? 1 : -1];
+typedef char bink_globals_bink_runtime_offset[(sizeof(void *) != 4 || ((offsetof(_bink_globals, bink_runtime) == 0x138) )) ? 1 : -1];
 typedef char bink_globals_load_procs_offset[(sizeof(void *) != 4 || ((offsetof(_bink_globals, pending_load_procs) == 0x4cc) )) ? 1 : -1];
 
 
-typedef char bink_runtime_texture_memory_size_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, video.texture_memory_size) == 0x264))) ? 1 : -1];
-typedef char bink_runtime_next_frame_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, next_frame) == 0x274))) ? 1 : -1];
+typedef char bink_runtime_buffer_sizes_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, video_frame.buffer_sizes) == 0x264))) ? 1 : -1];
+typedef char bink_runtime_force_bink_frame_num_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, force_bink_frame_num) == 0x274))) ? 1 : -1];
 
-typedef char bink_runtime_video_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, video) == 0x30))) ? 1 : -1];
+typedef char bink_runtime_video_frame_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, video_frame) == 0x30))) ? 1 : -1];
 typedef char bink_prediction_flags_offset[(offsetof(s_bink_prediction_message, flags) == 0x10c) ? 1 : -1];
 typedef char bink_texture_fence_pending_offset[(offsetof(s_bink_prepare_texture_set, fence_pending) == 0xd4) ? 1 : -1];
-typedef char bink_video_texture_sets_offset[(offsetof(s_bink_video_state, texture_sets) == 4) ? 1 : -1];
-typedef char bink_runtime_fade_time_offset[(offsetof(s_bink_runtime, fade_start_time) == 4) ? 1 : -1];
-typedef char bink_runtime_decoded_texture_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, decoded_texture) == 0x270))) ? 1 : -1];
+typedef char bink_video_texture_sets_offset[(offsetof(s_bink_video_frame, texture_sets) == 4) ? 1 : -1];
+typedef char bink_runtime_fade_time_offset[(offsetof(s_bink_runtime, bink_fade_out_start_time) == 4) ? 1 : -1];
+typedef char bink_runtime_actual_bink_frame_num_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, actual_bink_frame_num) == 0x270))) ? 1 : -1];
 typedef char bink_globals_resource_flags_offset[(offsetof(_bink_globals, movie_resource_flags) == 0x18) ? 1 : -1];
 #endif // BINK_BINK_PLAYBACK_TYPES_H

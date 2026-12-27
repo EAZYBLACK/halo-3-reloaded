@@ -48,7 +48,7 @@ long c_slayer_engine::get_type() const
 // @address 0x2fcd88 ?initialize_for_new_map@c_slayer_engine@@UBA_NXZ
 bool c_slayer_engine::initialize_for_new_map() const
 {
-    current_game_variant()->get_active_variant()->can_be_cast_to(_game_engine_slayer, (const void **)&slayer_variant);
+    current_game_variant()->get_active_variant()->can_be_cast_to(_game_engine_type_slayer, (const void **)&slayer_variant);
     return true;
 }
 
@@ -63,30 +63,30 @@ void c_slayer_engine::dispose_from_old_map() const
 void c_slayer_engine::emit_game_start_event(long player_index) const
 {
     s_game_engine_event_data event;
-    event.type = 2;
-    event.event = 0;
-    event.identifier = -1;
-    event.data = 0;
+    event.event_type = _game_engine_event_type_slayer;
+    event.event = _game_engine_slayer_event_game_start;
+    event.event_identifier = -1;
+    event.event_quantity = 0;
     event.audience_player_index = player_index;
     event.cause_player_index = -1;
     event.cause_team_index = -1;
     event.effect_player_index = -1;
     event.effect_team_index = -1;
-    event.data_word = -1;
+    event.territory_index = -1;
     game_engine_send_event(&event);
 }
 
 // @address 0x2fd150 ?player_assisted_with_kill@c_slayer_engine@@UBAXJ@Z
-void c_slayer_engine::player_assisted_with_kill(long player_index) const
+void c_slayer_engine::player_assisted_with_kill(long assisting_player_index) const
 {
     if (game_simulation::game_is_predicted())
         return;
-    if (player_index == -1)
+    if (assisting_player_index == -1)
         return;
     signed char assist_points = slayer_variant->get_assist_points();
     if (assist_points == 0)
         return;
-    game_engine_adjust_player_score(player_index, assist_points);
+    game_engine_adjust_player_score(assisting_player_index, assist_points);
 }
 
 void c_slayer_engine::build_simulation_baseline(long state_data_size, void *state_data) const
@@ -139,13 +139,13 @@ e_simulation_entity_type c_slayer_engine::get_simulation_entity_type() const
 }
 
 // @address 0x2fcf20 ?player_killed_player@c_slayer_engine@@UBAXJJJ_NV?$c_flags@W4e_game_engine_kill_flags@@J$0BI@@@J@Z
-void c_slayer_engine::player_killed_player(long killer, long dead_unit, long victim, bool betrayal,
-    c_flags<e_game_engine_kill_flags, long, 24> flags, long spree) const
+void c_slayer_engine::player_killed_player(long killing_player_index, long killing_object_index, long dead_player_index, bool friendly_fire,
+    c_flags<e_game_engine_kill_flags, long, 24> special_kill_flags, long consecutive_kill_count) const
 {
-    game_engine_handle_player_killed(this, killer, dead_unit, victim, betrayal, flags, spree);
+    game_engine_player_killed_player(this, killing_player_index, killing_object_index, dead_player_index, friendly_fire, special_kill_flags, consecutive_kill_count);
     if (game_simulation::game_is_authoritative()) {
-        player_datum *player = player_get(victim);
-        bool suicide = victim != -1 && killer == victim;
+        player_datum *player = player_get(dead_player_index);
+        bool suicide = dead_player_index != -1 && killing_player_index == dead_player_index;
         long killer_score = 0;
         long victim_score = 0;
         long kill_points = slayer_variant->m_kill_points;
@@ -160,9 +160,9 @@ void c_slayer_engine::player_killed_player(long killer, long dead_unit, long vic
         long sticky_points = slayer_variant->m_sticky_points;
         long splatter_points = slayer_variant->m_splatter_points;
         long spree_points = slayer_variant->m_killing_spree_points;
-        if (killer != -1 && !(player->flags & 2)) {
+        if (killing_player_index != -1 && !(player->flags & FLAG(_player_left_game_bit))) {
             if (suicide) killer_score += suicide_points;
-            else if (betrayal) {
+            else if (friendly_fire) {
                 killer_score += betrayal_points;
                 victim_score += death_points;
             } else {
@@ -170,18 +170,18 @@ void c_slayer_engine::player_killed_player(long killer, long dead_unit, long vic
                 victim_score += death_points;
             }
         }
-        if (!betrayal && !suicide) {
-            if (flags.test(_game_engine_kill_flag_melee) && !flags.test(_game_engine_kill_flag_assassination)) killer_score += melee_points;
-            if (flags.test(_game_engine_kill_flag_assassination)) killer_score += assassination_points;
-            if (flags.test(_game_engine_kill_flag_splatter)) killer_score += splatter_points;
-            if (flags.test(_game_engine_kill_flag_sticky)) killer_score += sticky_points;
-            if (flags.test(_game_engine_kill_flag_headshot)) killer_score += headshot_points;
-            if (flags.test(_game_engine_kill_flag_leader)) killer_score += leader_points;
-            if (flags.test(_game_engine_kill_flag_team_elimination) || flags.test(_game_engine_kill_flag_solo_elimination)) killer_score += elimination_points;
-            if (spree >= 5 && spree % 5 == 0) killer_score += spree_points;
+        if (!friendly_fire && !suicide) {
+            if (special_kill_flags.test(_game_engine_special_kill_melee_bit) && !special_kill_flags.test(_game_engine_special_kill_assassination_bit)) killer_score += melee_points;
+            if (special_kill_flags.test(_game_engine_special_kill_assassination_bit)) killer_score += assassination_points;
+            if (special_kill_flags.test(_game_engine_special_kill_collision_bit)) killer_score += splatter_points;
+            if (special_kill_flags.test(_game_engine_special_kill_sticky_grenade_bit)) killer_score += sticky_points;
+            if (special_kill_flags.test(_game_engine_special_kill_headshot_bit)) killer_score += headshot_points;
+            if (special_kill_flags.test(_game_engine_special_kill_leader_killed_bit)) killer_score += leader_points;
+            if (special_kill_flags.test(_game_engine_special_kill_team_elimination_bit) || special_kill_flags.test(_game_engine_special_kill_ffa_elimination_bit)) killer_score += elimination_points;
+            if (consecutive_kill_count >= 5 && consecutive_kill_count % 5 == 0) killer_score += spree_points;
         }
-        if (killer_score != 0) game_engine_adjust_player_score(killer, killer_score);
-        if (victim_score != 0) game_engine_adjust_player_score(victim, victim_score);
+        if (killer_score != 0) game_engine_adjust_player_score(killing_player_index, killer_score);
+        if (victim_score != 0) game_engine_adjust_player_score(dead_player_index, victim_score);
     }
 }
 
@@ -197,9 +197,9 @@ void c_slayer_engine::apply_game_engine_traits_for_player(long player_index, c_p
         {
             game_engine_are_teams_tied();
             player_datum *player = player_get(player_index);
-            team_leader = game_engine_find_team_place(player->configuration.host.team_index) == 0;
+            team_leader = game_engine_get_team_place(player->configuration.host.team_index) == 0;
         }
         if (team_leader || player_leader)
-            player_traits->set(&slayer_variant->m_leader_traits, false);
+            player_traits->set(&slayer_variant->m_leader_player_traits, false);
     }
 }

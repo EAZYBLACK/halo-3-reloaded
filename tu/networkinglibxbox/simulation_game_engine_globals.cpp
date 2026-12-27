@@ -20,13 +20,13 @@
 #include "networking/simulation/simulation_game_engine_event_definitions.h"
 #include "simulation/simulation_game_entity_definitions.h"
 // hand merge: one game_engine_globals (game_engine_globals) and one s_data_array (player_data) for every record
-// @address 0x4523a8 ?event_requirements@c_simulation_game_engine_request_boot_player_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+// @address 0x4523a8 ?gather_requirements_data@c_simulation_game_engine_request_boot_player_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 // @address 0x4529c8 ?global_update_encode@c_simulation_game_engine_globals_definition@@SA_NKPAKPBUs_game_engine_state_data@@PAVc_bitstream@@J@Z
 // @address 0x452c28 ?global_update_decode@c_simulation_game_engine_globals_definition@@SA_NPAKPAUs_game_engine_state_data@@PAVc_bitstream@@@Z
 // @address 0x4531b8 ?event_payload_decode@c_simulation_game_engine_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
 // @address 0x195930 ?csnzprintf@@YAPADPADIPBDZZ
 // @address 0x452300 ?event_type_name@c_simulation_game_engine_event_definition@@UAAPBDXZ
-// @address 0x452310 ?event_requirements@c_simulation_game_engine_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+// @address 0x452310 ?gather_requirements_data@c_simulation_game_engine_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 // @address 0x4a49c ??_7c_simulation_game_engine_request_boot_player_event_definition@@6B@
 // @address 0x452390 ?event_type@c_simulation_game_engine_request_boot_player_event_definition@@UAA?AW4e_simulation_event_type@@XZ
 // @address 0x452398 ?event_type_name@c_simulation_game_engine_request_boot_player_event_definition@@UAAPBDXZ
@@ -52,11 +52,11 @@
 #include <math.h>
 #include <stdlib.h>
 
-struct s_game_engine_request_boot_player_event_data { long booted,booting; };
+struct s_game_engine_request_boot_player_event_data { long booted_player_index,booting_player_index; };
 
 
 struct s_game_engine_state_data;
-static __forceinline void game_engine_globals_set_gamestate_index(long index) { tls_game_engine_globals()->gamestate_index=index; }
+static __forceinline void game_engine_globals_set_gamestate_index(long gamestate_index) { tls_game_engine_globals()->game_engine_gamestate_index=gamestate_index; }
 
 
 
@@ -89,14 +89,14 @@ void c_simulation_game_engine_event_definition::prepare_event_data_for_gameworld
 {
 }
 
-s_simulation_event_requirements c_simulation_game_engine_event_definition::event_requirements(
-    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
+s_simulation_event_requirements c_simulation_game_engine_event_definition::gather_requirements_data(
+    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 0;
     requirements.reference_delays_entity_deletion = false;
-    requirements.can_be_transmitted = c_simulation_game_engine_event_definition::event_can_be_transmitted(event, telemetry);
-    requirements.minimum_required_bits = c_simulation_game_engine_event_definition::minimum_required_bits(event, telemetry);
+    requirements.can_be_transmitted = c_simulation_game_engine_event_definition::event_can_be_transmitted(event, telemetry_data);
+    requirements.minimum_required_bits = c_simulation_game_engine_event_definition::minimum_required_bits(event, telemetry_data);
     return requirements;
 }
 
@@ -110,8 +110,8 @@ const char *c_simulation_game_engine_request_boot_player_event_definition::event
     return "game_engine_request_boot_player";
 }
 
-s_simulation_event_requirements c_simulation_game_engine_request_boot_player_event_definition::event_requirements(
-    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
+s_simulation_event_requirements c_simulation_game_engine_request_boot_player_event_definition::gather_requirements_data(
+    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 0;
@@ -143,7 +143,7 @@ bool c_simulation_game_engine_globals_definition::gameworld_attachment_valid(lon
     long type = game_engine_globals_get_simulation_entity_type();
     long current_index = -1;
     if (current_game_engine())
-        current_index = tls_game_engine_globals()->gamestate_index;
+        current_index = tls_game_engine_globals()->game_engine_gamestate_index;
     if (current_index == gamestate_index)
         result = true;
     return result;
@@ -160,7 +160,7 @@ bool c_simulation_game_engine_globals_definition::build_baseline_state_data(
     bool result = false;
     if (entity_type() == game_engine_globals_get_simulation_entity_type()) {
         const c_game_engine *engine;
-        if (tls_game_engine_globals()->game_engine_index >= 1 && tls_game_engine_globals()->game_engine_index <= 10)
+        if (tls_game_engine_globals()->game_engine_index >= _game_engine_type_ctf && tls_game_engine_globals()->game_engine_index <= _game_engine_type_infection)
             engine = game_engines[tls_game_engine_globals()->game_engine_index];
         else
             engine = 0;
@@ -180,7 +180,7 @@ bool c_simulation_game_engine_globals_definition::build_updated_state_data(
     long type = game_engine_globals_get_simulation_entity_type();
     if (entity_type() == type) {
         const c_game_engine *engine;
-        if (tls_game_engine_globals()->game_engine_index >= 1 && tls_game_engine_globals()->game_engine_index <= 10)
+        if (tls_game_engine_globals()->game_engine_index >= _game_engine_type_ctf && tls_game_engine_globals()->game_engine_index <= _game_engine_type_infection)
             engine = game_engines[tls_game_engine_globals()->game_engine_index];
         else
             engine = 0;
@@ -207,12 +207,12 @@ bool c_simulation_game_engine_globals_definition::update_game_entity(
 
 }
 
-bool c_simulation_game_engine_globals_definition::promote_game_entity_to_authority(long index) {
+bool c_simulation_game_engine_globals_definition::promote_game_entity_to_authority(long gamestate_index) {
  bool success=false;
- if(gameworld_attachment_valid(index)) {
+ if(gameworld_attachment_valid(gamestate_index)) {
   long type=game_engine_globals_get_simulation_entity_type();
   if(entity_type()==type) {
-   game_engine_globals_set_gamestate_index(index);
+   game_engine_globals_set_gamestate_index(gamestate_index);
    success=true;
   }
  }
@@ -222,13 +222,13 @@ bool c_simulation_game_engine_globals_definition::promote_game_entity_to_authori
 /* Formats the "player creation" debug line with the object's relevance. */
 // @address 0x4526b0 ?write_creation_description_to_string@c_simulation_game_engine_globals_definition@@UAAXPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@JPAD@Z
 void c_simulation_game_engine_globals_definition::write_creation_description_to_string(
-    const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry_data, long buffer_length, char *buffer)
 {
   float relevance;
 
   relevance = 0.0f;
-  simulation_calculate_entity_creation_priority(entity, telemetry, &relevance);
-  csnzprintf(buffer, buffer_size, "game engine global creation: relevance=%5.3f", relevance);
+  simulation_calculate_entity_creation_priority(entity, telemetry_data, &relevance);
+  csnzprintf(buffer, buffer_length, "game engine global creation: relevance=%5.3f", relevance);
 }
 
 /* WARNING: Function: __savegprlr_27 replaced with injection: __savegprlr_27 */
@@ -239,14 +239,14 @@ bool c_simulation_game_engine_globals_definition::create_game_entity(
     long creation_data_size,
     const void *creation_data,
     unsigned long initial_update_mask,
-    long state_data_size,
+    long initial_state_data_size,
     const void *initial_state_data)
 {
     game_engine_globals_get_simulation_entity_type();
     entity_type();
     game_engine_globals_set_gamestate_index(assigned_gamestate_index);
     if (initial_update_mask != 0)
-        game_engine_globals_apply_simulation_update(initial_update_mask, state_data_size, initial_state_data);
+        game_engine_globals_apply_simulation_update(initial_update_mask, initial_state_data_size, initial_state_data);
     return true;
 
 }
@@ -302,22 +302,22 @@ long c_simulation_game_engine_globals_definition::global_update_minimum_required
   
   value = entity_update_data->update_mask;
   minimum_bits = 0x7fffffff;
-  if ((value & 1) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_team_mapping_bit)) != 0) {
     minimum_bits = 0x4b;
   }
-  if (((value & 2) != 0) && (0x40 < minimum_bits)) {
+  if (((value & FLAG(_simulation_game_engine_update_team_shared_lives_bit)) != 0) && (0x40 < minimum_bits)) {
     minimum_bits = 0x40;
   }
-  if (((value & 4) != 0) && (9 < minimum_bits)) {
+  if (((value & FLAG(_simulation_game_engine_update_current_state_bit)) != 0) && (9 < minimum_bits)) {
     minimum_bits = 9;
   }
-  if (((value & 8) != 0) && (7 < minimum_bits)) {
+  if (((value & FLAG(_simulation_game_engine_update_game_finished_bit)) != 0) && (7 < minimum_bits)) {
     minimum_bits = 7;
   }
-  if (((value & 0x10) != 0) && (0xb < minimum_bits)) {
+  if (((value & FLAG(_simulation_game_engine_update_current_round_bit)) != 0) && (0xb < minimum_bits)) {
     minimum_bits = 0xb;
   }
-  if (((value & 0x20) != 0) && (0x16 < minimum_bits)) {
+  if (((value & FLAG(_simulation_game_engine_update_round_timer_bit)) != 0) && (0x16 < minimum_bits)) {
     return 0x16;
   }
   if (minimum_bits != 0x7fffffff) {
@@ -328,7 +328,7 @@ long c_simulation_game_engine_globals_definition::global_update_minimum_required
 
 void c_simulation_game_engine_globals_definition::global_update_write_description_to_string(
     const s_entity_update_data *update_data,
-    long buffer_size,
+    long buffer_length,
     char *description_buffer)
 
 {
@@ -336,42 +336,42 @@ void c_simulation_game_engine_globals_definition::global_update_write_descriptio
   
   value = update_data->update_mask;
   csstrnzcpy(description_buffer, "", 1024);
-  if ((value & 1) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_team_mapping_bit)) != 0) {
     csstrnzcat(description_buffer, "team-mapping:", 1024);
   }
-  if ((value & 2) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_team_shared_lives_bit)) != 0) {
     csstrnzcat(description_buffer, "shared-team-lives:", 1024);
   }
-  if ((value & 4) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_current_state_bit)) != 0) {
     csstrnzcat(description_buffer, "current-state:", 1024);
   }
-  if ((value & 8) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_game_finished_bit)) != 0) {
     csstrnzcat(description_buffer, "game-finished:", 1024);
   }
-  if ((value & 0x10) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_current_round_bit)) != 0) {
     csstrnzcat(description_buffer, "current-round:", 1024);
   }
-  if ((value & 0x20) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_round_timer_bit)) != 0) {
     csstrnzcat(description_buffer, "round-timer:", 1024);
   }
   return;
 }
 
 
-bool c_simulation_game_engine_globals_definition::global_update_encode(unsigned long update_mask, unsigned long *updated_mask,
-    const s_game_engine_state_data *state_data, c_bitstream *packet, long maximum_bits)
+bool c_simulation_game_engine_globals_definition::global_update_encode(unsigned long update_mask, unsigned long *update_mask_written,
+    const s_game_engine_state_data *state_data, c_bitstream *packet, long must_leave_space_bits)
 {
     c_entity_update_encode_helper helper;
     bool result = false;
-    if (helper.make_room_for_update(packet, maximum_bits, 0, 6, update_mask)) {
+    if (helper.make_room_for_update(packet, must_leave_space_bits, 0, 6, update_mask)) {
         if (helper.write_component_header(0, "team-mapping-exists")) {
             packet->write_integer("initial-teams", state_data->initial_teams, 8);
-            packet->write_integer("valid-designators", state_data->valid_designators, 9);
+            packet->write_integer("valid-designators", state_data->valid_team_designators, 9);
             packet->write_integer("valid-teams", state_data->valid_teams, 8);
             packet->write_integer("active-teams", state_data->active_teams, 8);
             packet->write_integer("ever-active-teams", state_data->ever_active_teams, 8);
             for (long team_designator_index = 0; team_designator_index < 9; ++team_designator_index) {
-                if (state_data->valid_designators & (1 << team_designator_index))
+                if (state_data->valid_team_designators & (1 << team_designator_index))
                     packet->write_integer("team-designator-to-team-index", state_data->team_designator_to_team_index[team_designator_index] + 1, 4);
             }
         }
@@ -388,77 +388,77 @@ bool c_simulation_game_engine_globals_definition::global_update_encode(unsigned 
             packet->write_bool("game-finished", state_data->game_finished != 0);
         helper.finish_component();
         if (helper.write_component_header(4, "current-round-exists"))
-            packet->write_integer("current-round", state_data->current_round, 5);
+            packet->write_integer("current-round", state_data->round_index, 5);
         helper.finish_component();
         if (helper.write_component_header(5, "round-timer-exists"))
             packet->write_integer("round-timer", state_data->round_timer + 1, 16);
         helper.finish_component();
-        helper.finish_update(updated_mask);
+        helper.finish_update(update_mask_written);
         result = true;
     }
     return result;
 }
 
-static __forceinline long simulation_game_engine_globals_read_signed_integer(c_bitstream *packet, const char *name, long bits)
+static __forceinline long simulation_game_engine_globals_read_signed_integer(c_bitstream *packet, const char *debug_string, long size_in_bits)
 {
-    unsigned long value = packet->read_integer(name, bits);
-    if (bits < 32 && (value & (1 << (bits - 1))) != 0)
+    unsigned long value = packet->read_integer(debug_string, size_in_bits);
+    if (size_in_bits < 32 && (value & (1 << (size_in_bits - 1))) != 0)
     {
-        long sign_extension = ~((1i64 << bits) - 1);
+        long sign_extension = ~((1i64 << size_in_bits) - 1);
         value |= sign_extension;
     }
     return value;
 }
 
 bool c_simulation_game_engine_globals_definition::global_update_decode(unsigned long *update_mask,
-    s_game_engine_state_data *state, c_bitstream *packet)
+    s_game_engine_state_data *state_data, c_bitstream *packet)
 {
     unsigned long decoded_mask = 0;
     bool result = true;
     if (packet->read_bool("team-mapping-exists"))
     {
-        state->initial_teams = (unsigned short)packet->read_integer("initial-teams", 8);
-        state->valid_designators = (unsigned short)packet->read_integer("valid-designators", 9);
-        state->valid_teams = (unsigned short)packet->read_integer("valid-teams", 8);
-        state->active_teams = (unsigned short)packet->read_integer("active-teams", 8);
-        state->ever_active_teams = (unsigned short)packet->read_integer("ever-active-teams", 8);
+        state_data->initial_teams = (unsigned short)packet->read_integer("initial-teams", 8);
+        state_data->valid_team_designators = (unsigned short)packet->read_integer("valid-designators", 9);
+        state_data->valid_teams = (unsigned short)packet->read_integer("valid-teams", 8);
+        state_data->active_teams = (unsigned short)packet->read_integer("active-teams", 8);
+        state_data->ever_active_teams = (unsigned short)packet->read_integer("ever-active-teams", 8);
         for (long designator_index = 0; designator_index < 9; ++designator_index)
         {
-            if ((state->valid_designators & (1 << designator_index)) != 0)
+            if ((state_data->valid_team_designators & (1 << designator_index)) != 0)
             {
-                state->team_designator_to_team_index[designator_index] = (short)(packet->read_integer("team-designator-to-team-index", 4) - 1);
-                result = result && state->team_designator_to_team_index[designator_index] >= 0 && state->team_designator_to_team_index[designator_index] < 8;
+                state_data->team_designator_to_team_index[designator_index] = (short)(packet->read_integer("team-designator-to-team-index", 4) - 1);
+                result = result && state_data->team_designator_to_team_index[designator_index] >= 0 && state_data->team_designator_to_team_index[designator_index] < 8;
             }
             else
-                state->team_designator_to_team_index[designator_index] = -1;
+                state_data->team_designator_to_team_index[designator_index] = -1;
         }
-        decoded_mask |= 1;
+        decoded_mask |= FLAG(_simulation_game_engine_update_team_mapping_bit);
     }
     if (packet->read_bool("shared-team-lives-exists"))
     {
         for (long team_index = 0; team_index < 8; ++team_index)
-            state->shared_team_lives[team_index] = (signed char)simulation_game_engine_globals_read_signed_integer(packet, "shared-team-lives", 8);
-        decoded_mask |= 2;
+            state_data->shared_team_lives[team_index] = (signed char)simulation_game_engine_globals_read_signed_integer(packet, "shared-team-lives", 8);
+        decoded_mask |= FLAG(_simulation_game_engine_update_team_shared_lives_bit);
     }
     if (packet->read_bool("current-state-exists"))
     {
-        state->current_state = (unsigned char)packet->read_integer("current-state", 3);
-        decoded_mask |= 4;
+        state_data->current_state = (unsigned char)packet->read_integer("current-state", 3);
+        decoded_mask |= FLAG(_simulation_game_engine_update_current_state_bit);
     }
     if (packet->read_bool("game-finished-exists"))
     {
-        state->game_finished = packet->read_bool("game-finished");
-        decoded_mask |= 8;
+        state_data->game_finished = packet->read_bool("game-finished");
+        decoded_mask |= FLAG(_simulation_game_engine_update_game_finished_bit);
     }
     if (packet->read_bool("current-round-exists"))
     {
-        state->current_round = (short)packet->read_integer("current-round", 5);
-        decoded_mask |= 16;
+        state_data->round_index = (short)packet->read_integer("current-round", 5);
+        decoded_mask |= FLAG(_simulation_game_engine_update_current_round_bit);
     }
     if (packet->read_bool("round-timer-exists"))
     {
-        state->round_timer = (short)(packet->read_integer("round-timer", 16) - 1);
-        decoded_mask |= 32;
+        state_data->round_timer = (short)(packet->read_integer("round-timer", 16) - 1);
+        decoded_mask |= FLAG(_simulation_game_engine_update_round_timer_bit);
     }
     *update_mask |= decoded_mask;
     return result;
@@ -470,27 +470,27 @@ long c_simulation_game_engine_event_definition::payload_size()
 }
 
 bool c_simulation_game_engine_event_definition::event_can_be_transmitted(
-    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
+    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data)
 {
   const s_game_engine_event_data *definition = (const s_game_engine_event_data *)event->get_payload_data();
   bool result = true;
   if (definition->audience_player_index != -1)
-    result = result && (telemetry->acknowledged_player_mask & (1 << definition->audience_player_index)) != 0;
+    result = result && (telemetry_data->player_acknowledged_mask & (1 << definition->audience_player_index)) != 0;
   if (definition->cause_player_index != -1)
-    result = result && (telemetry->acknowledged_player_mask & (1 << definition->cause_player_index)) != 0;
+    result = result && (telemetry_data->player_acknowledged_mask & (1 << definition->cause_player_index)) != 0;
   if (definition->effect_player_index != -1)
-    result = result && (telemetry->acknowledged_player_mask & (1 << definition->effect_player_index)) != 0;
+    result = result && (telemetry_data->player_acknowledged_mask & (1 << definition->effect_player_index)) != 0;
   return result;
 }
 
 long c_simulation_game_engine_event_definition::minimum_required_bits(
-    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
+    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data)
 {
     const s_game_engine_event_data *event_data = (const s_game_engine_event_data *)event->get_payload_data();
 
     long count_bits;
-    if (event_data->data != 0)
-        count_bits = (event_data->data != 1 ? 32 : 0) + 1;
+    if (event_data->event_quantity != 0)
+        count_bits = (event_data->event_quantity != 1 ? 32 : 0) + 1;
     else
         count_bits = 0;
 
@@ -501,23 +501,24 @@ long c_simulation_game_engine_event_definition::minimum_required_bits(
     bits += (event_data->effect_team_index != NONE ? 4 : 0) + 1;
     bits += count_bits;
 
-    if (event_data->event == 9)
+    // the original looks at the event here, though the encoder sends these bits by event_type
+    if (event_data->event == _game_engine_event_type_territories)
         bits += 4;
 
     return bits;
 }
 
 float c_simulation_game_engine_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
     const s_game_engine_event_data *payload = (const s_game_engine_event_data *)event->get_payload_data();
     float result = real_constant_pool_zero();
     int index = 0;
-    int count = telemetry->number_of_players;
+    int count = telemetry_data->number_of_players;
     if (count > 0) {
-        const s_simulation_view_player_telemetry_data *record = telemetry->players;
+        const s_simulation_view_player_telemetry_data *record = telemetry_data->players;
         do {
-            int entity_reference = record->player_absolute_index;
+            int entity_reference = record->absolute_player_index;
             if (entity_reference == payload->cause_player_index ||
                 entity_reference == payload->effect_player_index) {
                 result = real_constant_pool_one();
@@ -532,19 +533,19 @@ float c_simulation_game_engine_event_definition::calculate_relevance(const c_rep
 
 // @address 0x453010 ?write_description_to_string@c_simulation_game_engine_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
 void c_simulation_game_engine_event_definition::write_description_to_string(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance, long buffer_size, char *buffer)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "game engine");
+    csnzprintf(buffer, buffer_length, "game engine");
 }
 
-void c_simulation_game_engine_event_definition::event_payload_encode(long event_payload_size, const void *payload, c_bitstream *output_packet, bool unknown)
+void c_simulation_game_engine_event_definition::event_payload_encode(long event_payload_size, const void *payload, c_bitstream *output_packet, bool encode_for_network)
 {
   const s_game_engine_event_data *event_payload = (const s_game_engine_event_data *)payload;
   unsigned int value;
   
-  ((c_bitstream *)output_packet)->write_integer(0,event_payload->type,4);
+  ((c_bitstream *)output_packet)->write_integer(0,event_payload->event_type,4);
   ((c_bitstream *)output_packet)->write_integer(0,event_payload->event,6);
-  ((c_bitstream *)output_packet)->write_integer(0,event_payload->identifier,6);
+  ((c_bitstream *)output_packet)->write_integer(0,event_payload->event_identifier,6);
   ((c_bitstream *)output_packet)->write_bool(0,event_payload->audience_player_index == -1);
   if (event_payload->audience_player_index != -1) {
     ((c_bitstream *)output_packet)->write_integer(0,event_payload->audience_player_index,4);
@@ -565,51 +566,51 @@ void c_simulation_game_engine_event_definition::event_payload_encode(long event_
   if (event_payload->effect_team_index != -1) {
     ((c_bitstream *)output_packet)->write_integer(0,event_payload->effect_team_index,5);
   }
-  ((c_bitstream *)output_packet)->write_bool(0,event_payload->data == 0);
-  if (event_payload->data != 0) {
-    ((c_bitstream *)output_packet)->write_bool(0,event_payload->data == 1);
-    if (event_payload->data != 1) {
-      ((c_bitstream *)output_packet)->write_integer(0,event_payload->data,0x20);
+  ((c_bitstream *)output_packet)->write_bool(0,event_payload->event_quantity == 0);
+  if (event_payload->event_quantity != 0) {
+    ((c_bitstream *)output_packet)->write_bool(0,event_payload->event_quantity == 1);
+    if (event_payload->event_quantity != 1) {
+      ((c_bitstream *)output_packet)->write_integer(0,event_payload->event_quantity,0x20);
     }
   }
-  if (event_payload->type == 9) {
-    ((c_bitstream *)output_packet)->write_integer(0,(int)event_payload->data_word + 1,4);
+  if (event_payload->event_type == _game_engine_event_type_territories) {
+    ((c_bitstream *)output_packet)->write_integer(0,(int)event_payload->territory_index + 1,4);
   }
   return;
 }
 
-bool c_simulation_game_engine_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool force)
+bool c_simulation_game_engine_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network)
 {
     s_game_engine_event_data *event = static_cast<s_game_engine_event_data *>(payload);
-    event->type = packet->read_integer("event-type", 4);
-    event->event = packet->read_integer("audience", 6);
-    event->identifier = packet->read_integer("team", 6);
+    event->event_type = packet->read_integer("event-type", 4);
+    event->event = packet->read_integer("type", 6);
+    event->event_identifier = packet->read_integer("identifier", 6);
     event->audience_player_index = -1;
-    if (!packet->read_bool("audience-player-none"))
-        event->audience_player_index = packet->read_integer("audience-player", 4);
+    if (!packet->read_bool("audience-player-index-is-none"))
+        event->audience_player_index = packet->read_integer("audience-player-index", 4);
     event->cause_player_index = -1;
-    if (!packet->read_bool("cause-player-none"))
-        event->cause_player_index = packet->read_integer("cause-player", 4);
+    if (!packet->read_bool("cause-player-index-is-none"))
+        event->cause_player_index = packet->read_integer("cause-player-index", 4);
     event->cause_team_index = -1;
-    if (!packet->read_bool("cause-team-none"))
-        event->cause_team_index = packet->read_integer("cause-team", 5);
+    if (!packet->read_bool("cause-team-index-is-none"))
+        event->cause_team_index = packet->read_integer("cause-team-index", 5);
     event->effect_player_index = -1;
-    if (!packet->read_bool("effect-player-none"))
-        event->effect_player_index = packet->read_integer("effect-player", 4);
+    if (!packet->read_bool("effect-player-index-is-none"))
+        event->effect_player_index = packet->read_integer("effect-player-index", 4);
     event->effect_team_index = -1;
-    if (!packet->read_bool("effect-team-none"))
-        event->effect_team_index = packet->read_integer("effect-team", 5);
-    event->data = 0;
-    if (!packet->read_bool("value-zero"))
+    if (!packet->read_bool("effect-team-index-is-none"))
+        event->effect_team_index = packet->read_integer("effect-team-index", 5);
+    event->event_quantity = 0;
+    if (!packet->read_bool("event-quantity-is-zero"))
     {
-        event->data = 1;
-        if (!packet->read_bool("value-one"))
-            event->data = packet->read_integer("event-data", 32);
+        event->event_quantity = 1;
+        if (!packet->read_bool("event-quantity-is-one"))
+            event->event_quantity = packet->read_integer("event-quantity", 32);
     }
-    if (event->type == 9)
-        event->data_word = (short)(packet->read_integer("extra", 4) - 1);
+    if (event->event_type == _game_engine_event_type_territories)
+        event->territory_index = (short)(packet->read_integer("territory-index", 4) - 1);
     else
-        event->data_word = 0;
+        event->territory_index = 0;
     return true;
 }
 
@@ -650,23 +651,23 @@ bool c_simulation_game_engine_event_definition::apply_game_event(
 
 // @address 0x4534f0 ?calculate_relevance@c_simulation_game_engine_request_boot_player_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
 float c_simulation_game_engine_request_boot_player_event_definition::calculate_relevance(
-    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
     return 0.8f;
 }
 
 // @address 0x453500 ?write_description_to_string@c_simulation_game_engine_request_boot_player_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
 void c_simulation_game_engine_request_boot_player_event_definition::write_description_to_string(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance, long buffer_size, char *buffer)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "game engine request boot player");
+    csnzprintf(buffer, buffer_length, "game engine request boot player");
 }
 
 void c_simulation_game_engine_request_boot_player_event_definition::event_payload_encode(
     long payload_size,
     const void *payload,
     c_bitstream *encode_packet,
-    bool unknown)
+    bool encode_for_network)
 {
   const unsigned int *boot_player_payload = (const unsigned int *)payload;
   unsigned int value;
@@ -680,7 +681,7 @@ bool c_simulation_game_engine_request_boot_player_event_definition::event_payloa
     long boot_payload_size,
     void *payload,
     c_bitstream *incoming_packet,
-    bool unknown)
+    bool decode_for_network)
 {
   unsigned int *boot_payload = (unsigned int *)payload;
   unsigned int value;
@@ -693,20 +694,20 @@ bool c_simulation_game_engine_request_boot_player_event_definition::event_payloa
 }
 
 bool c_simulation_game_engine_request_boot_player_event_definition::apply_game_event(
-    long reference_count, const long *references, long payload_size, const void *payload)
+    long reference_gamestate_count, const long *gamestate_indices, long payload_size, const void *payload)
 {
     const s_game_engine_request_boot_player_event_data *event_data=(const s_game_engine_request_boot_player_event_data *)payload;
     long booted_index=-1;
     long booting_index=-1;
     bool result=false;
-    if(event_data->booted!=-1) {
-        player_datum *booted=(player_datum *)datum_try_and_get_absolute(player_data,event_data->booted);
+    if(event_data->booted_player_index!=-1) {
+        player_datum *booted=(player_datum *)datum_try_and_get_absolute(player_data,event_data->booted_player_index);
         if(booted) {
-            booted_index=(booted->identifier<<16)|event_data->booted;
-            if(event_data->booting!=-1) {
-                player_datum *booting=(player_datum *)datum_try_and_get_absolute(player_data,event_data->booting);
+            booted_index=(booted->identifier<<16)|event_data->booted_player_index;
+            if(event_data->booting_player_index!=-1) {
+                player_datum *booting=(player_datum *)datum_try_and_get_absolute(player_data,event_data->booting_player_index);
                 if(booting) {
-                    booting_index=(booting->identifier<<16)|event_data->booting;
+                    booting_index=(booting->identifier<<16)|event_data->booting_player_index;
                     game_engine_boot_player(booted_index);
                     result=true;
                 }
@@ -720,6 +721,6 @@ extern "C" {
 // @address 0x4a464 ??_7c_simulation_game_engine_event_definition@@6B@
 // @address 0x7dbf8c g_simulation_game_engine_event_definition
 c_simulation_game_engine_event_definition g_simulation_game_engine_event_definition;
-// @address 0x7dbf90 g_simulation_engine_request_boot_player_event_definition
-c_simulation_game_engine_request_boot_player_event_definition g_simulation_engine_request_boot_player_event_definition;
+// @address 0x7dbf90 g_simulation_game_engine_request_boot_player_event_definition
+c_simulation_game_engine_request_boot_player_event_definition g_simulation_game_engine_request_boot_player_event_definition;
 }

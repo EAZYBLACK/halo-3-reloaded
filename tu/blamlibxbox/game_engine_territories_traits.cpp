@@ -32,6 +32,7 @@
 #include "game/game_engine_traits.h"
 #include "game/game_engine_king_variant.h"
 #include "game/game_engine_territories_variant.h"
+#include "cseries/cseries.h"
 
 void c_game_engine_king_variant::validate()
 {
@@ -40,68 +41,68 @@ void c_game_engine_king_variant::validate()
     set(&scratch_variant);
 }
 
-void c_game_engine_king_variant::set(const c_game_engine_king_variant *source)
+void c_game_engine_king_variant::set(const c_game_engine_king_variant *variant)
 {
-    c_game_engine_base_variant::set(source);
-    m_flags.set(_king_opaque_hill, source->m_flags.test(_king_opaque_hill));
-    short score_to_win = source->m_score_to_win;
+    c_game_engine_base_variant::set(variant);
+    m_flags.set(_king_opaque_hill, variant->m_flags.test(_king_opaque_hill));
+    short score_to_win = variant->m_score_to_win;
     if (score_to_win < 0 || score_to_win > 1000)
         score_to_win = 100;
     m_score_to_win = score_to_win;
-    unsigned long moving_hill = source->m_moving_hill;
-    if (moving_hill > 8)
-        moving_hill = 3;
+    unsigned long moving_hill = variant->m_moving_hill;
+    if (moving_hill > _koth_moving_hill_5_minute)
+        moving_hill = _koth_moving_hill_30_seconds;
     m_moving_hill = (signed char)moving_hill;
-    unsigned long moving_hill_order = source->m_moving_hill_order;
-    if (moving_hill_order <= 1)
+    unsigned long moving_hill_order = variant->m_moving_hill_order;
+    if (moving_hill_order <= _koth_moving_hill_order_sequential)
         m_moving_hill_order = (signed char)moving_hill_order;
     else
-        m_moving_hill_order = 1;
-    signed char points = source->m_inside_hill_points;
+        m_moving_hill_order = _koth_moving_hill_order_sequential;
+    signed char points = variant->m_inside_hill_points;
     if (points < -10 || points > 10)
         m_inside_hill_points = 1;
     else
         m_inside_hill_points = points;
-    points = source->m_outside_hill_points;
+    points = variant->m_outside_hill_points;
     if (points < -10 || points > 10)
         m_outside_hill_points = 0;
     else
         m_outside_hill_points = points;
-    points = source->m_uncontested_hill_bonus;
+    points = variant->m_uncontested_hill_bonus;
     if (points < -10 || points > 10)
         m_uncontested_hill_bonus = 0;
     else
         m_uncontested_hill_bonus = points;
-    points = source->m_kill_points;
+    points = variant->m_kill_points;
     if (points < -10 || points > 10)
         m_kill_points = 0;
     else
         m_kill_points = points;
-    m_inside_hill_traits.set(&source->m_inside_hill_traits, true);
+    m_inside_hill_traits.set(&variant->m_inside_hill_traits, true);
 }
 
 void c_game_engine_king_variant::set(const s_game_engine_king_variant_definition *definition)
 {
-    game_engine_base_variant_set(this, &definition->base, _game_engine_king);
+    game_engine_base_variant_set(this, &definition->base, _game_engine_type_king);
     long team_scoring = definition->team_scoring;
-    if ((unsigned long)team_scoring <= 3)
+    if ((unsigned long)team_scoring <= _team_scoring_method_custom)
         m_team_scoring_method = (short)team_scoring;
     else
-        m_team_scoring_method = 0;
-    m_flags.set(_king_opaque_hill, (definition->flags & 1) != 0);
+        m_team_scoring_method = _team_scoring_method_sum;
+    m_flags.set(_king_opaque_hill, (definition->flags & FLAG(_king_opaque_hill)) != 0);
     short score_to_win = definition->score_to_win;
     if (score_to_win < 0 || score_to_win > 1000)
         score_to_win = 100;
     m_score_to_win = score_to_win;
     long moving_hill = definition->moving_hill;
-    if ((unsigned long)moving_hill > 8)
-        moving_hill = 3;
+    if ((unsigned long)moving_hill > _koth_moving_hill_5_minute)
+        moving_hill = _koth_moving_hill_30_seconds;
     m_moving_hill = (signed char)moving_hill;
     long moving_hill_order = definition->moving_hill_order;
-    if ((unsigned long)moving_hill_order <= 1)
+    if ((unsigned long)moving_hill_order <= _koth_moving_hill_order_sequential)
         m_moving_hill_order = (signed char)moving_hill_order;
     else
-        m_moving_hill_order = 1;
+        m_moving_hill_order = _koth_moving_hill_order_sequential;
     signed char points = definition->inside_hill_points;
     if (points < -10 || points > 10)
         m_inside_hill_points = 1;
@@ -125,26 +126,26 @@ void c_game_engine_king_variant::set(const s_game_engine_king_variant_definition
     m_inside_hill_traits.set(game_engine_settings_player_traits_get_by_name(definition->inside_hill_traits), true);
 }
 
-void c_game_engine_territories_variant::set(const c_game_engine_territories_variant *source)
+void c_game_engine_territories_variant::set(const c_game_engine_territories_variant *variant)
 {
-    c_game_engine_base_variant::set(source);
+    c_game_engine_base_variant::set(variant);
     m_miscellaneous_options.set_teams_enabled(true);
-    set_one_sided(source->get_one_sided());
-    set_lock_after_first_capture(source->get_lock_after_first_capture());
-    long respawn_on_capture = source->m_respawn_on_capture;
+    set_one_sided(variant->get_one_sided());
+    set_lock_after_first_capture(variant->get_lock_after_first_capture());
+    long respawn_on_capture = variant->m_respawn_on_capture;
     if ((unsigned long)respawn_on_capture > _territories_respawn_on_capture_all)
         respawn_on_capture = _territories_respawn_on_capture_disabled;
     m_respawn_on_capture = (e_territories_respawn_on_capture_settings)respawn_on_capture;
-    short capture_time = source->m_capture_time;
+    short capture_time = variant->m_capture_time;
     if (capture_time < 0 || capture_time > 120)
         capture_time = 30;
     m_capture_time = capture_time;
-    short sudden_death = source->sudden_death_time;
+    short sudden_death = variant->sudden_death_time;
     if (sudden_death < -1 || sudden_death > 300)
         sudden_death = -1;
     sudden_death_time = sudden_death;
-    m_defender_traits.set(&source->m_defender_traits, true);
-    m_attacker_traits.set(&source->m_attacker_traits, true);
+    m_defender_traits.set(&variant->m_defender_traits, true);
+    m_attacker_traits.set(&variant->m_attacker_traits, true);
 }
 
 void c_game_engine_territories_variant::initialize()

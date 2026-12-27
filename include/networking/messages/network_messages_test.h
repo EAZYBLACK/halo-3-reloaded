@@ -8,7 +8,7 @@ class c_bitstream;
 struct s_network_message_test
 {
     bool in_sequence;
-    long id;
+    long identifier;
 };
 
 class c_network_message_test

@@ -2,7 +2,7 @@
 #define MEMORY_STATIC_ARRAYS_FLAGS_H
 
 // c_static_flags_no_init, static_arrays.h:1486-1785 (memory/static_arrays.h includes this file). It is split out so
-// object_datum.h (type_part_flags) can hold one without including static_arrays.h, which collides with the private
+// object_datum.h (types_created) can hold one without including static_arrays.h, which collides with the private
 // c_static_array of units not yet cleaned (game_engine_king.cpp). Merge it back once those copies are gone.
 // XMemSet (clear_range) comes from cseries/crt_xdk.h, as it did inside static_arrays.h.
 

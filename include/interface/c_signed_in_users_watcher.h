@@ -5,8 +5,15 @@
 
 struct c_signed_in_users_watcher
 {
-    long signin_state;
-    s_player_identifier users[4];
+    // values of c_signed_in_users_watcher::watched_state
+    enum e_watched_state
+    {
+        _watched_state_signed_in_users = 0,
+        _watched_state_online_users
+    };
+
+    long watched_state;
+    s_player_identifier player_ids[4];
     bool have_users_changed();
 };
 

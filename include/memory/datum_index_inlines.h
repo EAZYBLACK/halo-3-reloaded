@@ -3,13 +3,13 @@
 
 #include "memory/data_types.h"
 
-long data_next_absolute_index(const s_data_array *data, long index);
+long data_next_absolute_index(const s_data_array *data, long absolute_index);
 
-static __forceinline long datum_absolute_index_to_index(const s_data_array *array, long absolute_index)
+static __forceinline long datum_absolute_index_to_index(const s_data_array *data, long absolute_index)
 {
     long result = -1;
     if (absolute_index != -1)
-        result = (*(unsigned short *)(array->data + array->size * absolute_index) << 16) | absolute_index;
+        result = (*(unsigned short *)(data->data + data->size * absolute_index) << 16) | absolute_index;
     return result;
 }
 

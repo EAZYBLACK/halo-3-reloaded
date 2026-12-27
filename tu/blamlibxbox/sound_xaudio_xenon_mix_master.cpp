@@ -23,6 +23,7 @@
 #include "sound/sound_manager.h"
 #include "sound/sound_xaudio_xenon_mix_master.h"
 #include "sound/sound_volume_settings.h"
+#include "shell/shell_types.h"
 
 // PC: each source's sound class, for the volume settings (sound/sound_volume_settings.h), as source_update_properties
 // last gave it (before a source plays).
@@ -31,51 +32,51 @@ static short g_source_sound_class[196];
 
 class c_sound_speaker_mixer
  {
-    c_static_array<float, 6> m_speaker_volumes;
-    c_static_array<c_static_array<float, 2>, 2> m_stereo_volumes;
+    c_static_array<float, 6> m_speaker_gains;
+    c_static_array<c_static_array<float, 2>, 2> m_stereo_gains;
 public:
     __forceinline c_sound_speaker_mixer() {
-        m_speaker_volumes.set_all(1.0f);
-        m_stereo_volumes[0][0] = 1.0f;
-        m_stereo_volumes[0][1] = 0.0f;
-        m_stereo_volumes[1][0] = 0.0f;
-        m_stereo_volumes[1][1] = 1.0f;
+        m_speaker_gains.set_all(1.0f);
+        m_stereo_gains[0][0] = 1.0f;
+        m_stereo_gains[0][1] = 0.0f;
+        m_stereo_gains[1][0] = 0.0f;
+        m_stereo_gains[1][1] = 1.0f;
     }
     __forceinline void attenuate_all_speakers(float volume) {
-        e_xaudio_output_speaker speakers[] = {_xaudio_output_speaker_front_left, _xaudio_output_speaker_front_right,
-            _xaudio_output_speaker_front_center, _xaudio_output_speaker_low_frequency, _xaudio_output_speaker_back_left,
-            _xaudio_output_speaker_back_right};
+        e_xaudio_output_speaker speakers[] = {_xaudio_output_front_left, _xaudio_output_front_right,
+            _xaudio_output_center, _xaudio_output_lfe, _xaudio_output_back_left,
+            _xaudio_output_back_right};
         update_volumes(speakers, volume);
     }
     __forceinline void attenuate_front_speakers(float volume) {
-        e_xaudio_output_speaker speakers[] = { _xaudio_output_speaker_front_left, _xaudio_output_speaker_front_right };
+        e_xaudio_output_speaker speakers[] = { _xaudio_output_front_left, _xaudio_output_front_right };
         update_volumes(speakers, volume);
     }
     __forceinline void attenuate_rear_speakers(float volume) {
-        e_xaudio_output_speaker speakers[] = { _xaudio_output_speaker_back_left, _xaudio_output_speaker_back_right };
+        e_xaudio_output_speaker speakers[] = { _xaudio_output_back_left, _xaudio_output_back_right };
         update_volumes(speakers, volume);
     }
     __forceinline void attenuate_center_speakers(float volume) {
-        e_xaudio_output_speaker speakers[] = { _xaudio_output_speaker_front_center, _xaudio_output_speaker_low_frequency };
+        e_xaudio_output_speaker speakers[] = { _xaudio_output_center, _xaudio_output_lfe };
         update_volumes(speakers, volume);
     }
     __forceinline void attenuate_lfe_channel(float volume) {
-        e_xaudio_output_speaker speakers[] = { _xaudio_output_speaker_low_frequency };
+        e_xaudio_output_speaker speakers[] = { _xaudio_output_lfe };
         update_volumes(speakers, volume);
     }
     __forceinline void set_stereo_pan(float left, float right) {
-        e_xaudio_output_speaker left_speakers[] = { _xaudio_output_speaker_front_right, _xaudio_output_speaker_back_right };
+        e_xaudio_output_speaker left_speakers[] = { _xaudio_output_front_right, _xaudio_output_back_right };
         update_volumes(left_speakers, left);
-        e_xaudio_output_speaker right_speakers[] = { _xaudio_output_speaker_front_left, _xaudio_output_speaker_back_left };
+        e_xaudio_output_speaker right_speakers[] = { _xaudio_output_front_left, _xaudio_output_back_left };
         update_volumes(right_speakers, right);
     }
     __forceinline void set_left_stereo_pan(float left, float right) {
-        m_stereo_volumes[0][0] = left;
-        m_stereo_volumes[0][1] = right;
+        m_stereo_gains[0][0] = left;
+        m_stereo_gains[0][1] = right;
     }
     __forceinline void set_right_stereo_pan(float left, float right) {
-        m_stereo_volumes[1][0] = left;
-        m_stereo_volumes[1][1] = right;
+        m_stereo_gains[1][0] = left;
+        m_stereo_gains[1][1] = right;
     }
     __forceinline void set_equal_power_stereo_pan(float left, float right);
     void set_speaker_volumes(long channel_count, s_xaudio_platform_output *output);
@@ -122,43 +123,43 @@ void c_sound_xaudio_xenon_mix_master::source_update_properties(long source, cons
 {
     s_xaudio_source_state *state = get_mutable_source_state(source);
     if ((unsigned long)source < sizeof(g_source_sound_class) / sizeof(g_source_sound_class[0]))
-        g_source_sound_class[source] = properties->sound_class;
+        g_source_sound_class[source] = properties->sound_class_index;
     state->flags = (unsigned short)properties->flags.get_unsafe();
-    state->status = 0;
-    sound_xaudio_set_flag(&state->status, 1, (unsigned short)properties->hardware_voice_index != 0xffff);
-    state->effect = properties->effect;
-    state->volume = properties->gain_db;
-    state->speaker_gain = properties->reverb_gain;
-    state->reverb = properties->gain;
-    state->unspatialized_gain = properties->distance;
-    state->spatialized_gain = properties->output_gain;
-    state->left_pan = properties->lower;
-    state->right_pan = properties->upper;
+    state->xaudio2_flags = 0;
+    sound_xaudio_set_flag(&state->xaudio2_flags, FLAG(_sound_xaudio2_source_state_using_3d_bit), (unsigned short)properties->output_3d_channel_index != 0xffff);
+    state->speaker_encoding = properties->effect_type;
+    state->gain_db = properties->gain_db;
+    state->direct_path_gain_db = properties->direct_path_gain_db;
+    state->reverb_gain_db = properties->reverb_gain_db;
+    state->first_person_gain_db = properties->first_person_gain_db;
+    state->spatial_gain_db = properties->output_3d_gain_db;
+    state->left_stereo_db = properties->left_stereo_mix_db;
+    state->right_stereo_db = properties->right_stereo_mix_db;
     state->samples_per_second = properties->samples_per_second;
-    state->pitch = properties->pitch;
-    state->gain = properties->cone_attenuation;
-    state->transform = properties->transform;
-    state->outputs = properties->output_gains;
-    if (submit_parameters->output != -1) {
-        state->mask = 1 << submit_parameters->output;
-        state->flags |= 512;
+    state->pitch = properties->pitch_in_cents;
+    state->cone_rolloff_factor = properties->cone_rolloff_factor;
+    state->transmission = properties->transmission;
+    state->override_speaker_gain_db = properties->override_speaker_gain_db;
+    if (submit_parameters->headset_output_index != -1) {
+        state->headset_output_mask = 1 << submit_parameters->headset_output_index;
+        state->flags |= FLAG(_platform_sound_source_play_naked_bit);
         state->g = 0xc2800000;
         state->f = 0xc2800000;
         state->e = 0xc2800000;
     } else {
-        state->mask = 0;
+        state->headset_output_mask = 0;
     }
-    sound_xaudio_set_flag(&state->flags, 2048, submit_parameters->special);
-    state->channel = submit_parameters->channel;
-    if (state->channel == -1 && (bool)((state->flags >> 11) & 1))
-        state->gain = 1.0f;
-    if (sound_xaudio_test_flag(properties->flags.get_unsafe(), 5)) {
+    sound_xaudio_set_flag(&state->flags, FLAG(_platform_sound_source_use_3d_radio_bit), submit_parameters->use_3d_radio);
+    state->radio_channel = submit_parameters->radio_channel_index;
+    if (state->radio_channel == -1 && (bool)((state->flags >> _platform_sound_source_use_3d_radio_bit) & 1))
+        state->cone_rolloff_factor = 1.0f;
+    if (sound_xaudio_test_flag(properties->flags.get_unsafe(), _platform_sound_source_override_speaker_output_bit)) {
         float total = 0.0f;
         for (long i = 0; i < 4; i++) {
-            float gain = sound_xaudio_real_decibels_to_gain(properties->output_gains.v[i]);
+            float gain = sound_xaudio_real_decibels_to_gain(properties->override_speaker_gain_db.v[i]);
             total += gain * gain;
         }
-        state->unspatialized_gain = real_gain_to_decibels(sqrtf(total));
+        state->first_person_gain_db = real_gain_to_decibels(sqrtf(total));
     }
 }
 void c_sound_speaker_mixer::set_speaker_volumes(long channel_count, s_xaudio_platform_output *output) {
@@ -171,25 +172,25 @@ void c_sound_speaker_mixer::set_speaker_volumes(long channel_count, s_xaudio_pla
         break;
     }
     case 2:
-        combine_speaker_output(output, 0, channel_count, m_stereo_volumes[0][0], m_stereo_volumes[0][1]);
-        combine_speaker_output(output, 1, channel_count, m_stereo_volumes[1][0], m_stereo_volumes[1][1]);
+        combine_speaker_output(output, 0, channel_count, m_stereo_gains[0][0], m_stereo_gains[0][1]);
+        combine_speaker_output(output, 1, channel_count, m_stereo_gains[1][0], m_stereo_gains[1][1]);
         break;
     case 4: {
         const float one = 1.0f;
-        output->get_channel_speaker(0, channel_count, _xaudio_output_speaker_front_right) = one;
-        output->get_channel_speaker(1, channel_count, _xaudio_output_speaker_front_left) = one;
-        output->get_channel_speaker(2, channel_count, _xaudio_output_speaker_back_right) = one;
-        output->get_channel_speaker(3, channel_count, _xaudio_output_speaker_back_left) = one;
+        output->get_channel_speaker(0, channel_count, _xaudio_output_front_right) = one;
+        output->get_channel_speaker(1, channel_count, _xaudio_output_front_left) = one;
+        output->get_channel_speaker(2, channel_count, _xaudio_output_back_right) = one;
+        output->get_channel_speaker(3, channel_count, _xaudio_output_back_left) = one;
         break;
     }
     case 6: {
         const float one = 1.0f;
-        output->get_channel_speaker(0, channel_count, _xaudio_output_speaker_front_right) = one;
-        output->get_channel_speaker(1, channel_count, _xaudio_output_speaker_front_left) = one;
-        output->get_channel_speaker(2, channel_count, _xaudio_output_speaker_back_right) = one;
-        output->get_channel_speaker(3, channel_count, _xaudio_output_speaker_back_left) = one;
-        output->get_channel_speaker(4, channel_count, _xaudio_output_speaker_front_center) = one;
-        output->get_channel_speaker(5, channel_count, _xaudio_output_speaker_low_frequency) = one;
+        output->get_channel_speaker(0, channel_count, _xaudio_output_front_right) = one;
+        output->get_channel_speaker(1, channel_count, _xaudio_output_front_left) = one;
+        output->get_channel_speaker(2, channel_count, _xaudio_output_back_right) = one;
+        output->get_channel_speaker(3, channel_count, _xaudio_output_back_left) = one;
+        output->get_channel_speaker(4, channel_count, _xaudio_output_center) = one;
+        output->get_channel_speaker(5, channel_count, _xaudio_output_lfe) = one;
         break;
     }
     default:
@@ -201,14 +202,14 @@ inline void c_sound_speaker_mixer::update_volumes(c_wrapped_array<e_xaudio_outpu
     long speaker_index = 0;
     long speaker_count = speakers.count();
     for (; speaker_index < speaker_count; ++speaker_index) {
-        m_speaker_volumes[speakers[speaker_index]] *= volume;
+        m_speaker_gains[speakers[speaker_index]] *= volume;
     }
 }
 inline void c_sound_speaker_mixer::combine_speaker_output(
     s_xaudio_platform_output *output, unsigned long speaker_offset, unsigned long speaker_stride, float volume_a, float volume_b)
 {
     for (long speaker_index = 0; speaker_index < 6; ++speaker_index)
-        (*output)[speaker_offset + speaker_index * speaker_stride] = m_speaker_volumes[speaker_index];
+        (*output)[speaker_offset + speaker_index * speaker_stride] = m_speaker_gains[speaker_index];
     (*output)[speaker_offset + 1 * speaker_stride] *= volume_a;
     (*output)[speaker_offset + 5 * speaker_stride] *= volume_a;
     (*output)[speaker_offset + 2 * speaker_stride] *= volume_a;
@@ -230,8 +231,8 @@ static __forceinline float sound_xaudio_xenon_mix_master_complement_pan(float ga
 // match: 0x29b1e8: float_control preserves the stereo-pan helper's single-precision rounding
 #pragma float_control(pop)
 __forceinline void c_sound_speaker_mixer::set_equal_power_stereo_pan(float left, float right) {
-    m_stereo_volumes[0][1] = sound_xaudio_xenon_mix_master_complement_pan(left, 0.0f, 1.0f);
-    m_stereo_volumes[0][0] = left;
+    m_stereo_gains[0][1] = sound_xaudio_xenon_mix_master_complement_pan(left, 0.0f, 1.0f);
+    m_stereo_gains[0][0] = left;
     set_right_stereo_pan(sound_xaudio_xenon_mix_master_complement_pan(right, 0.0f, 1.0f), right);
 }
 
@@ -250,12 +251,12 @@ static __forceinline void sound_xaudio_xenon_mix_master_initialize_channel_volum
 }
 
 static __forceinline void sound_xaudio_xenon_mix_master_mono_speakers(c_wrapped_array<float> speakers) {
-    speakers[_xaudio_output_speaker_front_right] = 0.5f;
-    speakers[_xaudio_output_speaker_front_left] = 0.5f;
-    speakers[_xaudio_output_speaker_front_center] = 0.0f;
-    speakers[_xaudio_output_speaker_low_frequency] = 0.0f;
-    speakers[_xaudio_output_speaker_back_right] = 0.0f;
-    speakers[_xaudio_output_speaker_back_left] = 0.0f;
+    speakers[_xaudio_output_front_right] = 0.5f;
+    speakers[_xaudio_output_front_left] = 0.5f;
+    speakers[_xaudio_output_center] = 0.0f;
+    speakers[_xaudio_output_lfe] = 0.0f;
+    speakers[_xaudio_output_back_right] = 0.0f;
+    speakers[_xaudio_output_back_left] = 0.0f;
 }
 
 // @address 0x29a350
@@ -278,46 +279,46 @@ void c_sound_xaudio_xenon_mix_master::update_source_hardware_output(
         sample_rate_pitch = -sample_rate_pitch;
         s_xaudio_platform_output final_output;
         final_output.attenuation_loss = 1.0f;
-        float unspatialized_gain = sound_xaudio_xenon_mix_master_hardware_gain(state->unspatialized_gain);
+        float unspatialized_gain = sound_xaudio_xenon_mix_master_hardware_gain(state->first_person_gain_db);
         float spatialized_gain = 0.0f;
-        long output_mode;
+        long radio_state;
         // match: 0x29a350: keep this predicate named so the third spatial sample ends its symbol chunk.
-        if (bool special_output = sound_xaudio_test_flag(state->flags, 11))
-            output_mode = state->channel == -1 ? 3 : 1;
+        if (bool special_output = sound_xaudio_test_flag(state->flags, _platform_sound_source_use_3d_radio_bit))
+            radio_state = state->radio_channel == -1 ? _radio_state_effect_component : _radio_state_3d;
         else
-            output_mode = state->channel == -1 ? 0 : 2;
+            radio_state = state->radio_channel == -1 ? _radio_state_none : _radio_state_full_radio;
         float mono_spatialized_gain = 0.0f;
         // match: 0x29a350: shared counters preserve the blend field boundary and scale-loop operand ranks.
         long sample, count;
 
         // match: 0x29a350: omit the unused predicate local to preserve the sample-field boundary.
-        if (sound_xaudio_test_flag(state->flags, 9))
+        if (sound_xaudio_test_flag(state->flags, _platform_sound_source_play_naked_bit))
         {
             source_get_output(source, source_datum->get_sound_channel_count(), &final_output);
         }
         // match: 0x29a350: omit the unused predicate local to preserve the sample-field boundary.
-        else if (sound_xaudio_test_flag(state->flags, 5))
+        else if (sound_xaudio_test_flag(state->flags, _platform_sound_source_override_speaker_output_bit))
         {
             final_output.resize(channel_count * 6);
             for (long channel = 0; channel < channel_count; ++channel)
             {
-                final_output[channel + channel_count] = sound_xaudio_xenon_mix_master_hardware_gain(state->outputs.v[0]) * unspatialized_gain;
-                final_output[channel] = sound_xaudio_xenon_mix_master_hardware_gain(state->outputs.v[1]) * unspatialized_gain;
-                final_output[channel + channel_count * 5] = sound_xaudio_xenon_mix_master_hardware_gain(state->outputs.v[2]) * unspatialized_gain;
-                final_output[channel + channel_count * 4] = sound_xaudio_xenon_mix_master_hardware_gain(state->outputs.v[3]) * unspatialized_gain;
+                final_output[channel + channel_count] = sound_xaudio_xenon_mix_master_hardware_gain(state->override_speaker_gain_db.v[0]) * unspatialized_gain;
+                final_output[channel] = sound_xaudio_xenon_mix_master_hardware_gain(state->override_speaker_gain_db.v[1]) * unspatialized_gain;
+                final_output[channel + channel_count * 5] = sound_xaudio_xenon_mix_master_hardware_gain(state->override_speaker_gain_db.v[2]) * unspatialized_gain;
+                final_output[channel + channel_count * 4] = sound_xaudio_xenon_mix_master_hardware_gain(state->override_speaker_gain_db.v[3]) * unspatialized_gain;
                 final_output[channel + channel_count * 2] = 0.0f;
                 final_output[channel + channel_count * 3] = 0.0f;
             }
             final_output.direct_lpf = 0.0f;
             final_output.reverb_lpf = 0.0f;
             final_output.pitch_octaves = state->pitch / 1200.0f;
-            final_output.reverb_level = sound_xaudio_xenon_mix_master_hardware_gain(state->reverb) * unspatialized_gain;
+            final_output.reverb_level = sound_xaudio_xenon_mix_master_hardware_gain(state->reverb_gain_db) * unspatialized_gain;
         }
-        else if (sound_xaudio_test_flag(state->status, 0) && !sound_xaudio_test_flag(state->flags, 7))
+        else if (sound_xaudio_test_flag(state->xaudio2_flags, _sound_xaudio2_source_state_using_3d_bit) && !sound_xaudio_test_flag(state->flags, _platform_sound_source_not_spatialized_yet_bit))
         {
             real_decibel attenuation = source_datum->get_sound_channel_count() == 2
-                ? g_xaudio_mix_master.global_mix.spatial_attenuation : k_mono_spatial_attenuation;
-            spatialized_gain = sound_xaudio_xenon_mix_master_hardware_gain(state->spatialized_gain + attenuation);
+                ? g_xaudio_mix_master.global_mix.stereo_to_3d_attenuation_db : k_mono_spatial_attenuation;
+            spatialized_gain = sound_xaudio_xenon_mix_master_hardware_gain(state->spatial_gain_db + attenuation);
             // match: 0x29a350: construct both temporary outputs only in the branch that fills them.
             s_xaudio_platform_output unspatialized_output;
             s_xaudio_platform_output spatial_output;
@@ -332,19 +333,19 @@ void c_sound_xaudio_xenon_mix_master::update_source_hardware_output(
             for (sample = 0, count = spatial_output.count(); sample < count; ++sample)
                 final_output[sample] = unspatialized_output[sample] * unspatialized_gain + spatial_output[sample] * spatialized_gain;
             // match: 0x29a350: omit the unused predicate local to preserve the sample-field boundary.
-            if (sound_xaudio_test_flag(state->flags, 11))
+            if (sound_xaudio_test_flag(state->flags, _platform_sound_source_use_3d_radio_bit))
                 final_output.attenuation_loss = spatial_output.attenuation_loss;
         }
-        else if (sound_xaudio_test_flag(state->flags, 13) && channel_count == 1)
+        else if (sound_xaudio_test_flag(state->flags, _platform_sound_source_fake_spatialization_if_no_object_bit) && channel_count == 1)
         {
             real_decibel attenuation = source_datum->get_sound_channel_count() == 2
-                ? g_xaudio_mix_master.global_mix.spatial_attenuation : k_mono_spatial_attenuation;
+                ? g_xaudio_mix_master.global_mix.stereo_to_3d_attenuation_db : k_mono_spatial_attenuation;
             mono_spatialized_gain = sound_xaudio_xenon_mix_master_hardware_gain(attenuation);
             // match: 0x29a350: construct both temporary outputs only in the branch that fills them.
             s_xaudio_platform_output unspatialized_output;
             s_xaudio_platform_output spatial_output;
             source_get_output(source, source_datum->get_sound_channel_count(), &unspatialized_output);
-            if (output_mode == 1 || output_mode == 2)
+            if (radio_state == _radio_state_3d || radio_state == _radio_state_full_radio)
                 mono_spatialized_gain = 0.0f;
             spatial_output.resize(6);
             sound_xaudio_xenon_mix_master_mono_speakers(make_wrapped_array(spatial_output.begin(), spatial_output.count()));
@@ -369,8 +370,8 @@ void c_sound_xaudio_xenon_mix_master::update_source_hardware_output(
             }
         }
         final_output.pitch_octaves += sample_rate_pitch;
-        float speaker_gain = sound_xaudio_xenon_mix_master_hardware_gain(state->speaker_gain);
-        final_output.attenuation_loss *= sound_xaudio_xenon_mix_master_hardware_gain(state->volume);
+        float speaker_gain = sound_xaudio_xenon_mix_master_hardware_gain(state->direct_path_gain_db);
+        final_output.attenuation_loss *= sound_xaudio_xenon_mix_master_hardware_gain(state->gain_db);
 
         {
             c_static_array<XAUDIOCHANNELVOLUMEENTRY, 36> direct_entries;
@@ -379,12 +380,12 @@ void c_sound_xaudio_xenon_mix_master::update_source_hardware_output(
             {
                 direct_entries[sample].EntryIndex = (unsigned char)sample;
                 direct_lpf_entries[sample].EntryIndex = (unsigned char)sample;
-                if (output_mode == 3)
+                if (radio_state == _radio_state_effect_component)
                 {
                     direct_entries[sample].Volume = final_output.attenuation_loss;
                     direct_lpf_entries[sample].Volume = 0.0f;
                 }
-                else if (output_mode == 2)
+                else if (radio_state == _radio_state_full_radio)
                 {
                     direct_entries[sample].Volume = 0.0f;
                     direct_lpf_entries[sample].Volume = 0.0f;
@@ -413,7 +414,7 @@ void c_sound_xaudio_xenon_mix_master::update_source_hardware_output(
             {
                 reverb_entries[channel].EntryIndex = (unsigned char)channel;
                 reverb_lpf_entries[channel].EntryIndex = (unsigned char)channel;
-                if (output_mode != 2 && output_mode != 3)
+                if (radio_state != _radio_state_full_radio && radio_state != _radio_state_effect_component)
                 {
                     reverb_entries[channel].Volume = (1.0f - final_output.reverb_lpf) * final_output.reverb_level;
                     reverb_lpf_entries[channel].Volume = final_output.reverb_level * final_output.reverb_lpf;
@@ -441,13 +442,13 @@ void c_sound_xaudio_xenon_mix_master::update_source_hardware_output(
             for (long channel = 0; channel < channel_count; ++channel)
             {
                 auxiliary_entries[channel].EntryIndex = (unsigned char)channel;
-                auxiliary_entries[channel].Volume = output_mode != 2 ? (TEST_BIT(state->mask, 0) ? 1.0f : 0.0f) : 0.0f;
+                auxiliary_entries[channel].Volume = radio_state != _radio_state_full_radio ? (TEST_BIT(state->headset_output_mask, _controller0) ? 1.0f : 0.0f) : 0.0f;
                 auxiliary_entries[channel + channel_count].EntryIndex = (unsigned char)(channel + channel_count);
-                auxiliary_entries[channel + channel_count].Volume = output_mode != 2 ? (TEST_BIT(state->mask, 1) ? 1.0f : 0.0f) : 0.0f;
+                auxiliary_entries[channel + channel_count].Volume = radio_state != _radio_state_full_radio ? (TEST_BIT(state->headset_output_mask, _controller1) ? 1.0f : 0.0f) : 0.0f;
                 auxiliary_entries[channel + channel_count * 2].EntryIndex = (unsigned char)(channel + channel_count * 2);
-                auxiliary_entries[channel + channel_count * 2].Volume = output_mode != 2 ? (TEST_BIT(state->mask, 2) ? 1.0f : 0.0f) : 0.0f;
+                auxiliary_entries[channel + channel_count * 2].Volume = radio_state != _radio_state_full_radio ? (TEST_BIT(state->headset_output_mask, _controller2) ? 1.0f : 0.0f) : 0.0f;
                 auxiliary_entries[channel + channel_count * 3].EntryIndex = (unsigned char)(channel + channel_count * 3);
-                auxiliary_entries[channel + channel_count * 3].Volume = output_mode != 2 ? (TEST_BIT(state->mask, 3) ? 1.0f : 0.0f) : 0.0f;
+                auxiliary_entries[channel + channel_count * 3].Volume = radio_state != _radio_state_full_radio ? (TEST_BIT(state->headset_output_mask, _controller3) ? 1.0f : 0.0f) : 0.0f;
             }
             XAUDIOCHANNELVOLUME auxiliary_volume;
             auxiliary_volume.EntryCount = (unsigned char)(channel_count * 4);
@@ -463,7 +464,7 @@ void c_sound_xaudio_xenon_mix_master::update_source_hardware_output(
                 {
                     // match: 0x29a350: inline both single-use locals to preserve the sample-field boundary.
                     attenuation_entries[attenuation_channel].EntryIndex = (unsigned char)attenuation_channel;
-                    attenuation_entries[attenuation_channel].Volume = state->channel == 0 ? final_output.attenuation_loss : 0.0f;
+                    attenuation_entries[attenuation_channel].Volume = state->radio_channel == 0 ? final_output.attenuation_loss : 0.0f;
                 } while (++attenuation_channel < channel_count);
             }
             XAUDIOCHANNELVOLUME attenuation_volume;
@@ -474,7 +475,7 @@ void c_sound_xaudio_xenon_mix_master::update_source_hardware_output(
             XAUDIOVOICEOUTPUTVOLUME output_volume;
             output_volume.EntryCount = (unsigned char)output_entries.get_count();
             output_volume.paEntries = output_entries.get_elements();
-            if (g_sound_manager_globals->bink_playing && sound_xaudio_test_flag(state->flags, 12))
+            if (g_sound_manager_globals->custom_music_playing && sound_xaudio_test_flag(state->flags, _platform_sound_source_is_music_bit))
             {
                 for (long output = 0; output < output_volume.EntryCount; ++output)
                 {
@@ -487,7 +488,7 @@ void c_sound_xaudio_xenon_mix_master::update_source_hardware_output(
             float setting_gain = 1.0f;
             if ((unsigned long)source < sizeof(g_source_sound_class) / sizeof(g_source_sound_class[0]))
                 setting_gain = sound_volume_setting_gain(g_source_sound_class[source]);
-            source_datum->voice->SetVolume(sound_xaudio_xenon_mix_master_hardware_gain(state->volume) * setting_gain);
+            source_datum->voice->SetVolume(sound_xaudio_xenon_mix_master_hardware_gain(state->gain_db) * setting_gain);
             source_datum->voice->SetVoiceOutputVolume(&output_volume);
             source_datum->voice->SetPitch(PIN(final_output.pitch_octaves, -12.0f, 5.0f));
         }
@@ -499,21 +500,21 @@ void c_sound_xaudio_xenon_mix_master::source_get_output(long source, long channe
     const c_sound_xaudio_xenon_mix_master *master = &g_xaudio_mix_master;
     const s_xaudio_source_state *state = &master->states[source];
     c_sound_speaker_mixer mixer;
-    switch (state->effect) {
-    case 1:
+    switch (state->speaker_encoding) {
+    case _sound_output_front_speakers:
         mixer.attenuate_center_speakers(0.0f);
         mixer.attenuate_rear_speakers(0.0f);
         break;
-    case 2:
+    case _sound_output_rear_speakers:
         mixer.attenuate_center_speakers(0.0f);
         if (master->surround_enabled) {
             mixer.attenuate_front_speakers(0.0f);
         } else {
-            mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(master->global_mix.front_attenuation));
+            mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(master->global_mix.surround_to_stereo_attenuation_db));
             mixer.attenuate_rear_speakers(0.0f);
         }
         break;
-    case 3:
+    case _sound_output_center_speakers:
         if (master->surround_enabled) {
             mixer.attenuate_front_speakers(0.0f);
             mixer.attenuate_rear_speakers(0.0f);
@@ -525,35 +526,35 @@ void c_sound_xaudio_xenon_mix_master::source_get_output(long source, long channe
         }
         break;
     }
-    if (sound_xaudio_test_flag(state->flags, 9)) {
+    if (sound_xaudio_test_flag(state->flags, _platform_sound_source_play_naked_bit)) {
         mixer.set_left_stereo_pan(1.0f, 0.0f);
         mixer.set_right_stereo_pan(0.0f, 1.0f);
         if (channel_count <= 2) {
             mixer.attenuate_rear_speakers(0.0f);
             mixer.attenuate_center_speakers(0.0f);
         }
-    } else if (state->effect == 0 && !sound_xaudio_test_flag(state->flags, 0) && channel_count <= 2) {
-        const real_decibel &attenuation = channel_count == 2 ? master->global_mix.stereo_attenuation : master->global_mix.mono_attenuation;
+    } else if (state->speaker_encoding == _sound_effect_none && !sound_xaudio_test_flag(state->flags, _platform_sound_source_suppress_default_output_bit) && channel_count <= 2) {
+        const real_decibel &attenuation = channel_count == 2 ? master->global_mix.stereo_unspatialized_attenuation_db : master->global_mix.mono_unspatialized_attenuation_db;
         mixer.attenuate_all_speakers(sound_xaudio_xenon_mix_master_gain(attenuation));
-        const s_sound_surround_mix_definition *surround = sound_xaudio_test_flag(state->flags, 4) ? &master->surround[1] : &master->surround[0];
-        mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(surround->front));
-        mixer.attenuate_rear_speakers(sound_xaudio_xenon_mix_master_gain(surround->rear));
-        if (sound_xaudio_test_flag(state->flags, 1)) {
+        const s_sound_surround_mix_definition *surround = sound_xaudio_test_flag(state->flags, _platform_sound_source_ambient_mix_bit) ? &master->surround[1] : &master->surround[0];
+        mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(surround->front_surround_mix));
+        mixer.attenuate_rear_speakers(sound_xaudio_xenon_mix_master_gain(surround->rear_surround_mix));
+        if (sound_xaudio_test_flag(state->flags, _platform_sound_source_use_center_channel_bit)) {
             const s_sound_center_mix_definition *center = master->surround_enabled ? &master->global_mix.center[0] : &master->global_mix.center[1];
-            mixer.attenuate_center_speakers(sound_xaudio_xenon_mix_master_gain(center->center));
+            mixer.attenuate_center_speakers(sound_xaudio_xenon_mix_master_gain(center->center_speaker_gain_db));
             mixer.attenuate_lfe_channel(0.0f);
-            mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(center->front));
-        } else if (state->effect != 3) {
+            mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(center->front_speaker_gain_db));
+        } else if (state->speaker_encoding != _sound_output_center_speakers) {
             mixer.attenuate_center_speakers(0.0f);
         }
-        if (sound_xaudio_test_flag(state->flags, 10)) {
-            mixer.set_equal_power_stereo_pan(sound_xaudio_xenon_mix_master_gain(state->left_pan), sound_xaudio_xenon_mix_master_gain(state->right_pan));
+        if (sound_xaudio_test_flag(state->flags, _platform_sound_source_use_first_person_weapon_stereo_mix_bit)) {
+            mixer.set_equal_power_stereo_pan(sound_xaudio_xenon_mix_master_gain(state->left_stereo_db), sound_xaudio_xenon_mix_master_gain(state->right_stereo_db));
         } else {
-            mixer.set_stereo_pan(sound_xaudio_xenon_mix_master_gain(state->left_pan), sound_xaudio_xenon_mix_master_gain(state->right_pan));
+            mixer.set_stereo_pan(sound_xaudio_xenon_mix_master_gain(state->left_stereo_db), sound_xaudio_xenon_mix_master_gain(state->right_stereo_db));
         }
     }
     output->pitch_octaves = state->pitch * 0.00083333335f;
-    output->reverb_level = sound_xaudio_xenon_mix_master_gain(state->reverb);
+    output->reverb_level = sound_xaudio_xenon_mix_master_gain(state->reverb_gain_db);
     output->direct_lpf = 0.0f;
     output->reverb_lpf = 0.0f;
     mixer.set_speaker_volumes(channel_count, output);

@@ -21,6 +21,8 @@
 #include "physics/physics_model_instance.h"
 #include "render/render_texture_camera_globals.h"
 #include "ai/ai_reference_frame.h"
+#include "physics/havok_component_class.h"
+#include "objects/scenery.h"
 
 static __forceinline void crates_flags_set(unsigned long *flags, long bit, bool value)
 {
@@ -29,24 +31,24 @@ static __forceinline void crates_flags_set(unsigned long *flags, long bit, bool 
 }
 
 // @address 0x373138 ?crate_new@@YA_NJPAUobject_placement_data@@PA_N@Z
-bool crate_new(long object_index, object_placement_data *placement_data, bool *out_of_memory)
+bool crate_new(long crate_index, object_placement_data *placement_data, bool *out_of_memory)
 {
     bool result = false;
-    crate_datum *crate = (crate_datum *)object_get_and_verify_type(object_index, _object_mask_crate);
+    crate_datum *crate = (crate_datum *)object_get_and_verify_type(crate_index, _object_mask_crate);
     crate->flags = 0;
-    crate->lifetime_ticks = -1;
+    crate->self_destruction_timer = -1;
     if (placement_data->definition_index != -1)
     {
-        s_crate_definition *definition = TAG_GET('bloc', s_crate_definition, placement_data->definition_index);
-        if (definition->crate_flags & 1)
-            crates_flags_set(&crate->flags, 1, true);
-        if (definition->crate_flags & 2)
+        crate_definition *definition = TAG_GET('bloc', crate_definition, placement_data->definition_index);
+        if (definition->flags & FLAG(_crate_definition_does_not_block_aoe_bit))
+            crates_flags_set(&crate->flags, _crate_does_not_block_aoe_bit, true);
+        if (definition->flags & 2)
         {
             s_render_texture_camera_globals *camera = tls_render_texture_camera_globals();
-            camera->enabled = true;
-            camera->render_mode = 0;
-            render_texture_camera_set_position_object(object_index, 0);
-            camera->orientation_type = 4;
+            camera->active = true;
+            camera->render_mode = _texture_camera_render_default;
+            render_texture_camera_attach_to_object(crate_index, 0);
+            camera->orientation_type = _texture_camera_orientation_attached_object_orient;
         }
         if (definition->object.model.index != -1)
         {
@@ -58,18 +60,18 @@ bool crate_new(long object_index, object_placement_data *placement_data, bool *o
                 for (long i = 0; i < physics_model->rigid_bodies.count(); i++)
                 {
                     s_crate_rigid_body_definition *rigid_body = (s_crate_rigid_body_definition *)physics_model->rigid_bodies.address + i;
-                    if (rigid_body->motion_type != 1 && rigid_body->motion_type != 2)
+                    if (rigid_body->motion_type != _rigid_body_motion_type_stabilized_sphere && rigid_body->motion_type != _rigid_body_motion_type_box)
                         has_dynamic_body = true;
                 }
                 if (!has_dynamic_body)
-                    crates_flags_set(&crate->flags, 1, true);
+                    crates_flags_set(&crate->flags, _crate_does_not_block_aoe_bit, true);
             }
         }
         if (definition->self_destruction_timer > 0)
-            crate->lifetime_ticks = tls_game_time_globals()->ticks_per_second * definition->self_destruction_timer;
+            crate->self_destruction_timer = tls_game_time_globals()->tick_rate * definition->self_destruction_timer;
     }
     s_physics_model_instance instance;
-    if (physics_model_instance_new(&instance, object_index))
+    if (physics_model_instance_new(&instance, crate_index))
     {
         if (instance.physics_model->rigid_bodies.count() > 0)
             result = true;
@@ -77,39 +79,39 @@ bool crate_new(long object_index, object_placement_data *placement_data, bool *o
     return result;
 }
 
-void crate_place(long object_index, s_scenario_crate *scenario_crate)
+void crate_place(long crate_index, s_scenario_crate *scenario_crate)
 {
-    crate_datum *crate = (crate_datum *)object_get_and_verify_type(object_index, _object_mask_crate);
-    crate->object.flag_bits.set(_object_data_flag_22, false);
-    crate->object.flag_bits.set(_object_data_flag_23, false);
+    crate_datum *crate = (crate_datum *)object_get_and_verify_type(crate_index, _object_mask_crate);
+    crate->object.flag_bits.set(_object_static_pathfinding_bit, false);
+    crate->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, false);
     short policy = -1;
     switch (scenario_crate->pathfinding_policy)
     {
-    case 0:
-    case 1:
-        policy = 2;
+    case _scenario_scenery_pathfinding_default:
+    case _scenario_scenery_pathfinding_dynamic:
+        policy = _pathfinding_policy_dynamic;
         break;
-    case 2:
-        policy = 0;
+    case _scenario_scenery_cut_out:
+        policy = _pathfinding_policy_cut_out;
         break;
-    case 3:
-        policy = 1;
+    case _scenario_scenery_pathfinding_static:
+        policy = _pathfinding_policy_static;
         break;
-    case 4:
-        policy = 3;
+    case _scenario_scenery_none:
+        policy = _pathfinding_policy_none;
         break;
     }
     switch (policy)
     {
-    case 0:
-    case 3:
-        crate->object.flag_bits.set(_object_data_flag_23, true);
+    case _pathfinding_policy_cut_out:
+    case _pathfinding_policy_none:
+        crate->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, true);
         break;
-    case 1:
-        crate->object.flag_bits.set(_object_data_flag_22, true);
-        object_refresh_reference_frames(object_index);
-        crate->object.flag_bits.set(_object_data_flag_23, true);
+    case _pathfinding_policy_static:
+        crate->object.flag_bits.set(_object_static_pathfinding_bit, true);
+        object_refresh_reference_frames(crate_index);
+        crate->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, true);
         break;
     }
-    object_update_collision_culling(object_index);
+    object_update_collision_culling(crate_index);
 }

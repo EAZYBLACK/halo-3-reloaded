@@ -1,6 +1,7 @@
 // ailibxbox/actor_type_flood.obj: from the records 0x569b40 0x569bb8 0x569c60 0x569e00 0x569e60 0x569eb0
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "ai/behavior_info.h"
 #include "memory/data.h"
 #include "memory/tls_globals.h"
@@ -25,32 +26,28 @@
 #include "ai/prop_ref_datum.h"
 #include "ai/clump_actor_cursor_types.h"
 #include "ai/swarms.h"
+#include "ai/behavior_state_data.h"
 
-// behavior_flood_eject_parasite's data after the layer header
-class c_flood_eject_parasite_data : public c_behavior_state {
-public:
-    short ticks;
-};
 struct s_behavior_input;
 struct s_behavior_arguments;
 
 // @address 0x5839d0 ?behavior_flood_eject_parasite_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_flood_eject_parasite_get_desire(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments)
 {
-    short result = 0;
+    short result = _desire_none;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     if (actor->unit_index != -1)
     {
         // match: 0x5839d0: volatile forces the second lwz of unit_index@0x14 for the header lookup; plain read reuses the compared register.
         volatile actor_datum &volatile_actor = *actor;
-        s_object_header *header = object_header_get(volatile_actor.unit_index);
+        object_header_datum *header = object_header_get(volatile_actor.unit_index);
         object_datum *datum = header->datum;
-        if (header->object_type == 0)
+        if (header->type == _object_type_biped)
         {
-            if (datum->inhibited_flags & 1)
+            if (datum->inhibited_flags & FLAG(_object_melee_attack_inhibited_bit))
             {
-                if (datum->inhibited_flags & 2)
-                    result = 3;
+                if (datum->inhibited_flags & FLAG(_object_ranged_attack_inhibited_bit))
+                    result = _desire_important;
             }
         }
     }
@@ -60,12 +57,12 @@ short behavior_flood_eject_parasite_get_desire(long actor_index, const s_behavio
 // @address 0x583a48 ?behavior_flood_eject_parasite_activate@@YA_NJPAVc_behavior_state@@@Z
 bool behavior_flood_eject_parasite_activate(long actor_index, c_behavior_state *behavior_state)
 {
-    c_flood_eject_parasite_data *eject_data = (c_flood_eject_parasite_data *)behavior_state;
+    c_infection_form_eject *eject_data = (c_infection_form_eject *)behavior_state;
     unsigned long *seed = tls_random_seed();
     random_seed_next(seed);
     float fraction = (float)(*seed >> 16) * 1.5259022e-05f;
     float scale = fraction * 2.0f + 2.0f;
-    eject_data->ticks = (short)(long)(scale * (float)tls_game_time_globals()->ticks_per_second + 0.5f);
+    eject_data->ejection_ticks = (short)(long)(scale * (float)tls_game_time_globals()->tick_rate + 0.5f);
     return true;
 }
 
@@ -75,7 +72,7 @@ bool behavior_flood_eject_parasite_activate(long actor_index, c_behavior_state *
 
 static __forceinline void actor_type_flood_swarm_iterator_new(clump_actor_cursor *cursor)
 {
-    if (tls_actor_globals()->enabled)
+    if (tls_actor_globals()->ai_initialized_for_map)
     {
         cursor->iterator.absolute_index = -1;
         cursor->iterator.index = -1;
@@ -84,28 +81,28 @@ static __forceinline void actor_type_flood_swarm_iterator_new(clump_actor_cursor
     }
 }
 
-// @address 0x583af0 actor_type_flood_handle_eject_parasite
-extern "C" void actor_type_flood_handle_eject_parasite(long actor_index)
+// @address 0x583af0 actor_flood_eject_parasite
+extern "C" void actor_flood_eject_parasite(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     long best_index = -1;
     object_datum *object = object_header_get(actor->unit_index)->datum;
-    long effect = TAG_GET('obje', biped_definition, object->definition_index)->death_spawn_character.index;
+    long effect = TAG_GET('bipd', biped_definition, object->definition_index)->death_spawn_character.index;
     if (effect != -1)
     {
         character_general_properties *properties = character_definition_general_properties_get(effect);
         real_point3d origin;
         object_marker marker;
-        if (internal_object_get_markers_by_string_id(actor->unit_index, 0x250, &marker, 1, false) > 0)
+        if (internal_object_get_markers_by_string_id(actor->unit_index, _string_id_global__infection_front, &marker, 1, false) > 0)
             origin = marker.matrix.position;
         else
-            origin = actor->position.head;
-        if (properties && (properties->flags & 1))
+            origin = actor->position.head_position;
+        if (properties && (properties->flags & FLAG(_character_general_swarm_bit)))
         {
             float best_distance_squared = 25.0f;
             clump_actor_cursor cursor;
             actor_type_flood_swarm_iterator_new(&cursor);
-            swarm_datum *swarm = (swarm_datum *)clump_actor_cursor_next(&cursor);
+            swarm_datum *swarm = (swarm_datum *)clump_iterator_next(&cursor);
             if (swarm)
             {
                 real_point3d search_origin;
@@ -114,16 +111,16 @@ extern "C" void actor_type_flood_handle_eject_parasite(long actor_index)
                 search_origin.x = origin.x;
                 do
                 {
-                real_vector3d v; vector_from_points3d(&swarm->position, &search_origin, &v); float distance_squared = v.j * v.j + v.k * v.k + v.i * v.i;
+                real_vector3d v; vector_from_points3d(&swarm->swarm_center, &search_origin, &v); float distance_squared = v.j * v.j + v.k * v.k + v.i * v.i;
                 if (distance_squared < best_distance_squared)
                 {
                     best_index = cursor.index;
                     best_distance_squared = distance_squared;
                 }
-                } while ((swarm = (swarm_datum *)clump_actor_cursor_next(&cursor)) != 0);
+                } while ((swarm = (swarm_datum *)clump_iterator_next(&cursor)) != 0);
             }
         }
-        actor_new_child_from_object(actor->unit_index, best_index, effect, 1, 2, &origin);
+        actor_spawn_death_character(actor->unit_index, best_index, effect, 1, 2, &origin);
     }
 }
 
@@ -131,12 +128,12 @@ extern "C" void actor_type_flood_handle_eject_parasite(long actor_index)
 // @address 0x583c90 ?behavior_flood_eject_parasite_next@@YAFJPAVc_behavior_state@@0@Z
 short behavior_flood_eject_parasite_next(long actor_index, c_behavior_state *behavior_state, c_behavior_state *)
 {
-    c_flood_eject_parasite_data *eject_data = (c_flood_eject_parasite_data *)behavior_state;
+    c_infection_form_eject *eject_data = (c_infection_form_eject *)behavior_state;
     short result = -2;
-    eject_data->ticks--;
-    if (eject_data->ticks <= 0)
+    eject_data->ejection_ticks--;
+    if (eject_data->ejection_ticks <= 0)
     {
-        actor_type_flood_handle_eject_parasite(actor_index);
+        actor_flood_eject_parasite(actor_index);
         actor_kill(actor_index, true, true);
         result = -1;
     }
@@ -147,9 +144,9 @@ short behavior_flood_eject_parasite_next(long actor_index, c_behavior_state *beh
 void behavior_flood_eject_parasite_control(long actor_index, c_behavior_state *behavior_state)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    actor->blind_panic_control_active = true;
-    actor->control_type = 137;
-    actor->control_vector = actor->facing_vector;
+    actor->override_movement_direction = true;
+    actor->override_movement_type = _actor_movement_type_alert;
+    actor->override_movement_direction_vector = actor->facing_vector;
 }
 
 
@@ -167,7 +164,7 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
     style_definition *style;
 
     actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    if ((short)actor_executing_layer(actor_index, 5) != -1)
+    if ((short)actor_executing_layer(actor_index, _guard_behavior) != -1)
         return -1;
 
     prop_index = actor->target_prop_index;
@@ -177,14 +174,14 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
         if (combatform != 0)
         {
             prop = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_index);
-            if ((int)(((unsigned int)prop->flags_1e << 24) & 0xf0000000u) >= 0x20000000
+            if ((int)(((unsigned int)prop->visibility_and_line_of_sight << 24) & 0xf0000000u) >= 0x20000000
                 && prop->distance < combatform->berserk_distance
-                && prop_state_get(prop)->object_index == -1)
+                && prop_state_get(prop)->vehicle_index == -1)
             {
-                actor_set_berserk(actor_index, true, false);
+                actor_berserk(actor_index, true, false);
                 return -1;
             }
-            if (actor->uncovering != 0)
+            if (actor->pathfinding_timeslice != 0)
             {
                 chance = ai_chance_this_tick(combatform->berserk_chance);
                 seed = *tls_random_seed() * 0x19660du + 0x3c6ef35fu;
@@ -192,9 +189,9 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
                 roll = (float)(double)(__int64)(unsigned int)(seed >> 16) * 1.5259022e-05f;
                 if (!(roll >= chance))
                 {
-                    if (actor->clump_index == -1 || (unsigned char)clump_can_berserk(actor->clump_index, actor_index, actor->target_prop_index) != 0)
+                    if (actor->clump_index == -1 || (unsigned char)clump_actor_berserk_allowed(actor->clump_index, actor_index, actor->target_prop_index) != 0)
                     {
-                        actor_set_berserk(actor_index, true, false);
+                        actor_berserk(actor_index, true, false);
                         return -1;
                     }
                 }
@@ -202,20 +199,20 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
         }
     }
 
-    attitude = 0;
+    attitude = _style_attitude_normal;
     style = actor_get_task_style(actor_index);
     if (style != 0)
         attitude = style->attitude;
     if (attitude < 2)
-        actor->throttle_close = true;
+        actor->walk = true;
     return -1;
 }
 
 // @address 0x7e5f44 ?combatform_berserk_control_impulse@@3VBehavior_impulse@@A
-Behavior_impulse combatform_berserk_control_impulse = Behavior_impulse(148, 0x37f007ff,
+Behavior_impulse combatform_berserk_control_impulse = Behavior_impulse(_combatform_berserk_control_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot) & ~BEHAVIOR_WHILE(_behavior_condition_berserk),
     combatform_berserk_control_get_impulse);
 
 // @address 0x7e5ef8 ?flood_eject_parasite_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior flood_eject_parasite_behavior = Primitive_behavior(149, -1,
+Primitive_behavior flood_eject_parasite_behavior = Primitive_behavior(_flood_eject_parasite_behavior, k_behavior_always,
     behavior_flood_eject_parasite_get_desire, behavior_flood_eject_parasite_next,
     behavior_flood_eject_parasite_activate, 0, -1, 0, behavior_flood_eject_parasite_control);

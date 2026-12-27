@@ -3,9 +3,9 @@
 
 enum e_peer_property_flag_test_type
 {
-    _peer_property_flag_test_all = 0,
+    _peer_property_flag_test_all_peers = 0,
     _peer_property_flag_test_host,
-    _peer_property_flag_test_non_host,
+    _peer_property_flag_test_all_peers_but_host,
 
     k_peer_property_flag_test_type_count
 };

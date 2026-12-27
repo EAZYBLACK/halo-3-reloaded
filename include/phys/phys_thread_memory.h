@@ -13,10 +13,10 @@
 
 // The game's hooks (blamlibxbox/havok_memory.obj).
 bool havok_override_thread_memory_allocations();
-void *havok_thread_memory_allocate_chunk(int size, phys_memory_class memory_class);
-void havok_thread_memory_deallocate_chunk(void *block, int size, phys_memory_class memory_class);
+void *havok_thread_memory_allocate_chunk(int nbytes, phys_memory_class memory_class);
+void havok_thread_memory_deallocate_chunk(void *block, int nbytes, phys_memory_class memory_class);
 bool havok_override_thread_memory_stack_allocations();
-void *havok_thread_memory_allocate_stack(int size);
+void *havok_thread_memory_allocate_stack(int nbytes);
 void havok_thread_memory_deallocate_stack(void *block);
 // The game's debugger break, called where a Havok check fails.
 void halo_external_breakpoint();
@@ -161,7 +161,7 @@ public:
     }
 
     // The stack record's alignment also aligns the enclosing class to 16 bytes. The game keeps its hkThreadMemory
-    // objects 8 bytes off a 16-byte boundary (s_havok_globals base_system_object 0x58, thread_memory 0x388), so
+    // objects 8 bytes off a 16-byte boundary (s_havok_globals thread_memory_buffer 0x58, render_thread_memory_buffer 0x388), so
     // other targets drop the alignment, which optimized x86 code would use for aligned vector stores, and keep the
     // offsets and size with unnamed padding in the class.
     struct Stack {

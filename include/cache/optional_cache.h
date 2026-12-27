@@ -1,7 +1,27 @@
 #ifndef CACHE_OPTIONAL_CACHE_H
 #define CACHE_OPTIONAL_CACHE_H
 
-enum e_map_memory_configuration;
+#include "cache/map_memory_configuration.h"
+
+// Who may borrow the spare memory, in slot order.
+enum e_optional_cache_user
+{
+    _optional_cache_user_cache_file_copying,
+    _optional_cache_user_bink,
+    _optional_cache_user_screenshots,
+    _optional_cache_user_game_state_saving,
+    _optional_cache_user_game_state_loading,
+    _optional_cache_user_game_state_compressor,
+    k_number_of_optional_cache_users
+};
+
+enum e_optional_cache_user_priority
+{
+    _optional_cache_user_can_fail,
+    _optional_cache_user_cant_fail_nonblocking,
+    _optional_cache_user_cant_fail_blocking,
+    k_number_of_optional_cache_user_priorities
+};
 
 struct s_optional_cache_user_memory_configuration
 {

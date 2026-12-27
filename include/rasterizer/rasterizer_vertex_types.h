@@ -22,30 +22,68 @@ enum e_vertex_type
     _vertex_type_chud_simple,
     _vertex_type_chud_fancy,
     _vertex_type_decorator,
-    _vertex_type_tiny_position,
+    _vertex_type_tiny_position_only,
     _vertex_type_patchy_fog,
     _vertex_type_water,
     _vertex_type_ripple,
-    _vertex_type_implicit,
+    _vertex_type_implicit_geometry,
+    _vertex_type_beam,
     k_number_of_vertex_types
 };
 
 // Shader declarations without transfer vectors.
 enum e_transfer_vector_vertex_types
 {
-    _transfer_vector_vertex_none = 0,
+    _transfer_vertex_none = 0,
+    _transfer_prt_ambient_only,
+    _transfer_prt_linear,
+    _transfer_prt_quadratic,
+    k_number_of_transfer_vertex_types
 };
 
 enum e_rasterizer_vertex_format
 {
-    _rasterizer_vertex_format_short4_normalized = 10,
-    _rasterizer_vertex_format_ushort2_normalized = 11,
-    _rasterizer_vertex_format_ushort4_normalized = 12,
-    _rasterizer_vertex_format_udec3 = 13,
-    _rasterizer_vertex_format_dhenn3 = 14,
-    _rasterizer_vertex_format_half2 = 15,
-    _rasterizer_vertex_format_half4 = 16,
-    _rasterizer_vertex_format_dec3n = 17
+    _rasterizer_vertex_format_real = 0,
+    _rasterizer_vertex_format_real_vector2d,
+    _rasterizer_vertex_format_real_vector3d,
+    _rasterizer_vertex_format_real_vector4d,
+    _rasterizer_vertex_format_byte_vector4d,
+    _rasterizer_vertex_format_byte_vector4d_normalized,
+    _rasterizer_vertex_format_byte_argb_color,
+    _rasterizer_vertex_format_short_vector2d,
+    _rasterizer_vertex_format_short_vector4d,
+    _rasterizer_vertex_format_short_vector2d_normalized,
+    _rasterizer_vertex_format_short_vector4d_normalized,
+    _rasterizer_vertex_format_word_vector2d_normalized,
+    _rasterizer_vertex_format_word_vector4d_normalized,
+    _rasterizer_vertex_format_10_11_11,
+    _rasterizer_vertex_format_10_11_11_normalized,
+    _rasterizer_vertex_format_real16_vector2d,
+    _rasterizer_vertex_format_real16_vector4d,
+    _rasterizer_vertex_format_10_10_10_normalized,
+    k_number_of_rasterizer_vertex_formats
+};
+
+// values of rasterizer_vertex_register_mapping::attribute
+enum e_rasterizer_vertex_attribute
+{
+    _rasterizer_vertex_attribute_skip_bytes = -2,
+    _rasterizer_vertex_attribute_terminator,
+    _rasterizer_vertex_attribute_position,
+    _rasterizer_vertex_attribute_node_indices,
+    _rasterizer_vertex_attribute_node_weights,
+    _rasterizer_vertex_attribute_texcoord,
+    _rasterizer_vertex_attribute_normal,
+    _rasterizer_vertex_attribute_binormal,
+    _rasterizer_vertex_attribute_tangent,
+    _rasterizer_vertex_attribute_secondary_texcoord,
+    _rasterizer_vertex_attribute_color,
+    _rasterizer_vertex_attribute_vert_color,
+    _rasterizer_vertex_attribute_billboard_offset,
+    _rasterizer_vertex_attribute_billboard_axis,
+    _rasterizer_vertex_attribute_pca_cluster_id,
+    _rasterizer_vertex_attribute_pca_weights,
+    NUMBER_OF_RASTERIZER_VERTEX_ATTRIBUTES
 };
 
 // One vertex attribute of a declaration. An attribute of -1 ends the declaration; -2 is padding whose
@@ -59,7 +97,7 @@ struct rasterizer_vertex_register_mapping {
 typedef char rasterizer_vertex_register_mapping_size_check[(sizeof(rasterizer_vertex_register_mapping) == 4) ? 1 : -1];
 
 struct rasterizer_vertex_declaration {
-    unsigned char index;
+    unsigned char declaration_index;
     rasterizer_vertex_register_mapping register_mappings[13];
 };
 typedef char rasterizer_vertex_declaration_size_check[(sizeof(rasterizer_vertex_declaration) == 53) ? 1 : -1];

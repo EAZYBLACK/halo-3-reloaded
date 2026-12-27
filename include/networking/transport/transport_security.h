@@ -21,14 +21,14 @@ struct s_transport_session_description;
 struct transport_address;
 enum e_transport_platform;
 
-bool transport_secure_identifier_retrieve(const transport_address *address, e_transport_platform platform,
+bool transport_secure_identifier_retrieve(const transport_address *address, e_transport_platform address_platform,
     s_transport_secure_identifier *identifier, s_transport_secure_address *secure_address);
 bool transport_secure_address_resolve(void);
 void transport_security_initialize(void);
-bool transport_secure_address_get(s_transport_secure_address *address);
-bool transport_secure_address_decode(const s_transport_session_description *description,
-    const s_transport_secure_address *secure_address, unsigned short port, transport_address *address);
-bool transport_secure_address_retrieve(const transport_address *usable_address, e_transport_platform platform, s_transport_secure_address *secure_address);
+bool transport_secure_address_get(s_transport_secure_address *secure_address);
+bool transport_secure_address_decode(const s_transport_session_description *secure_host_description,
+    const s_transport_secure_address *secure_address, unsigned short port, transport_address *usable_address);
+bool transport_secure_address_retrieve(const transport_address *usable_address, e_transport_platform address_platform, s_transport_secure_address *secure_address);
 bool transport_secure_address_compare(const s_transport_secure_address *address1, const s_transport_secure_address *address2);
 unsigned __int64 transport_secure_address_get_local_machine_id(void);
 bool transport_secure_connection_initiate(const transport_address *address);
@@ -43,6 +43,6 @@ void transport_secure_address_reset_for_new_networking_mode(void *);
 
 enum e_transport_secure_connection;
 e_transport_secure_connection transport_secure_connection_status(const transport_address *address);
-bool transport_secure_key_create(s_transport_session_description *description, e_transport_platform platform);
+bool transport_secure_key_create(s_transport_session_description *secure_host_description, e_transport_platform secure_key_platform);
 
 #endif // NETWORKING_TRANSPORT_TRANSPORT_SECURITY_H

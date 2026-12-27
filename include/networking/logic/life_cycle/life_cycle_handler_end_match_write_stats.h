@@ -11,7 +11,7 @@ public:
     virtual void update();
 private:
     c_write_stats_flags m_flags;
-    unsigned long m_start_time;
+    unsigned long m_end_match_write_stats_start_time;
     void update_write_stats();
 };
 #endif

@@ -56,8 +56,8 @@ template<typename datum_type> struct trigger_volume_data_iterator {
 bool trigger_volume_get_matrix(const scenario_trigger_volume *trigger_volume, real_matrix4x3 *matrix)
 {
   bool result = false;
-  if (trigger_volume->object_slot != 0xffff) {
-    short slot = trigger_volume->object_slot;
+  if (trigger_volume->object_name_index != 0xffff) {
+    short slot = trigger_volume->object_name_index;
     if (slot >= 0 && slot < 2048) {
       long object_index = scenario_object_name_get_object_index(slot);
       if (object_index != -1) {
@@ -68,7 +68,7 @@ bool trigger_volume_get_matrix(const scenario_trigger_volume *trigger_volume, re
           matrix4x3_rotation_from_vectors(matrix, &trigger_volume->forward, &trigger_volume->up);
           matrix->position = trigger_volume->position;
           object_datum *object = (object_datum *)object_get_and_verify_type(object_index, NONE);
-          matrix4x3_compute_product((real_matrix4x3 *)((char *)object + object->node_matrices.offset + (short)node * sizeof(real_matrix4x3)), matrix, matrix);
+          matrix4x3_multiply((real_matrix4x3 *)((char *)object + object->node_matrices.offset + (short)node * sizeof(real_matrix4x3)), matrix, matrix);
           result = true;
         }
       }
@@ -85,14 +85,14 @@ bool trigger_volume_get_matrix(const scenario_trigger_volume *trigger_volume, re
 // @address 0xaf8f0 ?matrix4x3_inverse_transform_point@@YAPATreal_point3d@@PBUreal_matrix4x3@@PBT1@PAT1@@Z
 
 // @address 0xbc010 ?scenario_trigger_volume_test_point@@YA_NJPBTreal_point3d@@@Z
-bool scenario_trigger_volume_test_point(long volume_index, const real_point3d *point)
+bool scenario_trigger_volume_test_point(long trigger_volume_index, const real_point3d *position)
 {
     real_point3d local;
     real_matrix4x3 matrix;
     bool result = false;
-    if (trigger_volume_get_matrix(&((scenario_trigger_volume *)global_scenario->trigger_volumes.address)[volume_index], &matrix)) {
-        scenario_trigger_volume *volume = &((scenario_trigger_volume *)global_scenario->trigger_volumes.address)[volume_index];
-        matrix4x3_inverse_transform_point(&matrix, point, &local);
+    if (trigger_volume_get_matrix(&((scenario_trigger_volume *)global_scenario->trigger_volumes.address)[trigger_volume_index], &matrix)) {
+        scenario_trigger_volume *volume = &((scenario_trigger_volume *)global_scenario->trigger_volumes.address)[trigger_volume_index];
+        matrix4x3_inverse_transform_point(&matrix, position, &local);
         if (local.x > 0.0f && local.y > 0.0f && local.z > 0.0f &&
             local.x < volume->extents.x && local.y < volume->extents.y && local.z < volume->extents.z)
             result = true;
@@ -105,7 +105,7 @@ bool scenario_trigger_volume_test_object(long trigger_volume_index, long object_
 {
     bool result = false;
     if (object_index != -1) {
-    const real_point3d *position = &((object_datum *)object_get_and_verify_type(object_index, NONE))->bounding_center;
+    const real_point3d *position = &((object_datum *)object_get_and_verify_type(object_index, NONE))->bounding_sphere_center;
         if (scenario_trigger_volume_test_point(trigger_volume_index, position))
             result = true;
     }
@@ -127,7 +127,7 @@ bool scenario_trigger_volume_test_players_all(long trigger_volume_index)
     while (players.next()) {
         player_datum *player = players.get_datum();
         if (player->unit_index != -1) {
-            const real_point3d *position = &((object_datum *)object_get_and_verify_type(player->unit_index, NONE))->bounding_center;
+            const real_point3d *position = &((object_datum *)object_get_and_verify_type(player->unit_index, NONE))->bounding_sphere_center;
             found_player = true;
             if (!scenario_trigger_volume_test_point(trigger_volume_index, position)) {
                 result = false;
@@ -142,16 +142,16 @@ bool scenario_trigger_volume_test_players_all(long trigger_volume_index)
     return result && found_player;
 }
 
-// @address 0x1aa050 scenario_trigger_volumes_test_point
-extern "C" unsigned char scenario_trigger_volumes_test_point(const real_point3d *point)
+// @address 0x1aa050 scenario_position_inside_safe_zone
+extern "C" unsigned char scenario_position_inside_safe_zone(const real_point3d *position)
 {
     bool result = false;
     scenario *data = global_scenario;
-    if (data->trigger_volume_indices.count > 0) {
-        for (long index = 0; index < data->trigger_volume_indices.count; ++index) {
-            short trigger_volume_index = ((short *)data->trigger_volume_indices.address)[index];
+    if (data->safe_zone_trigger_volumes.count > 0) {
+        for (long index = 0; index < data->safe_zone_trigger_volumes.count; ++index) {
+            short trigger_volume_index = ((short *)data->safe_zone_trigger_volumes.address)[index];
             if (trigger_volume_index != -1)
-                result = (unsigned char)(scenario_trigger_volume_test_point(trigger_volume_index, point) | result);
+                result = (unsigned char)(scenario_trigger_volume_test_point(trigger_volume_index, position) | result);
         }
         return result;
     }
@@ -170,13 +170,13 @@ static __forceinline bool scenario_trigger_volumes_location_valid(const s_locati
 
 
 // @address 0x1d16d0 ?scenario_trigger_volume_return_objects_by_type@@YAJJJ@Z
-long scenario_trigger_volume_return_objects_by_type(long volume_index, long type_mask)
+long scenario_trigger_volume_return_objects_by_type(long trigger_volume_index, long type_mask)
 {
     long object_list = ::object_list_new();
     if (object_list != -1) {
         real_matrix4x3 matrix;
-        if (trigger_volume_get_matrix(&((scenario_trigger_volume *)global_scenario->trigger_volumes.address)[volume_index], &matrix)) {
-            const scenario_trigger_volume *volume = &((scenario_trigger_volume *)global_scenario->trigger_volumes.address)[volume_index];
+        if (trigger_volume_get_matrix(&((scenario_trigger_volume *)global_scenario->trigger_volumes.address)[trigger_volume_index], &matrix)) {
+            const scenario_trigger_volume *volume = &((scenario_trigger_volume *)global_scenario->trigger_volumes.address)[trigger_volume_index];
             real_point3d center;
             // match: 0x1d16d0: pointer __restrict qualifier prevents alias reload
             const real_point3d *__restrict extents = &volume->extents;
@@ -188,12 +188,12 @@ long scenario_trigger_volume_return_objects_by_type(long volume_index, long type
             s_location location;
             scenario_location_from_point(&location, &center);
             if (scenario_trigger_volumes_location_valid(&location)) {
-                float radius = volume->radius;
+                float radius = volume->runtime_radius;
                 long objects[128];
                 long count = objects_in_sphere(0, type_mask, &location, &center, radius, objects, 128);
                 for (long i = 0; i < count; ++i) {
                     long object = objects[i];
-                    if (scenario_trigger_volume_test_object(volume_index, object))
+                    if (scenario_trigger_volume_test_object(trigger_volume_index, object))
                         object_list_add(object_list, object);
                 }
             }

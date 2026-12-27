@@ -28,14 +28,14 @@ static __forceinline bool voice_availability_player_is_valid(long player_index, 
 {
     bool result = false;
     if (voice_interface_initialized)
-        result = (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & 1) != 0;
+        result = (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & FLAG(_voice_player_in_session)) != 0;
     return result;
 }
 static __forceinline bool voice_availability_player_has_voice(long player_index, bool voice_interface_initialized)
 {
     bool result = false;
     if (voice_interface_initialized)
-        result = ((g_voice_interface_globals.player_states[player_index].status_flags.m_storage >> 3) & 1) != 0;
+        result = ((g_voice_interface_globals.player_states[player_index].status_flags.m_storage >> _voice_player_has_voice) & 1) != 0;
     return result;
 }
 static __forceinline unsigned long voice_availability_player_mute_mask(long player_index, bool voice_interface_initialized)
@@ -101,7 +101,7 @@ void c_voice_availability::update_local_outgoing_player_masks()
                 }
                 else if (voice_lifecycle_out_of_game())
                     outgoing_player_mask &= g_voice_observer.get_player_out_of_game_mask(local_player_index);
-                if (voice_lifecycle_in_matchmaking() && voice_availability_player_flag(local_player_index, 4, voice_interface_initialized))
+                if (voice_lifecycle_in_matchmaking() && voice_availability_player_flag(local_player_index, _voice_flag_matchmaking_team_only, voice_interface_initialized))
                     outgoing_player_mask &= g_voice_observer.get_player_team_mask(local_player_index) | voice_get_player_peer_mask(local_player_index);
                 for (long remote_player_index = 0; remote_player_index < 16; ++remote_player_index)
                 {
@@ -109,7 +109,7 @@ void c_voice_availability::update_local_outgoing_player_masks()
                     {
                         bool team_only_restricted = false;
                         if (voice_lifecycle_in_matchmaking() &&
-                            voice_availability_player_flag(remote_player_index, 4, voice_interface_initialized) &&
+                            voice_availability_player_flag(remote_player_index, _voice_flag_matchmaking_team_only, voice_interface_initialized) &&
                             !((unsigned long)voice_get_player_peer_mask(remote_player_index) & (1 << local_player_index)))
                         {
                             if (voice_lifecycle_in_game())
@@ -121,8 +121,8 @@ void c_voice_availability::update_local_outgoing_player_masks()
                                 team_only_restricted = !voice_players_on_same_team(local_player_index, remote_player_index);
                         }
                         if (voice_availability_player_muted(remote_player_index, local_player_index, voice_interface_initialized) ||
-                            voice_availability_player_flag(remote_player_index, 1, voice_interface_initialized) ||
-                            voice_availability_player_flag(remote_player_index, 2, voice_interface_initialized) || team_only_restricted)
+                            voice_availability_player_flag(remote_player_index, _voice_flag_disabled, voice_interface_initialized) ||
+                            voice_availability_player_flag(remote_player_index, _voice_flag_not_allowed, voice_interface_initialized) || team_only_restricted)
                             outgoing_player_mask &= ~(1 << remote_player_index);
                     }
                 }

@@ -6,14 +6,14 @@
 union real_point3d;
 union real_rectangle3d;
 union real_vector3d;
-struct s_object_broadphase_handle_data;
+struct s_object_cluster_payload;
 
-bool clip_vector_to_rectangle(const real_rectangle3d *rectangle, const real_point3d *point,
-    const real_vector3d *vector, float distance, float *minimum, float *maximum);
+bool collision_test_rectangle3d(const real_rectangle3d *rectangle, const real_point3d *point,
+    const real_vector3d *vector, float maximum_t, float *t_in_reference, float *t_out_reference);
 void object_broadphase_update_object(long object_index);
-void object_broadphase_set_handle_data(long object_index, const s_object_broadphase_handle_data *data);
-void __tls_set_g_object_broadphase_allocator(void *allocator);
-void object_broadphase_add_object(long object_index, const s_object_broadphase_handle_data *data);
+void object_broadphase_update_object_payload(long object_index, const s_object_cluster_payload *data);
+void __tls_set_g_object_globals_allocator(void *new_address);
+void object_broadphase_add_object(long object_index, const s_object_cluster_payload *payload);
 void object_broadphase_remove_object(long object_index);
 
 void object_broadphase_initialize();

@@ -8,7 +8,7 @@
 // in unicode.cpp, which supplies the conversion routines using these tables.
 extern "C"
 {
-    extern const s_escape_table k_unicode_escape_table[];
+    extern const s_escape_table k_escape_table[];
     extern const s_utf32_range k_unicode_line_break_ranges[];
 }
 

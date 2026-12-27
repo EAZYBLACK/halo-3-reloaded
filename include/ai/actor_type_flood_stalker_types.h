@@ -4,12 +4,12 @@
 #include "ai/behavior.h"
 #include "math/real_math_types.h"
 
-class c_stealth_stalk_data : public c_behavior_state
+class c_stalker_stalker_data : public c_behavior_state
 {
 public:
-    real_point3d target_position;
-    unsigned char stalk_close;
-    short stalk_timer;
+    real_point3d target_aiming_vector;
+    unsigned char close;
+    short unable_to_stalk_ticks;
 };
 
 #endif

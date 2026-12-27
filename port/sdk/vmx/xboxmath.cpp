@@ -2,7 +2,7 @@
 // Built like the game (the MS ABI and __vector4 of the XDK's vectorintrinsics.h), so the C++ names are the game's.
 //
 // XMVectorSinCos (?XMVectorSinCos@@YAXPAU__vector4@@0U1@@Z, the retail copy at 0x11a738 that
-// matrix3x3_rotation_from_angles calls): the XDK's _VMX128_INTRINSICS_ evaluation (xmvector.inl), which is what the
+// matrix3x3_from_angles calls): the XDK's _VMX128_INTRINSICS_ evaluation (xmvector.inl), which is what the
 // Xbox ran, transcribed operation for operation over the port's VMX128 intrinsics (vmx128.cpp), so it computes what
 // the game's inlined copies of the XDK code compute on this port. The angle is reduced to [-pi, pi] as
 // V - 2pi * round(V / 2pi) (vmulfp, vrfin, vnmsubfp); sin is then the odd Taylor series to V^23 and cos the even one

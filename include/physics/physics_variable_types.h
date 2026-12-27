@@ -3,16 +3,16 @@
 
 struct physics_variable_speed
 {
-    float positive_limit;
-    float negative_limit;
-    float away_rate;
-    float toward_rate;
+    float maximum_forward_speed;
+    float maximum_reverse_speed;
+    float acceleration;
+    float deceleration;
 };
 
 struct physics_variable_position
 {
-    float upper_bound;
-    float lower_bound;
+    float maximum_position;
+    float minimum_position;
 };
 
 typedef char physics_variable_speed_size[(sizeof(physics_variable_speed) == 16) ? 1 : -1];

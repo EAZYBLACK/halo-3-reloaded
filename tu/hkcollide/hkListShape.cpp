@@ -21,8 +21,8 @@
 // @address 0x636d80 ?get_child_shape_count@phys_shape_container@@UBAHXZ
 // @address 0x636d78 ?get_collision_filter_info@phys_shape_container@@UBAII@Z
 
-// @address 0x635f58 ?get_first_key@phys_list_shape@@UBAIXZ
-unsigned int phys_list_shape::get_first_key() const
+// @address 0x635f58 ?getFirstKey@phys_list_shape@@UBAIXZ
+unsigned int phys_list_shape::getFirstKey() const
 {
     return 0;
 }
@@ -33,8 +33,8 @@ int phys_list_shape::get_child_shape_count() const
     return m_child_info.getSize();
 }
 
-// @address 0x636228 ?get_next_key@phys_list_shape@@UBAII@Z
-unsigned int phys_list_shape::get_next_key(unsigned int key) const
+// @address 0x636228 ?getNextKey@phys_list_shape@@UBAII@Z
+unsigned int phys_list_shape::getNextKey(unsigned int key) const
 {
     if (int(key + 1) < m_child_info.getSize())
         return key + 1;

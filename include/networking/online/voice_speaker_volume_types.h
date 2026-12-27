@@ -1,6 +1,6 @@
 #ifndef NETWORKING_ONLINE_VOICE_SPEAKER_VOLUME_TYPES_H
 #define NETWORKING_ONLINE_VOICE_SPEAKER_VOLUME_TYPES_H
 
-struct s_voice_speaker_volume { float channels[6]; };
+struct s_voice_speaker_volume { float channel_volumes[6]; };
 
 #endif // NETWORKING_ONLINE_VOICE_SPEAKER_VOLUME_TYPES_H

@@ -21,7 +21,7 @@ private:
 
 public:
     s_gpu_constant_table() = default;
-    constexpr s_gpu_constant_table(s_entry_table *shader, c_rasterizer_constant_desc *descs,
+    constexpr s_gpu_constant_table(c_rasterizer_constant_table_definition *shader, c_rasterizer_constant_desc *descs,
         unsigned long desc_count, unsigned char valid,
         const c_rasterizer_constant_desc (&initial_slots)[ConstantList::slot_count])
         : s_gpu_constant_table({shader, descs, desc_count, valid}, initial_slots,

@@ -6,17 +6,23 @@
 #include "objects/object_definitions.h"
 #include "tag_files/tag_types.h"
 
-struct s_crate_definition
+// bits of crate_definition::flags
+enum
 {
-    s_object_definition object;
-    unsigned short crate_flags;
+    _crate_definition_does_not_block_aoe_bit = 0
+};
+
+struct crate_definition
+{
+    _object_definition object;
+    unsigned short flags;
     short tight_bounds_to_collision_region;
-    s_tag_block campaign_metagame_bucket;
+    s_tag_block campaign_metagame_bucket_block;
     long self_destruction_timer;
 };
 
-typedef char crate_definition_flags_offset[(offsetof(s_crate_definition, crate_flags) == 0xf8) ? 1 : -1];
-typedef char crate_definition_timer_offset[(offsetof(s_crate_definition, self_destruction_timer) == 0x108) ? 1 : -1];
+typedef char crate_definition_flags_offset[(offsetof(crate_definition, flags) == 0xf8) ? 1 : -1];
+typedef char crate_definition_timer_offset[(offsetof(crate_definition, self_destruction_timer) == 0x108) ? 1 : -1];
 
 struct s_crate_rigid_body_definition
 {

@@ -20,13 +20,13 @@ template <class T> static __forceinline void shortsort(T *lo, T *hi, bool (*comp
 }
 
 // @address 0x105770 ?bsearch_elements@@YAJPBX0JJP6AJ000@Z0@Z
-long bsearch_elements(const void *key, const void *base, long count, long element_size,
-                      long (*compare)(const void *, const void *, const void *), const void *context)
+long bsearch_elements(const void *key_val, const void *base, long count, long element_size,
+                      long (*compare)(const void *, const void *, const void *), const void *compare_data)
 {
     const char *lower = (const char *)base;
     for (long remaining = count; remaining != 0; remaining >>= 1) {
         const char *middle = lower + (remaining >> 1) * element_size;
-        long comparison = compare(key, middle, 0);
+        long comparison = compare(key_val, middle, 0);
         if (comparison == 0) {
             return (middle - (const char *)base) / element_size;
         } else if (comparison > 0) {
@@ -109,11 +109,11 @@ template<> void templated_sort<short>::qsort(short *base, unsigned long count, b
 
 // @address 0x200f90 ?qsort_elements@@YAXPAXIIP6A_NPBX11@Z1@Z
 static __forceinline bool sort_compare_entries(const void *first, const void *second, const void *context) {
- const s_ai_releasable_entry *a=(const s_ai_releasable_entry *)first,*b=(const s_ai_releasable_entry *)second;
- long pa=a->release_index,pb=b->release_index;
+ const potentially_releasable_squad *a=(const potentially_releasable_squad *)first,*b=(const potentially_releasable_squad *)second;
+ long pa=a->last_active_time,pb=b->last_active_time;
  if(pb<pa)return true;
  if(pb>pa)return false;
- return (unsigned char)a->is_actor<(unsigned char)b->is_actor;
+ return (unsigned char)a->squadless_actor<(unsigned char)b->squadless_actor;
 }
 typedef void (*shortsort6_t)(char *,char *,unsigned int,bool,bool (*)(const void *, const void *, const void *),const void *);
 static __forceinline void sort_swap_elements(char *first,char *second,unsigned int width,bool aligned) {
@@ -127,38 +127,38 @@ static __forceinline void sort_swap_elements(char *first,char *second,unsigned i
   do {char temp=*a;*a++=*b;*b++=temp;} while(--count>0);
  }
 }
-void qsort_elements(void *base,unsigned int count,unsigned int width,bool (*compare)(const void *, const void *, const void *),const void *context) {
+void qsort_elements(void *base,unsigned int num,unsigned int element_size,bool (*compare)(const void *, const void *, const void *),const void *compare_data) {
  // match: 0x200f90: width==12 folds span divwu to mulhwu magic + li r5,12; removal emits divwu, mr args, width==0/align guard branches.
- __assume(width==12);
+ __assume(element_size==12);
  bool (*volatile *home_compare)(const void *, const void *, const void *)=&compare;
  *home_compare=compare;
  compare=(bool (*)(const void *, const void *, const void *))compare_releasable_inactive_squads;
- if(count<2 || width==0)return;
+ if(num<2 || element_size==0)return;
  long stack=0;
- bool aligned=(width%4==0 && (size_t)base%4==0);
+ bool aligned=(element_size%4==0 && (size_t)base%4==0);
  char *lo=(char *)base;
- char *hi=lo+(count-1)*width;
+ char *hi=lo+(num-1)*element_size;
  char *lo_stack[32],*hi_stack[32];
  for(;;) {
-  unsigned int size=(unsigned int)(hi-lo)/width+1;
-  if(size<=8) ((shortsort6_t)shortsort_elements)(lo,hi,width,aligned,compare,0);
+  unsigned int size=(unsigned int)(hi-lo)/element_size+1;
+  if(size<=8) ((shortsort6_t)shortsort_elements)(lo,hi,element_size,aligned,compare,0);
   else {
-   char *mid=lo+(size/2)*width;
-   sort_swap_elements(mid,lo,width,aligned);
-   char *low=lo,*high=hi+width;
+   char *mid=lo+(size/2)*element_size;
+   sort_swap_elements(mid,lo,element_size,aligned);
+   char *low=lo,*high=hi+element_size;
    for(;;) {
-    do {low+=width;} while(low<=hi && !sort_compare_entries(low,lo,context));
-    do {high-=width;} while(high>lo && !sort_compare_entries(lo,high,context));
+    do {low+=element_size;} while(low<=hi && !sort_compare_entries(low,lo,compare_data));
+    do {high-=element_size;} while(high>lo && !sort_compare_entries(lo,high,compare_data));
     if(high<low)break;
-    sort_swap_elements(low,high,width,aligned);
+    sort_swap_elements(low,high,element_size,aligned);
    }
-   sort_swap_elements(lo,high,width,aligned);
+   sort_swap_elements(lo,high,element_size,aligned);
    if(high-1-lo>=hi-low) {
-    if(lo+width<high) {lo_stack[stack]=lo;hi_stack[stack]=high-width;++stack;}
+    if(lo+element_size<high) {lo_stack[stack]=lo;hi_stack[stack]=high-element_size;++stack;}
     if(low<hi) {lo=low;continue;}
    } else {
     if(low<hi) {lo_stack[stack]=low;hi_stack[stack]=hi;++stack;}
-    if(lo+width<high) {hi=high-width;continue;}
+    if(lo+element_size<high) {hi=high-element_size;continue;}
    }
   }
   --stack;
@@ -174,13 +174,13 @@ extern "C" void shortsort_elements(char *first,char *last,unsigned int width,boo
   char *best=first;
   for(;it<=last;it+=12) {
    unsigned char before;
-   long it_priority=((s_ai_releasable_entry *)it)->release_index;
-   long best_priority=((s_ai_releasable_entry *)best)->release_index;
+   long it_priority=((potentially_releasable_squad *)it)->last_active_time;
+   long best_priority=((potentially_releasable_squad *)best)->last_active_time;
    if(best_priority<it_priority) before=1;
    else if(best_priority>it_priority) before=0;
    else {
-    unsigned char best_key=(unsigned char)((s_ai_releasable_entry *)best)->is_actor;
-    unsigned char it_key=(unsigned char)((s_ai_releasable_entry *)it)->is_actor;
+    unsigned char best_key=(unsigned char)((potentially_releasable_squad *)best)->squadless_actor;
+    unsigned char it_key=(unsigned char)((potentially_releasable_squad *)it)->squadless_actor;
     before=it_key<best_key;
    }
    if(before) best=it;

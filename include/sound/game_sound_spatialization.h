@@ -14,19 +14,28 @@ struct s_scenario_acoustics_environment
 {
     s_tag_reference sound_environment;
     float cutoff_distance;
-    float interpolation_speed;
+    float interpolation_time;
+};
+
+// bits of s_scenario_acoustics_ambience::scale_flags
+enum e_structure_background_sound_scale_bit
+{
+    _structure_background_sound_override_scale_bit = 0,
+    _structure_background_sound_use_adjacent_cluster_as_portal_scale_bit,
+    _structure_background_sound_use_adjacent_cluster_as_external_scale_bit,
+    _structure_background_sound_scale_with_weather_intensity_bit
 };
 
 struct s_scenario_acoustics_ambience
 {
     s_tag_reference background_sound;
-    s_tag_reference inside_cluster_sound;
+    s_tag_reference active_cluster_sound;
     float cutoff_distance;
     unsigned long scale_flags;
     float interior_scale;
     float portal_scale;
     float exterior_scale;
-    float interpolation_speed;
+    float interpolation_time;
 };
 
 struct s_scenario_acoustics_palette_entry
@@ -45,17 +54,17 @@ typedef char scenario_acoustics_palette_entry_ambience_cutoff_offset[
 typedef char scenario_acoustics_palette_entry_size[
     (sizeof(void *) != 4 || sizeof(s_scenario_acoustics_palette_entry) == 0x54) ? 1 : -1];
 
-struct s_structure_bsp_sound_cluster_definition
+struct s_structure_sound_cluster
 {
     long palette_index;
-    s_tag_block enclosing_portal_designators;
+    s_tag_block portal_designators;
     s_tag_block interior_cluster_indices;
 };
 
 typedef char structure_bsp_sound_cluster_portals_offset[
-    (sizeof(void *) != 4 || offsetof(s_structure_bsp_sound_cluster_definition, enclosing_portal_designators) == 0x4) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(s_structure_sound_cluster, portal_designators) == 0x4) ? 1 : -1];
 typedef char structure_bsp_sound_cluster_size[
-    (sizeof(void *) != 4 || sizeof(s_structure_bsp_sound_cluster_definition) == 0x1c) ? 1 : -1];
+    (sizeof(void *) != 4 || sizeof(s_structure_sound_cluster) == 0x1c) ? 1 : -1];
 
 // Scenario acoustics palette accessors. game_sound_spatialization.cpp instantiates its cluster-attribute
 // search over them (they are template arguments of the two game_sound_find_cluster_attributes instances).
@@ -80,7 +89,7 @@ public:
     }
     static __forceinline short get_palette_index(const structure_cluster *cluster)
     {
-        return cluster->acoustics;
+        return cluster->acoustics_palette_index;
     }
     static __forceinline short get_sound_cluster_index(const structure_cluster *cluster)
     {
@@ -112,7 +121,7 @@ void game_sound_find_cluster_attributes<c_reverb_helper, 2>(long scenario_index,
     c_static_array<long, 2> *out_portal_indices, c_static_array<long, 2> *out_cluster_indices,
     long *out_count);
 
-bool game_sound_distance_compare(long index_a, long index_b, const void *distances);
+bool game_sound_distance_compare(long inA, long inB, const void *distance_array);
 
 extern float k_game_sound_spatialization_golden_ratio;
 extern float g_game_sound_spatialization_golden_ratio;

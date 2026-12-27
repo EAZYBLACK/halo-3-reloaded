@@ -3,12 +3,12 @@
 
 struct s_network_session_find_host
 {
-    long host_peer_index : 5;
-    long second_host_peer_index : 5;
-    long all_peers_connected : 1;
-    long host_fully_connected : 1;
+    long selected_host : 5;
+    long secondary_host : 5;
+    long all_potential_hosts_connected : 1;
+    long potential_good_host : 1;
     long unused : 4;
-    long connected_peer_mask : 16;
+    long potential_host_mask : 16;
 };
 
 typedef char network_session_find_host_size[(sizeof(void *) != 4 || sizeof(s_network_session_find_host) == 4) ? 1 : -1];

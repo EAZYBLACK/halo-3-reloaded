@@ -19,11 +19,12 @@
 #include "networking/online/online_session_results_types.h"
 #include "cseries/async_xoverlapped_allocation.h"
 #include "networking/online/online_session_search_tasks.h"
+#include "networking/online_property_id_types.h"
 
-struct s_online_search_query_internal
+struct s_online_session_search_parameters_internal
 {
-    unsigned long query_id;
-    long unknown;
+    unsigned long procedure_index;
+    long controller_index;
     long context_count;
     s_online_context contexts[6];
     long property_count;
@@ -50,85 +51,85 @@ const char *c_session_search_overlapped_task::get_context_string() const
 {
     return "session-search";
 }
-unsigned long c_session_search_overlapped_task::start(void *overlapped)
+unsigned long c_session_search_overlapped_task::start(void *platform_handle)
 {
     m_results_size = sizeof(m_results_buffer);
-    unsigned long result = XSessionSearchEx(m_procedure, m_user_index, 50, 1, (unsigned short)m_property_count,
+    unsigned long result = XSessionSearchEx(procedure_index, m_controller_index, 50, 1, (unsigned short)m_property_count,
         (unsigned short)m_context_count, m_properties, (XUSER_CONTEXT *)m_contexts,
-        &m_results_size, (XSESSION_SEARCHRESULT_HEADER *)m_results_buffer, (XOVERLAPPED *)overlapped);
+        &m_results_size, (XSESSION_SEARCHRESULT_HEADER *)m_results_buffer, (XOVERLAPPED *)platform_handle);
     return result;
 }
 const char *c_session_search_by_id_overlapped_task::get_context_string() const
 {
     return "session-by-id-search";
 }
-unsigned long c_session_search_by_id_overlapped_task::start(void *overlapped)
+unsigned long c_session_search_by_id_overlapped_task::start(void *platform_handle)
 {
     m_results_size = sizeof(m_results_buffer);
-    unsigned long result = XSessionSearchByID(m_session_id, m_user_index, &m_results_size,
-        (XSESSION_SEARCHRESULT_HEADER *)m_results_buffer, (XOVERLAPPED *)overlapped);
+    unsigned long result = XSessionSearchByID(m_session_id, m_controller_index, &m_results_size,
+        (XSESSION_SEARCHRESULT_HEADER *)m_results_buffer, (XOVERLAPPED *)platform_handle);
     return result;
 }
 void online_session_search_initialize()
 {
     memset(&online_session_search_globals, 0, sizeof(online_session_search_globals));
-    online_session_search_globals.search_task = new (0, 0, _overlapped_allocation_marker) c_session_search_overlapped_task(0, 0);
-    online_session_search_globals.search_by_id_task = new (0, 0, _overlapped_allocation_marker) c_session_search_by_id_overlapped_task(0, 0);
+    online_session_search_globals.session_search_overlapped_task = new (0, 0, _overlapped_allocation_marker) c_session_search_overlapped_task(0, 0);
+    online_session_search_globals.session_search_by_id_overlapped_task = new (0, 0, _overlapped_allocation_marker) c_session_search_by_id_overlapped_task(0, 0);
     online_session_search_globals.initialized = true;
 }
 
-__forceinline void c_session_search_overlapped_task::initialize(const s_online_search_query_internal *parameters)
+__forceinline void c_session_search_overlapped_task::initialize(const s_online_session_search_parameters_internal *parameters)
 {
-    m_procedure = parameters->query_id;
-    m_user_index = (unsigned long)parameters->unknown;
+    procedure_index = parameters->procedure_index;
+    m_controller_index = (unsigned long)parameters->controller_index;
     m_context_count = (unsigned long)parameters->context_count;
     memcpy(m_contexts, parameters->contexts, sizeof(m_contexts));
     m_property_count = (unsigned long)parameters->property_count;
     memcpy(m_properties, parameters->properties, sizeof(m_properties));
     m_results_size = 0;
 }
-bool online_session_search_initiate(const s_online_session_search_parameters *parameters)
+bool online_session_search_initiate(const s_online_session_search_parameters *search_parameters)
 {
     bool result = false;
-    s_online_search_query_internal internal_parameters;
-    internal_parameters.query_id = 0;
-    memset(&internal_parameters.unknown, 0, sizeof(internal_parameters) - sizeof(internal_parameters.query_id));
-    if (online_session_search_build_internal_search_parameters(parameters, &internal_parameters))
+    s_online_session_search_parameters_internal internal_parameters;
+    internal_parameters.procedure_index = 0;
+    memset(&internal_parameters.controller_index, 0, sizeof(internal_parameters) - sizeof(internal_parameters.procedure_index));
+    if (online_session_search_build_internal_search_parameters(search_parameters, &internal_parameters))
     {
-        online_session_search_globals.search_task->initialize(&internal_parameters);
-        result = overlapped_task_start_internal(online_session_search_globals.search_task, "..\\networking\\online\\online_session_search_xenon.cpp", 187);
+        online_session_search_globals.session_search_overlapped_task->initialize(&internal_parameters);
+        result = overlapped_task_start_internal(online_session_search_globals.session_search_overlapped_task, "..\\networking\\online\\online_session_search_xenon.cpp", 187);
     }
     return result;
 }
 e_online_session_search_status online_session_search_get_status()
 {
-    e_overlapped_task_state task_state = online_session_search_globals.search_task->get_task_state();
-    e_online_session_search_status result = _online_session_search_status_none;
+    e_overlapped_task_state task_state = online_session_search_globals.session_search_overlapped_task->get_task_state();
+    e_online_session_search_status result = _online_session_search_none;
     switch (task_state)
     {
     case _overlapped_task_state_starting:
     case _overlapped_task_state_pending:
-    case _overlapped_task_state_completing: result = _online_session_search_status_pending; break;
-    case _overlapped_task_state_success: result = _online_session_search_status_success; break;
-    case _overlapped_task_state_failure: result = _online_session_search_status_failure; break;
-    case _overlapped_task_state_none: result = _online_session_search_status_none; break;
-    default: result = _online_session_search_status_none; break;
+    case _overlapped_task_state_completing: result = _online_session_search_in_progress; break;
+    case _overlapped_task_state_succeeded: result = _online_session_search_complete; break;
+    case _overlapped_task_state_failed: result = _online_session_search_failed; break;
+    case _overlapped_task_state_none: result = _online_session_search_none; break;
+    default: result = _online_session_search_none; break;
     }
     return result;
 }
 e_online_session_search_status online_session_search_by_id_get_status()
 {
-    e_overlapped_task_state task_state = online_session_search_globals.search_by_id_task->get_task_state();
-    e_online_session_search_status result = _online_session_search_status_none;
+    e_overlapped_task_state task_state = online_session_search_globals.session_search_by_id_overlapped_task->get_task_state();
+    e_online_session_search_status result = _online_session_search_none;
     switch (task_state)
     {
     case _overlapped_task_state_starting:
     case _overlapped_task_state_pending:
-    case _overlapped_task_state_completing: result = _online_session_search_status_pending; break;
-    case _overlapped_task_state_success: result = _online_session_search_status_success; break;
-    case _overlapped_task_state_failure: result = _online_session_search_status_failure; break;
-    case _overlapped_task_state_none: result = _online_session_search_status_none; break;
-    default: result = _online_session_search_status_none; break;
+    case _overlapped_task_state_completing: result = _online_session_search_in_progress; break;
+    case _overlapped_task_state_succeeded: result = _online_session_search_complete; break;
+    case _overlapped_task_state_failed: result = _online_session_search_failed; break;
+    case _overlapped_task_state_none: result = _online_session_search_none; break;
+    default: result = _online_session_search_none; break;
     }
     return result;
 }
@@ -139,27 +140,27 @@ static __forceinline unsigned long online_session_search_xenon_get_context_value
 static __forceinline unsigned long online_session_search_xenon_get_property_id(long id) { return k_online_property_id_map[id]; }
 
 extern "C" bool online_session_search_build_internal_search_parameters(
-    const s_online_session_search_parameters *parameters, s_online_search_query_internal *__restrict internal_parameters)
+    const s_online_session_search_parameters *search_parameters, s_online_session_search_parameters_internal *__restrict internal_parameters_out)
 {
     bool success = true;
-    internal_parameters->query_id = online_session_search_xenon_get_query_id(parameters->query_type);
-    internal_parameters->unknown = parameters->controller_index;
-    internal_parameters->context_count = parameters->context_count;
-    for (long context_index = 0; context_index < parameters->context_count; context_index++)
+    internal_parameters_out->procedure_index = online_session_search_xenon_get_query_id(search_parameters->query);
+    internal_parameters_out->controller_index = search_parameters->controller_index;
+    internal_parameters_out->context_count = search_parameters->context_count;
+    for (long context_index = 0; context_index < search_parameters->context_count; context_index++)
     {
-        internal_parameters->contexts[context_index].id = online_session_search_xenon_get_context_id(parameters->contexts[context_index].id);
-        internal_parameters->contexts[context_index].value = online_session_search_xenon_get_context_value(parameters->contexts[context_index].value);
-        bool id_valid = success && internal_parameters->contexts[context_index].id != -1;
-        success = id_valid && internal_parameters->contexts[context_index].value != -1;
+        internal_parameters_out->contexts[context_index].id = online_session_search_xenon_get_context_id(search_parameters->contexts[context_index].id);
+        internal_parameters_out->contexts[context_index].value = online_session_search_xenon_get_context_value(search_parameters->contexts[context_index].value);
+        bool id_valid = success && internal_parameters_out->contexts[context_index].id != -1;
+        success = id_valid && internal_parameters_out->contexts[context_index].value != -1;
     }
-    internal_parameters->property_count = parameters->property_count;
-    for (long property_index = 0; property_index < parameters->property_count; property_index++)
+    internal_parameters_out->property_count = search_parameters->property_count;
+    for (long property_index = 0; property_index < search_parameters->property_count; property_index++)
     {
-        internal_parameters->properties[property_index].dwPropertyId = online_session_search_xenon_get_property_id(parameters->properties[property_index].id);
+        internal_parameters_out->properties[property_index].dwPropertyId = online_session_search_xenon_get_property_id(search_parameters->properties[property_index].id);
         XUSER_DATA data;
-        memcpy(&data, &parameters->properties[property_index].type, sizeof(data));
-        internal_parameters->properties[property_index].value = data;
-        success = success && internal_parameters->properties[property_index].dwPropertyId != -1;
+        memcpy(&data, &search_parameters->properties[property_index].type, sizeof(data));
+        internal_parameters_out->properties[property_index].value = data;
+        success = success && internal_parameters_out->properties[property_index].dwPropertyId != -1;
     }
     return success;
 }
@@ -208,30 +209,30 @@ static __forceinline wchar_t *online_session_search_xenon_ustrncpy(wchar_t *dest
     return dest;
 }
 
-extern "C" bool online_session_build_search_result_from_results_buffer(const void *buffer, s_online_search_results *out)
+extern "C" bool online_session_build_search_result_from_results_buffer(const void *results_buffer, s_online_session_search_results *results_out)
 {
 #ifdef HALO3_64BIT
-    if (online_session_search_globals.search_task &&
-        buffer == (const char *)online_session_search_globals.search_task + 8)
-        buffer = online_session_search_globals.search_task->get_results_buffer();
-    else if (online_session_search_globals.search_by_id_task &&
-        buffer == (const char *)online_session_search_globals.search_by_id_task + 8)
-        buffer = online_session_search_globals.search_by_id_task->get_results_buffer();
+    if (online_session_search_globals.session_search_overlapped_task &&
+        results_buffer == (const char *)online_session_search_globals.session_search_overlapped_task + 8)
+        results_buffer = online_session_search_globals.session_search_overlapped_task->get_results_buffer();
+    else if (online_session_search_globals.session_search_by_id_overlapped_task &&
+        results_buffer == (const char *)online_session_search_globals.session_search_by_id_overlapped_task + 8)
+        results_buffer = online_session_search_globals.session_search_by_id_overlapped_task->get_results_buffer();
 #endif
     bool success = false;
-    const XSESSION_SEARCHRESULT_HEADER *input = (const XSESSION_SEARCHRESULT_HEADER *)buffer;
-    out->count = input->dwSearchResults;
-    if (out->count <= 50)
+    const XSESSION_SEARCHRESULT_HEADER *input = (const XSESSION_SEARCHRESULT_HEADER *)results_buffer;
+    results_out->result_count = input->dwSearchResults;
+    if (results_out->result_count <= 50)
     {
         for (long index = 0; index < input->dwSearchResults; ++index)
         {
             const XSESSION_SEARCHRESULT *entry = &input->pResults[index];
-            s_online_search_result *output = &out->entries[index];
+            s_online_session_search_result *output = &results_out->results[index];
             memcpy(&output->info, &entry->info, sizeof(XSESSION_INFO));
-            output->public_open = entry->dwOpenPublicSlots;
-            output->private_open = entry->dwOpenPrivateSlots;
-            output->public_filled = entry->dwFilledPublicSlots;
-            output->private_filled = entry->dwFilledPrivateSlots;
+            output->open_public_slots = entry->dwOpenPublicSlots;
+            output->open_private_slots = entry->dwOpenPrivateSlots;
+            output->filled_public_slots = entry->dwFilledPublicSlots;
+            output->filled_private_slots = entry->dwFilledPrivateSlots;
             output->context_count = MIN(MAX(entry->cContexts, 0u), 2u);
             for (long context_index = 0; context_index < output->context_count; ++context_index)
             {
@@ -248,10 +249,10 @@ extern "C" bool online_session_build_search_result_from_results_buffer(const voi
                 long property_id = online_session_search_xenon_get_property_by_id(src->dwPropertyId);
                 dst->dwPropertyId = property_id;
                 dst->value = src->value;
-                if (property_id == 2)
+                if (property_id == _online_property_id_gamer_hostname)
                 {
-                    online_session_search_xenon_ustrncpy(output->name, dst->value.string.pwszData, 32);
-                    dst->value.string.pwszData = output->name;
+                    online_session_search_xenon_ustrncpy(output->session_name, dst->value.string.pwszData, 32);
+                    dst->value.string.pwszData = output->session_name;
                 }
             }
         }

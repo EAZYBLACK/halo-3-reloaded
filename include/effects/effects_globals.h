@@ -1,5 +1,6 @@
 #ifndef EFFECTS_EFFECTS_GLOBALS_H
 #define EFFECTS_EFFECTS_GLOBALS_H
+#include "effects/effect_message.h"
 #include "cutscene/cinematic_globals_types.h"
 #include "effects/effect_runtime_storage.h"
 
@@ -24,56 +25,55 @@
 #include "game/player_control.h"
 #include "physics/impacts.h"
 
-struct s_effect_render_location;
-struct s_effect_camera_info;
+class c_aoe_damage_batchifier;
+struct s_effect_intermediate_location;
+struct s_oriented_bounding_box;
 struct s_data_array;
-struct s_particle_system_limits_owner;
+struct s_effect_globals_definition;
 
 // Address tags stay in effects.cpp; these declarations emit no storage.
 extern "C" {
 extern unsigned int g_effect_render_message_count;
-extern s_effect_render_location g_effect_render_locations[128];
-extern unsigned long g_effect_render_location_count;
-extern c_render_batch *g_effect_damage_batch;
-extern long g_effect_last_particle_system_index;
-extern long g_effect_last_contrail_system_index;
-extern long g_effect_last_light_volume_system_index;
-extern long g_effect_last_contrail_profile_index;
-extern s_effect_camera_info g_effect_camera_world_info;
+extern s_effect_intermediate_location g_effect_intermediate_locations[128];
+extern unsigned long g_effect_intermediate_location_count;
+extern c_aoe_damage_batchifier *global_batchifier_pointer;
 extern const char k_effect_creation_random_name[];
 extern float k_effect_non_looping_death_delay;
-extern bool g_effect_cull_nonviolent_corpses;
+extern bool effects_corpse_nonviolent;
 extern int g_effect_location_warning_count;
-extern s_effect_camera_info g_effect_camera_info;
-extern long g_effect_limit_count_index;
-extern bool g_effect_limit_reached[3];
-extern bool g_event_limit_reached[3];
-extern bool g_effect_location_limit_reached[3];
+extern s_oriented_bounding_box effect_weather_occlusion_bounds;
+extern long x_effect_holdback_type;
+extern bool g_effect_last_allocation_succeeded[3];
+extern bool g_event_last_allocation_succeeded[3];
+extern bool g_effect_location_last_allocation_succeeded[3];
 extern bool g_effect_scenery_limit_reached;
-extern bool g_effect_lightprobe_limit_reached[3];
-extern bool g_effect_contrail_profile_limit_reached[3];
+extern bool g_effect_lightprobe_last_allocation_succeeded[3];
+extern bool g_light_volume_system_last_allocation_succeeded[3];
 }
 
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void __tls_set_g_effect_data_allocator(void *new_address);
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_effect_data_allocator> t_effect_data_allocator;
-typedef t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_havok_game_state_allocator> t_effect_lightprobe_allocator;
-extern t_effect_lightprobe_allocator g_effect_lightprobe_allocator;
+typedef t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_effect_lightprobe_data_allocator> t_effect_lightprobe_allocator;
+extern t_effect_lightprobe_allocator g_effect_lightprobe_data_allocator;
 
 extern t_effect_data_allocator g_effect_data_allocator;
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_event_data_allocator> t_event_data_allocator;
 extern t_event_data_allocator g_event_data_allocator;
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_impact_data_allocator> t_effect_location_data_allocator;
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_effect_location_data_allocator> t_effect_location_data_allocator;
 extern t_effect_location_data_allocator g_effect_location_data_allocator;
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    __tls_set_g_contrail_location_allocator> t_effect_lightprobe_slot_data_allocator;
+void __tls_set_g_effect_lightprobe_slot_data_allocator(void *new_address);
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    __tls_set_g_effect_lightprobe_slot_data_allocator> t_effect_lightprobe_slot_data_allocator;
 extern t_effect_lightprobe_slot_data_allocator g_effect_lightprobe_slot_data_allocator;
-typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_player_control_globals_deterministic_allocator> t_effect_counts_allocator;
+void __tls_set_g_effect_counts_allocator(void *new_address);
+typedef t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_effect_counts_allocator> t_effect_counts_allocator;
 extern t_effect_counts_allocator g_effect_counts_allocator;
-typedef t_restricted_allocation_manager<3, adopt_old_effect_render_message_queue, static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, adopt_old_effect_render_message_queue, static_cast<void (*)(void *)>(0),
     __tls_set_g_effect_message_queue_allocator> t_effect_message_queue_allocator;
 extern t_effect_message_queue_allocator g_effect_message_queue_allocator;
 
@@ -81,32 +81,32 @@ extern "C" {
 #include "effects/effect_message_queue_tls.h"
 #include "effects/effect_data.h"
 
-extern __declspec(thread) s_data_array *g_light_volume_location_data;
+extern __declspec(thread) s_data_array *g_beam_location_data;
 #include "effects/effect_lightprobe_memory.h"
-extern __declspec(thread) s_data_array *g_static_lighting_effect_attachments;
+extern __declspec(thread) s_data_array *g_screen_effect_data;
 }
 
 struct data_array;
 struct s_cinematic_globals_definition;
-struct s_effect_render_globals;
+struct s_rasterizer_game_states;
 #include "game/game_globals_storage.h"
 struct s_damage_owner;
 struct s_geometry_sample;
 #include "game/game_time_types.h"
-struct s_controllers;
+struct s_director_globals;
 struct s_visibility_globals;
-struct s_user_globals;
+struct s_player_mapping_globals;
 union real_vector3d;
-struct fpw_first_person;
+struct first_person_weapon;
 
 extern "C" {
 #include "ai/command_script_tls.h"
-extern __declspec(thread) s_effect_render_globals *g_effect_render_globals;
+extern __declspec(thread) s_rasterizer_game_states *g_rasterizer_game_states;
 extern const float k_real_constant_pool[];
 extern const float k_random_word_normalization;
-extern __declspec(thread) fpw_first_person *g_first_person_weapon_data;
+extern __declspec(thread) first_person_weapon *g_first_person_weapon_data;
 extern const float k_real_zero_storage;
-extern __declspec(thread) s_controllers *g_director_globals;
+extern __declspec(thread) s_director_globals *g_director_globals;
 extern s_visibility_globals g_visibility_globals;
 }
 

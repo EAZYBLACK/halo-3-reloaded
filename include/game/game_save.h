@@ -5,7 +5,7 @@
 
 void game_save_initialize(void);
 
-bool game_safe_to_save_internal(bool unused);
+bool game_safe_to_save_internal(bool force_quiet);
 void game_save_update(void);
 void game_save_initialize_for_new_map(void);
 

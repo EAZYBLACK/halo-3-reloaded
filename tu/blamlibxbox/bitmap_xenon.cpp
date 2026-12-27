@@ -26,7 +26,7 @@ static __forceinline bool bitmap_xenon_get_hardware_format(long group_index,long
      const bitmap_data *data = bitmap_xenon_get_bitmap(group_index, (short)index);
      if (data)
      {
-         *texture = c_rasterizer_texture_ref(data->texture_ref);
+         *texture = c_rasterizer_texture_ref(data->internal_hardware_format);
          *bitmap = data;
          success = true;
      }

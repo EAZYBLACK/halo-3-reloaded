@@ -7,7 +7,7 @@ class c_file_reference : public s_file_reference
 {
 public:
     c_file_reference(const char *path, unsigned long flags);
-    bool m_open;
+    bool m_is_open;
 private:
     __forceinline bool find_or_create(unsigned long flags);
 };

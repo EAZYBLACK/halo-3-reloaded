@@ -283,7 +283,7 @@ extern "C" {
 namespace {
 static __forceinline void push_pair(phys_array<phys_typed_broadphase_pair> &array, const phys_typed_broadphase_pair &pair)
 {
-    if (array.m_size == (array.m_capacity_and_flags & 0x3fffffff)) phys_array_util::grow_array_storage(&array, sizeof(pair));
+    if (array.m_size == (array.m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK)) phys_array_util::grow_array_storage(&array, sizeof(pair));
     array.m_data[array.m_size] = pair;
     ++array.m_size;
 }

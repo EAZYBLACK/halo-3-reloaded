@@ -40,8 +40,6 @@
 #include "networking/online/online_xenon.h"
 #include "cseries/cseries.h"
 #include "interface/gui_screens/matchmaking/gui_screen_matchmaking_searching.h"
-#include "interface/gui_screens/matchmaking/gui_screen_matchmaking_searching_string_ids.h"
-#include "interface/user_interface_utilities_string_ids.h"
 #include "networking/session/network_session_parameter_matchmaking_types.h"
 #include "interface/user_interface_sound_effect_types.h"
 #include "interface/c_deletable.h"
@@ -49,7 +47,6 @@
 #include "networking/logic/storage/dynamic_matchmaking_hopper_statistics_types.h"
 #include "saved_games/content_catalogue.h"
 #include "interface/game_tag_parser.h"
-#include "interface/gui_screens/pregame_lobby/advanced_screen/hopper_statistics_types.h"
 #include "interface/ui_allocation_marker_types.h"
 #include "game/game_results.h"
 #include "game/game_results_storage_types.h"
@@ -66,7 +63,6 @@
 #include <new>
 #include "interface/gui_roster_data.h"
 #include "interface/c_gui_screen_widget.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
 #include "networking/tools/blf_authentication_types.h"
 #include "networking/session/network_session_parameters_generic.h"
@@ -77,11 +73,13 @@
 #include "math/random_math_range.h"
 #include "game/game_engine_runtime_constants.h"
 #include "interface/user_interface_matchmaking_statistics.h"
-#include "networking/logic/storage/network_http_buffer_url_api.h"
 #include "interface/c_gui_list_item_widget.h"
 #include "interface/c_gui_list_widget.h"
 #include "interface/list_widget_definition.h"
 #include "interface/gui_screens/player_select/player_select_screen_message.h"
+#include "tag_files/string_ids.h"
+#include "interface/user_interface_timespan_format_types.h"
+#include "networking/online/online_service_record.h"
 
 struct utf8;
 enum e_matchmaking_search_preference;
@@ -89,8 +87,8 @@ enum e_matchmaking_search_preference;
 enum
 {
     k_matchmaking_progress_animation = 30,
-    k_leave_searching_squad_dialog = 0x30022,
-    k_abort_matchmaking_dialog = 0x30021,
+    k_matchmaking_back_out_member_dialog = _string_id_gui_dialog__matchmaking_back_out_member,
+    k_matchmaking_back_out_leader_dialog = _string_id_gui_dialog__matchmaking_back_out_leader,
     k_scoreboard_controller_component = 13
 };
 
@@ -108,7 +106,7 @@ static __forceinline bool gui_screen_matchmaking_searching_get_squad(c_network_s
     bool result = false;
     if (g_network_life_cycle_globals.initialized) {
         c_network_session *current = (c_network_session *)g_network_life_cycle_globals.manager.m_active_squad_session;
-        if (current->current_local_state() != 0) {
+        if (current->current_local_state() != _network_session_state_none) {
             *session = current;
             result = true;
         }
@@ -121,7 +119,7 @@ static __forceinline const c_game_results *gui_screen_matchmaking_searching_fina
     const c_game_results *results = 0;
     bool finalized = g_current_game_results.initialized &&
         g_current_game_results.finalized;
-    if (finalized && g_current_game_results.finish_valid)
+    if (finalized && g_current_game_results.finished)
         results = &g_current_game_results;
     return results;
 }
@@ -133,11 +131,11 @@ bool parse_xml_their_skill_range(void *context, wchar_t *buffer, long buffer_len
     bool success = false;
     if (screen) {
         c_static_wchar_string<1024> text;
-        const s_life_cycle_matchmaking_progress *progress = &screen->m_matchmaking_progress;
-        if (progress && (progress->type == 1 || progress->type == 2 || progress->type == 3)) {
-            const s_matchmaking_search_criteria *criteria = &progress->search_criteria;
+        const s_life_cycle_matchmaking_progress *progress = &screen->m_current_progress;
+        if (progress && (progress->type == _life_cycle_matchmaking_progress_searching_for_match || progress->type == _life_cycle_matchmaking_progress_assembling_match || progress->type == _life_cycle_matchmaking_progress_setting_up_match)) {
+            const s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = &progress->search_criteria;
             if (criteria) {
-                text.print(L"%d-%d", criteria->skill_minimum, criteria->skill_maximum);
+                text.print(L"%d-%d", criteria->searching_skill_range_min, criteria->searching_skill_range_max);
             }
         }
         if (text.length() > 0) {
@@ -155,12 +153,12 @@ bool parse_xml_their_skill_dynamic(void *context, wchar_t *buffer, long buffer_l
     bool success = false;
     if (screen) {
         c_static_wchar_string<1024> text;
-        const s_life_cycle_matchmaking_progress *progress = &screen->m_matchmaking_progress;
-        if (progress && (progress->type == 1 || progress->type == 2 || progress->type == 3)) {
-            const s_matchmaking_search_criteria *criteria = &progress->search_criteria;
+        const s_life_cycle_matchmaking_progress *progress = &screen->m_current_progress;
+        if (progress && (progress->type == _life_cycle_matchmaking_progress_searching_for_match || progress->type == _life_cycle_matchmaking_progress_assembling_match || progress->type == _life_cycle_matchmaking_progress_setting_up_match)) {
+            const s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = &progress->search_criteria;
             if (criteria) {
-                long total = criteria->skill_maximum;
-                long current = criteria->skill_minimum;
+                long total = criteria->searching_skill_range_max;
+                long current = criteria->searching_skill_range_min;
                 if (current == total) {
                     text.print(game_engine_number_format(), current);
                 } else {
@@ -183,11 +181,11 @@ bool parse_xml_their_size_minimum(void *context, wchar_t *buffer, long buffer_le
     bool success = false;
     if (screen) {
         c_static_wchar_string<1024> text;
-        const s_life_cycle_matchmaking_progress *progress = &screen->m_matchmaking_progress;
-        if (progress && (progress->type == 1 || progress->type == 2 || progress->type == 3)) {
-            const s_matchmaking_search_criteria *criteria = &progress->search_criteria;
+        const s_life_cycle_matchmaking_progress *progress = &screen->m_current_progress;
+        if (progress && (progress->type == _life_cycle_matchmaking_progress_searching_for_match || progress->type == _life_cycle_matchmaking_progress_assembling_match || progress->type == _life_cycle_matchmaking_progress_setting_up_match)) {
+            const s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = &progress->search_criteria;
             if (criteria) {
-                text.print(game_engine_number_format(), criteria->size_minimum);
+                text.print(game_engine_number_format(), criteria->searching_party_size_min);
             }
         }
         if (text.length() > 0) {
@@ -205,11 +203,11 @@ bool parse_xml_their_size_range(void *context, wchar_t *buffer, long buffer_leng
     bool success = false;
     if (screen) {
         c_static_wchar_string<1024> text;
-        const s_life_cycle_matchmaking_progress *progress = &screen->m_matchmaking_progress;
-        if (progress && (progress->type == 1 || progress->type == 2 || progress->type == 3)) {
-            const s_matchmaking_search_criteria *criteria = &progress->search_criteria;
+        const s_life_cycle_matchmaking_progress *progress = &screen->m_current_progress;
+        if (progress && (progress->type == _life_cycle_matchmaking_progress_searching_for_match || progress->type == _life_cycle_matchmaking_progress_assembling_match || progress->type == _life_cycle_matchmaking_progress_setting_up_match)) {
+            const s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = &progress->search_criteria;
             if (criteria) {
-                text.print(L"%d-%d", criteria->size_minimum, criteria->size_maximum);
+                text.print(L"%d-%d", criteria->searching_party_size_min, criteria->searching_party_size_max);
             }
         }
         if (text.length() > 0) {
@@ -227,12 +225,12 @@ bool parse_xml_their_size_dynamic(void *context, wchar_t *buffer, long buffer_le
     bool success = false;
     if (screen) {
         c_static_wchar_string<1024> text;
-        const s_life_cycle_matchmaking_progress *progress = &screen->m_matchmaking_progress;
-        if (progress && (progress->type == 1 || progress->type == 2 || progress->type == 3)) {
-            const s_matchmaking_search_criteria *criteria = &progress->search_criteria;
+        const s_life_cycle_matchmaking_progress *progress = &screen->m_current_progress;
+        if (progress && (progress->type == _life_cycle_matchmaking_progress_searching_for_match || progress->type == _life_cycle_matchmaking_progress_assembling_match || progress->type == _life_cycle_matchmaking_progress_setting_up_match)) {
+            const s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = &progress->search_criteria;
             if (criteria) {
-                long total = criteria->size_maximum;
-                long current = criteria->size_minimum;
+                long total = criteria->searching_party_size_max;
+                long current = criteria->searching_party_size_min;
                 if (current == total) {
                     text.print(game_engine_number_format(), current);
                 } else {
@@ -254,9 +252,9 @@ static bool parse_xml_hopper_name(void *context, wchar_t *buffer, long buffer_le
     bool success = false;
     if (screen) {
         c_static_wchar_string<1024> text;
-        const s_life_cycle_matchmaking_progress *progress = &screen->m_matchmaking_progress;
+        const s_life_cycle_matchmaking_progress *progress = &screen->m_current_progress;
         if (progress) {
-            text.set(progress->name);
+            text.set(progress->hopper_name_wide);
         }
         if (text.length() > 0) {
             text.copy_to(buffer, buffer_length);
@@ -278,9 +276,9 @@ static bool parse_xml_hopper_population(void *context, wchar_t *buffer, long buf
             progress = current;
         if (progress) {
             long population;
-            const s_hopper_statistics *statistics = screen->get_hopper_statistics();
-            if (statistics && statistics->population >= 0)
-                population = statistics->population;
+            const s_matchmaking_single_hopper_statistics *statistics = screen->get_hopper_statistics();
+            if (statistics && statistics->current_hopper_population >= 0)
+                population = statistics->current_hopper_population;
             else
                 population = 0;
             text.print(game_engine_number_format(), population);
@@ -299,9 +297,9 @@ static bool parse_xml_current_players(void *context, wchar_t *buffer, long buffe
     bool success = false;
     if (screen) {
         c_static_wchar_string<1024> text;
-        const s_life_cycle_matchmaking_progress *progress = &screen->m_matchmaking_progress;
+        const s_life_cycle_matchmaking_progress *progress = &screen->m_current_progress;
         if (progress) {
-            text.print(game_engine_number_format(), progress->group_player_count);
+            text.print(game_engine_number_format(), progress->current_group_player_count);
         }
         if (text.length() > 0) {
             text.copy_to(buffer, buffer_length);
@@ -318,8 +316,8 @@ bool parse_xml_games_found(void *context, wchar_t *buffer, long buffer_length)
     bool success = false;
     if (screen) {
         c_static_wchar_string<1024> text;
-        if (screen->m_matchmaking_progress.type == 1) {
-            text.print(game_engine_number_format(), screen->m_matchmaking_progress.search_statistics.games_found);
+        if (screen->m_current_progress.type == _life_cycle_matchmaking_progress_searching_for_match) {
+            text.print(game_engine_number_format(), screen->m_current_progress.search_statistics.contacted_session_count);
         }
         if (text.length() > 0) {
             text.copy_to(buffer, buffer_length);
@@ -336,8 +334,8 @@ bool parse_xml_possible_matches(void *context, wchar_t *buffer, long buffer_leng
     bool success = false;
     if (screen) {
         c_static_wchar_string<1024> text;
-        if (screen->m_matchmaking_progress.type == 1) {
-            text.print(game_engine_number_format(), screen->m_matchmaking_progress.search_statistics.possible_matches);
+        if (screen->m_current_progress.type == _life_cycle_matchmaking_progress_searching_for_match) {
+            text.print(game_engine_number_format(), screen->m_current_progress.search_statistics.potential_session_count);
         }
         if (text.length() > 0) {
             text.copy_to(buffer, buffer_length);
@@ -354,9 +352,9 @@ bool parse_xml_need_more_player_count(void *context, wchar_t *buffer, long buffe
     bool success = false;
     if (screen) {
         c_static_wchar_string<1024> text;
-        if (screen->m_matchmaking_progress.type == 2) {
+        if (screen->m_current_progress.type == _life_cycle_matchmaking_progress_assembling_match) {
             text.print(game_engine_number_format(),
-                MAX(0, screen->m_matchmaking_progress.search_criteria.need_player_count - screen->m_matchmaking_progress.group_player_count));
+                MAX(0, screen->m_current_progress.search_criteria.hopper_required_player_count - screen->m_current_progress.current_group_player_count));
         }
         if (text.length() > 0) {
             text.copy_to(buffer, buffer_length);
@@ -373,9 +371,9 @@ bool parse_xml_want_more_player_count(void *context, wchar_t *buffer, long buffe
     bool success = false;
     if (screen) {
         c_static_wchar_string<1024> text;
-        if (screen->m_matchmaking_progress.type == 2) {
+        if (screen->m_current_progress.type == _life_cycle_matchmaking_progress_assembling_match) {
             text.print(game_engine_number_format(),
-                MAX(0, screen->m_matchmaking_progress.search_criteria.want_player_count - screen->m_matchmaking_progress.group_player_count));
+                MAX(0, screen->m_current_progress.search_criteria.hopper_preferred_player_count - screen->m_current_progress.current_group_player_count));
         }
         if (text.length() > 0) {
             text.copy_to(buffer, buffer_length);
@@ -392,8 +390,8 @@ bool parse_xml_give_up_timer(void *context, wchar_t *buffer, long buffer_length)
     bool success = false;
     if (screen) {
         c_static_wchar_string<1024> text;
-        if (screen->m_matchmaking_progress.type == 2) {
-            user_interface_get_timespan_string(screen->m_matchmaking_progress.give_up_time, 2, false, &text);
+        if (screen->m_current_progress.type == _life_cycle_matchmaking_progress_assembling_match) {
+            user_interface_get_timespan_string(screen->m_current_progress.give_up_time, _user_interface_timespan_format_minutes_seconds, false, &text);
         }
         if (text.length() > 0) {
             text.copy_to(buffer, buffer_length);
@@ -409,20 +407,20 @@ static bool parse_xml_search_preference(void *context, wchar_t *buffer, long buf
     bool success = false;
     if (screen) {
         c_static_wchar_string<1024> text;
-        long search_preference = screen->m_matchmaking_progress.search_preference;
-        long string_id = 0;
-        if (search_preference != 1) {
-            if (search_preference != 2) {
-                if (search_preference == 3) {
-                    string_id = _matchmaking_searching_string_search_preference_language;
+        long search_preference = screen->m_current_progress.search_preference;
+        long string_id = _string_id_empty_string;
+        if (search_preference != _matchmaking_search_preference_skill) {
+            if (search_preference != _matchmaking_search_preference_good_connection) {
+                if (search_preference == _matchmaking_search_preference_language) {
+                    string_id = _string_id_gui__search_preference_language;
                 }
             } else {
-                string_id = _matchmaking_searching_string_search_preference_connection;
+                string_id = _string_id_gui__search_preference_connection;
             }
         } else {
-            string_id = _matchmaking_searching_string_search_preference_skill;
+            string_id = _string_id_gui__search_preference_skill;
         }
-        if (string_id != 0) {
+        if (string_id != _string_id_empty_string) {
             screen->get_string_by_string_id(string_id, &text);
         }
         if (text.length() > 0) {
@@ -443,7 +441,7 @@ static bool parse_xml_party_leader(void *context, wchar_t *buffer, long buffer_l
             if (leader_player_index != -1) {
                 const s_player_configuration *leader = user_interface_squad_get_player_data(leader_player_index);
                 if (leader != 0) {
-                    ustrnzcpy(buffer, leader->host.player_name, buffer_length);
+                    ustrnzcpy(buffer, leader->host.name, buffer_length);
                     success = true;
                 }
             }
@@ -463,67 +461,67 @@ void c_gui_screen_matchmaking_searching::update_status()
     long mode;
     bool text_visible, bitmap_visible;
     c_gui_widget *h;
-    const s_life_cycle_matchmaking_progress *progress = &m_matchmaking_progress;
+    const s_life_cycle_matchmaking_progress *progress = &m_current_progress;
     if (progress != 0) {
         progress_type = progress->type;
-        if (progress_type == 1 || progress_type == 2 || progress_type == 3) criteria = &progress->replicated_search_criteria;
+        if (progress_type == _life_cycle_matchmaking_progress_searching_for_match || progress_type == _life_cycle_matchmaking_progress_assembling_match || progress_type == _life_cycle_matchmaking_progress_setting_up_match) criteria = &progress->search_criteria;
     }
     mode = progress->type;
-    if (mode == 1) {
-        set_text_widget_string_id(_matchmaking_searching_string_error_no_map_selected, _matchmaking_searching_string_roster_status_need_more);
-        set_text_widget_string_id(_matchmaking_searching_string_title, _matchmaking_searching_string_title_searching_for_match);
-        switch ((unsigned int)m_matchmaking_progress.give_up_time) {
-        case 0: set_text_widget_string_id(_matchmaking_searching_string_status_search_stage,
-            _matchmaking_searching_string_status_search_stage_ideal); break;
-        case 1: set_text_widget_string_id(_matchmaking_searching_string_status_search_stage,
-            _matchmaking_searching_string_status_search_stage_close_skill); break;
-        case 2: set_text_widget_string_id(_matchmaking_searching_string_status_search_stage,
-            _matchmaking_searching_string_status_search_stage_for_any); break;
-        case 3: set_text_widget_string_id(_matchmaking_searching_string_status_search_stage,
-            _matchmaking_searching_string_status_search_stage_desperation); break;
+    if (mode == _life_cycle_matchmaking_progress_searching_for_match) {
+        set_text_widget_string_id(_string_id_gui__players_in_game, _string_id_gui__roster_status_need_more);
+        set_text_widget_string_id(_string_id_global__title, _string_id_gui__title_searching_for_match);
+        switch ((unsigned int)m_current_progress.give_up_time) {
+        case _matchmaking_search_stage_strict_skill: set_text_widget_string_id(_string_id_gui__status_search_stage,
+            _string_id_gui__status_search_stage_ideal); break;
+        case _matchmaking_search_stage_skill: set_text_widget_string_id(_string_id_gui__status_search_stage,
+            _string_id_gui__status_search_stage_close_skill); break;
+        case _matchmaking_search_stage_any: set_text_widget_string_id(_string_id_gui__status_search_stage,
+            _string_id_gui__status_search_stage_for_any); break;
+        case _matchmaking_search_stage_desparation: set_text_widget_string_id(_string_id_gui__status_search_stage,
+            _string_id_gui__status_search_stage_desperation); break;
         }
-        if (m_matchmaking_progress.has_strict_search_criteria) {
-            if (criteria->search_party_big_and_mixed != 0) set_text_widget_string_id(_matchmaking_searching_string_status,
-                _matchmaking_searching_string_status_searching_target_ranked_mixed);
-            else if (criteria->searching_party_size_min == 1) set_text_widget_string_id(_matchmaking_searching_string_status,
-                _matchmaking_searching_string_status_searching_target_ranked_any);
-            else set_text_widget_string_id(_matchmaking_searching_string_status, _matchmaking_searching_string_status_searching_target_ranked_party);
+        if (m_current_progress.hopper_is_ranked) {
+            if (criteria->search_party_big_and_mixed != 0) set_text_widget_string_id(_string_id_gui__status,
+                _string_id_gui__status_searching_target_ranked_mixed);
+            else if (criteria->searching_party_size_min == 1) set_text_widget_string_id(_string_id_gui__status,
+                _string_id_gui__status_searching_target_ranked_any);
+            else set_text_widget_string_id(_string_id_gui__status, _string_id_gui__status_searching_target_ranked_party);
         } else {
-            if (criteria->searching_party_size_min == 1) set_text_widget_string_id(_matchmaking_searching_string_status,
-                _matchmaking_searching_string_status_searching_target_unranked_any);
-            else set_text_widget_string_id(_matchmaking_searching_string_status, _matchmaking_searching_string_status_searching_target_unranked_party);
+            if (criteria->searching_party_size_min == 1) set_text_widget_string_id(_string_id_gui__status,
+                _string_id_gui__status_searching_target_unranked_any);
+            else set_text_widget_string_id(_string_id_gui__status, _string_id_gui__status_searching_target_unranked_party);
         }
 
-    } else if (mode == 2) {
-        set_text_widget_string_id(_matchmaking_searching_string_error_no_map_selected, _matchmaking_searching_string_roster_status_need_more);
-        set_text_widget_string_id(_matchmaking_searching_string_title, _matchmaking_searching_string_title_players_found);
-        set_text_widget_string_id(_matchmaking_searching_string_status_search_stage,
-            _matchmaking_searching_string_status_search_stage_waiting_for_more_players);
-        if (m_matchmaking_progress.has_strict_search_criteria) {
-            if (criteria->search_party_big_and_mixed != 0) set_text_widget_string_id(_matchmaking_searching_string_status,
-                _matchmaking_searching_string_status_assembling_summary_ranked_mixed);
-            else if (criteria->searching_party_size_min == 1) set_text_widget_string_id(_matchmaking_searching_string_status,
-                _matchmaking_searching_string_status_assembling_summary_ranked_any);
-            else set_text_widget_string_id(_matchmaking_searching_string_status, _matchmaking_searching_string_status_assembling_summary_ranked_party);
+    } else if (mode == _life_cycle_matchmaking_progress_assembling_match) {
+        set_text_widget_string_id(_string_id_gui__players_in_game, _string_id_gui__roster_status_need_more);
+        set_text_widget_string_id(_string_id_global__title, _string_id_gui__title_players_found);
+        set_text_widget_string_id(_string_id_gui__status_search_stage,
+            _string_id_gui__status_search_stage_waiting_for_more_players);
+        if (m_current_progress.hopper_is_ranked) {
+            if (criteria->search_party_big_and_mixed != 0) set_text_widget_string_id(_string_id_gui__status,
+                _string_id_gui__status_assembling_summary_ranked_mixed);
+            else if (criteria->searching_party_size_min == 1) set_text_widget_string_id(_string_id_gui__status,
+                _string_id_gui__status_assembling_summary_ranked_any);
+            else set_text_widget_string_id(_string_id_gui__status, _string_id_gui__status_assembling_summary_ranked_party);
         } else {
-            if (criteria->searching_party_size_min == 1) set_text_widget_string_id(_matchmaking_searching_string_status,
-                _matchmaking_searching_string_status_assembling_summary_unranked_any);
-            else set_text_widget_string_id(_matchmaking_searching_string_status,
-                _matchmaking_searching_string_status_assembling_summary_unranked_party);
+            if (criteria->searching_party_size_min == 1) set_text_widget_string_id(_string_id_gui__status,
+                _string_id_gui__status_assembling_summary_unranked_any);
+            else set_text_widget_string_id(_string_id_gui__status,
+                _string_id_gui__status_assembling_summary_unranked_party);
         }
 
-    } else if (mode == 3) {
-        set_text_widget_string_id(_matchmaking_searching_string_error_no_map_selected, _matchmaking_searching_string_roster_status_have_enough);
-        set_text_widget_string_id(_matchmaking_searching_string_title, _matchmaking_searching_string_title_game_setup);
-        set_text_widget_string_id(_matchmaking_searching_string_status_search_stage,
-            _matchmaking_searching_string_status_search_stage_setting_up_match);
-        set_text_widget_string_id(_matchmaking_searching_string_status, _matchmaking_searching_string_status_setting_up_match);
+    } else if (mode == _life_cycle_matchmaking_progress_setting_up_match) {
+        set_text_widget_string_id(_string_id_gui__players_in_game, _string_id_gui__roster_status_have_enough);
+        set_text_widget_string_id(_string_id_global__title, _string_id_gui__title_game_setup);
+        set_text_widget_string_id(_string_id_gui__status_search_stage,
+            _string_id_gui__status_search_stage_setting_up_match);
+        set_text_widget_string_id(_string_id_gui__status, _string_id_gui__status_setting_up_match);
     }
-    text_visible = (::user_interface_matchmaking_squad_get_search_preference() != 0);
-    h = get_child_widget(_gui_text_widget, _matchmaking_searching_string_search_preference);
+    text_visible = (::user_interface_matchmaking_squad_get_search_preference() != _matchmaking_search_preference_none);
+    h = get_child_widget(_gui_text, _string_id_gui__search_preference);
     if (h != 0) h->set_visible(text_visible);
-    bitmap_visible = (::user_interface_matchmaking_squad_get_search_preference() != 0);
-    h = get_child_widget(_gui_bitmap_widget, _matchmaking_searching_string_search_preference);
+    bitmap_visible = (::user_interface_matchmaking_squad_get_search_preference() != _matchmaking_search_preference_none);
+    h = get_child_widget(_gui_bitmap, _string_id_gui__search_preference);
     if (h != 0) h->set_visible(bitmap_visible);
 }
 
@@ -537,45 +535,15 @@ static __forceinline bool gui_screen_matchmaking_searching_set_tip(long index)
     return result;
 }
 
-__forceinline long gui_screen_matchmaking_searching_tip_downloader::get_data(const s_matchmaking_tips **out)
-{
-    long size = 0;
-    const char *buffer = 0;
-    long status = downloader.get_data(&buffer, &size);
-    if (status == 2 && buffer != 0) {
-        if (last_retry_count != downloader.m_retry_count)
-            data = (const s_matchmaking_tips *)network_blf_find_chunk_in_file(buffer, size, 0x6d6d7470, 1, _blf_file_authentication_none, &data_size);
-    } else {
-        data = 0;
-        data_size = 0;
-    }
-    *out = data;
-    return status;
-}
-
 // @address 0x4f2f00 ?update_tips@c_gui_screen_matchmaking_searching@@AAAXXZ
 void c_gui_screen_matchmaking_searching::update_tips()
 {
-    s_network_http_buffer_url url;
-    url.name[0] = 0;
-    url.service_type = 0;
-    url.cache_mode = 0;
-    url.lifetime_seconds = 600;
-    url.queue_type = 0;
-    online_url_set_base_path((c_online_url_string *)&url);
-    long language = g_current_language;
-    if (language == -1) {
-        language = (long)get_e_language_from_xbox_language(XTLGetLanguage());
-        g_current_language = (e_language)language;
-    }
-    const char *suffix = get_language_suffix((e_language)language, false);
-    ((c_static_string<256> *)url.name)->append_print("%s/matchmaking_tips.bin", suffix);
-    url.cache_mode = 2;
-    url.queue_type = 1;
-    http_buffer_downloader_set_url(&m_tip_downloader.downloader, &url);
-    if (network_life_cycle_is_squad_host()) {
-        long interval = get_constants_datasource_integer(_matchmaking_searching_string_tip_cycle_time);
-        if (GetTickCount() > m_tip_time + interval * 1000) {
+    c_url_string url;
+    online_url_make_matchmaking_tips(&url);
+    m_tips_downloader.set_url(&url);
+    if (network_life_cycle_squad_local_peer_is_host()) {
+        long interval = get_constants_datasource_integer(_string_id_gui__tip_cycle_time);
+        if (GetTickCount() > m_last_tip_update_time + interval * 1000) {
             long index;
             for (;;) {
                 random_seed_next(get_local_random_seed_address());
@@ -583,21 +551,21 @@ void c_gui_screen_matchmaking_searching::update_tips()
                 // match: 0x4f2f00: retain the unsigned word range for branch lowering.
                 __assume(random < 0x10000);
                 long candidate = random >> 11;
-                if (candidate != m_tip_index) {
+                if (candidate != m_current_tip_index) {
                     index = candidate;
                     break;
                 }
             }
             if (gui_screen_matchmaking_searching_set_tip(index)) {
-                m_tip_index = index;
-                m_tip_time = GetTickCount();
+                m_current_tip_index = index;
+                m_last_tip_update_time = GetTickCount();
             }
         }
     }
     const s_matchmaking_tips *tips;
-    long status = m_tip_downloader.get_data(&tips);
-    if (status == 2 && tips != 0 && network_blf_payload_long(tips->count) > 0) {
-        long tip_count = network_blf_payload_long(tips->count);
+    long status = m_tips_downloader.get_data(&tips, 0);
+    if (status == _http_download_status_succeeded && tips != 0 && network_blf_payload_long(tips->tip_count) > 0) {
+        long tip_count = network_blf_payload_long(tips->tip_count);
         long tip_index = 0;
         c_network_session *session = 0;
         if (gui_screen_matchmaking_searching_get_squad(&session)) {
@@ -607,39 +575,39 @@ void c_gui_screen_matchmaking_searching::update_tips()
                 tip_index = *parameters->matchmaking_tip.get();
         }
         c_static_wchar_string<1024> text;
-        ::utf8_string_to_wchar_string((utf8 const *)tips->tips[tip_index % tip_count], (wchar_t *)((unsigned short *)text.m_string), 1024, (long *)(0));
-        gui_screen_widget_set_text_widget_text(this, _matchmaking_searching_string_tips, text.m_string);
+        ::utf8_string_to_wchar_string((utf8 const *)tips->tip_text[tip_index % tip_count], (wchar_t *)((unsigned short *)text.m_string), 1024, (long *)(0));
+        gui_screen_widget_set_text_widget_text(this, _string_id_gui__tips, text.m_string);
     }
 }
 
 // @address 0x4f2908 ?update@c_gui_screen_matchmaking_searching@@UAAXK@Z
 
-void c_gui_screen_matchmaking_searching::update(unsigned long time)
+void c_gui_screen_matchmaking_searching::update(unsigned long current_milliseconds)
 {
     long state;
-    c_gui_widget *roster = this->get_child_widget(_gui_list_widget, _matchmaking_searching_string_roster);
-    c_gui_widget *bitmap = this->get_child_widget(_gui_bitmap_widget, _matchmaking_searching_string_search_stage);
-    const s_hopper_statistics *statistics = get_hopper_statistics();
-    long population = statistics && statistics->population > 0 ? statistics->population : -1;
+    c_gui_widget *roster = this->get_child_widget(_gui_list, _string_id_gui__roster);
+    c_gui_widget *bitmap = this->get_child_widget(_gui_bitmap, _string_id_gui__search_stage);
+    const s_matchmaking_single_hopper_statistics *statistics = get_hopper_statistics();
+    long population = statistics && statistics->current_hopper_population > 0 ? statistics->current_hopper_population : -1;
     s_life_cycle_matchmaking_progress progress;
     network_life_cycle_get_matchmaking_progress(&progress);
     g_user_interface_matchmaking_progress = progress;
     // match: 0x4f2908: retain the qualified load without reinterpreting the progress field.
     state = static_cast<volatile long &>(progress.type);
-    if (state == 1 || state == 2 || state == 3)
-        m_matchmaking_progress = progress;
+    if (state == _life_cycle_matchmaking_progress_searching_for_match || state == _life_cycle_matchmaking_progress_assembling_match || state == _life_cycle_matchmaking_progress_setting_up_match)
+        m_current_progress = progress;
     if (roster != 0)
-        ((c_gui_roster_list_widget *)roster)->m_show_party_indicators = true;
+        ((c_gui_roster_list_widget *)roster)->m_show_party_bar_internal = true;
     update_status();
     update_tips();
     update_ping_pong();
-    update_progress(time);
+    update_progress(current_milliseconds);
     user_interface_matchmaking_update_hopper_statistics_for_screen(
-        &m_statistics_downloader,
-        &m_hopper_identifier,
-        (s_matchmaking_single_hopper_statistics *)&m_hopper_statistics);
-    bool show_progress = m_matchmaking_progress.type == 3;
-    c_gui_widget *progress_bar = this->get_child_widget(_gui_group_widget, _matchmaking_searching_string_spinner);
+        &m_hopper_stats_downloader,
+        &m_statistics_current_hopper_id,
+        (s_matchmaking_single_hopper_statistics *)&m_statistics_current_statistics);
+    bool show_progress = m_current_progress.type == _life_cycle_matchmaking_progress_setting_up_match;
+    c_gui_widget *progress_bar = this->get_child_widget(_gui_group, _string_id_gui__spinner);
     if (progress_bar != 0)
         progress_bar->set_visible(show_progress);
     bool party_bar_visible;
@@ -647,7 +615,7 @@ void c_gui_screen_matchmaking_searching::update(unsigned long time)
         party_bar_visible = true;
     else
         party_bar_visible = false;
-    c_gui_widget *party_bar = this->get_child_widget(_gui_text_widget, _matchmaking_searching_string_party_leader);
+    c_gui_widget *party_bar = this->get_child_widget(_gui_text, _string_id_gui__party_leader);
     if (party_bar != 0)
         party_bar->set_visible(party_bar_visible);
     bool lobby_bar_visible;
@@ -655,33 +623,33 @@ void c_gui_screen_matchmaking_searching::update(unsigned long time)
         lobby_bar_visible = true;
     else
         lobby_bar_visible = false;
-    c_gui_widget *lobby_bar = this->get_child_widget(_gui_bitmap_widget, _matchmaking_searching_string_party_leader_underline);
+    c_gui_widget *lobby_bar = this->get_child_widget(_gui_bitmap, _string_id_gui__party_leader_underline);
     if (lobby_bar != 0)
         lobby_bar->set_visible(lobby_bar_visible);
     long population_label;
     if (population == -1)
-        population_label = _matchmaking_searching_string_hopper_name;
+        population_label = _string_id_gui__hopper_name;
     else
-        population_label = _matchmaking_searching_string_hopper_with_population;
-    set_text_widget_string_id(_matchmaking_searching_string_hopper_name, population_label);
+        population_label = _string_id_gui__hopper_with_population;
+    set_text_widget_string_id(_string_id_gui__hopper_name, population_label);
     if (bitmap != 0)
-        ((c_gui_bitmap_widget *)bitmap)->set_sprite_frame(m_matchmaking_progress.type);
+        ((c_gui_bitmap_widget *)bitmap)->set_sprite_frame(m_current_progress.type);
     const c_game_results *results = gui_screen_matchmaking_searching_final_results();
-    c_gui_widget *result_bar = this->get_child_widget(_gui_text_widget, _matchmaking_searching_string_postgame_stats);
+    c_gui_widget *result_bar = this->get_child_widget(_gui_text, _string_id_gui__postgame_stats);
     if (result_bar != 0)
         result_bar->set_visible(results != 0);
     long group;
-    if (state == 1 || state == 2) {
-        group = gui_screen_matchmaking_searching_final_results() ? _matchmaking_searching_string_search_online_stats
-            : _matchmaking_searching_string_search_online;
-    } else if (state == 3) {
-        group = _matchmaking_searching_string_search_setting_up_match;
+    if (state == _life_cycle_matchmaking_progress_searching_for_match || state == _life_cycle_matchmaking_progress_assembling_match) {
+        group = gui_screen_matchmaking_searching_final_results() ? _string_id_gui__matchmaking_search_online_stats
+            : _string_id_gui__matchmaking_search_online;
+    } else if (state == _life_cycle_matchmaking_progress_setting_up_match) {
+        group = _string_id_gui__matchmaking_search_setting_up_match;
     } else {
-        c_gui_screen_widget::update(time);
+        c_gui_screen_widget::update(current_milliseconds);
         return;
     }
-    gui_screen_widget_set_display_group(this, 1, group);
-    c_gui_screen_widget::update(time);
+    gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, group);
+    c_gui_screen_widget::update(current_milliseconds);
 }
 
 void c_gui_screen_matchmaking_searching::initialize()
@@ -713,7 +681,7 @@ void c_gui_screen_matchmaking_searching::initialize()
 void c_gui_screen_matchmaking_searching::post_initialize()
 {
     c_gui_screen_widget::post_initialize();
-    c_gui_widget *text_widget = get_child_widget(_gui_text_widget, _matchmaking_searching_string_tips);
+    c_gui_widget *text_widget = get_child_widget(_gui_text, _string_id_gui__tips);
     if (text_widget != 0) {
         static_cast<c_gui_text_widget *>(text_widget)->set_text(L" ");
     }
@@ -727,7 +695,7 @@ void c_gui_screen_matchmaking_searching::initialize_datasource()
     void *memory = ::user_interface_malloc_tracked(sizeof(c_gui_squad_roster_data), (char const *)(0), 0);
     c_gui_data *data = memory != 0 ? new(memory) c_gui_squad_roster_data(get_driving_controller()) : 0;
     if (data != 0) {
-        if (data->initialize(_matchmaking_searching_string_roster))
+        if (data->initialize(_string_id_gui__roster))
             add_datasource(data);
         else
             gui_screen_matchmaking_searching_delete_data(data);
@@ -736,82 +704,82 @@ void c_gui_screen_matchmaking_searching::initialize_datasource()
 
 void c_gui_screen_matchmaking_searching::update_ping_pong()
 {
-    if (m_matchmaking_progress.type != 0) {
-        if (m_matchmaking_progress.type != m_previous_state) {
-            m_ping_previous = m_ping_current;
-            m_ping_pending = 0;
-            m_pong_previous = m_matchmaking_progress.search_statistics.pong_current;
-            m_pong_pending = 0;
-            m_previous_state = m_matchmaking_progress.type;
+    if (m_current_progress.type != _life_cycle_matchmaking_progress_none) {
+        if (m_current_progress.type != m_ping_pong_last_progress_type) {
+            m_last_searching_queries_submitted = m_ping_current;
+            m_last_searching_pings_queued = 0;
+            m_last_assembling_replies_sent = m_current_progress.search_statistics.pong_current;
+            m_last_assembling_pongs_queued = 0;
+            m_ping_pong_last_progress_type = m_current_progress.type;
         }
         {
-            bool visible = m_matchmaking_progress.type == 1;
-            c_gui_widget *child = get_child_widget(_gui_group_widget, _matchmaking_searching_string_ping);
+            bool visible = m_current_progress.type == _life_cycle_matchmaking_progress_searching_for_match;
+            c_gui_widget *child = get_child_widget(_gui_group, _string_id_gui__ping);
             if (child)
                 child->set_visible(visible);
         }
         {
-            bool visible = m_matchmaking_progress.type == 2;
-            c_gui_widget *child = get_child_widget(_gui_group_widget, _matchmaking_searching_string_pong);
+            bool visible = m_current_progress.type == _life_cycle_matchmaking_progress_assembling_match;
+            c_gui_widget *child = get_child_widget(_gui_group, _string_id_gui__pong);
             if (child)
                 child->set_visible(visible);
         }
-        if (m_matchmaking_progress.type == 1) {
+        if (m_current_progress.type == _life_cycle_matchmaking_progress_searching_for_match) {
             long current = m_ping_current;
-            if (current > m_ping_previous)
-                m_ping_pending += current - m_ping_previous;
-            else if (current < m_ping_previous)
-                m_ping_pending += 63 - m_ping_previous + current;
-            m_ping_previous = current;
-            if (m_ping_pending > 0) {
-                c_gui_widget *group = this->get_child_widget(_gui_group_widget, _matchmaking_searching_string_ping);
-                c_gui_widget *bitmap = group ? group->get_child_widget(_gui_bitmap_widget, _matchmaking_searching_string_ping) : 0;
+            if (current > m_last_searching_queries_submitted)
+                m_last_searching_pings_queued += current - m_last_searching_queries_submitted;
+            else if (current < m_last_searching_queries_submitted)
+                m_last_searching_pings_queued += 63 - m_last_searching_queries_submitted + current;
+            m_last_searching_queries_submitted = current;
+            if (m_last_searching_pings_queued > 0) {
+                c_gui_widget *group = this->get_child_widget(_gui_group, _string_id_gui__ping);
+                c_gui_widget *bitmap = group ? group->get_child_widget(_gui_bitmap, _string_id_gui__ping) : 0;
                 if (bitmap && !bitmap->is_animation_active((e_animation_state)k_matchmaking_progress_animation)) {
                     for (c_gui_widget *child = group->get_children(); child; child = child->get_next()) {
-                        if (child->m_name == _matchmaking_searching_string_ping)
+                        if (child->m_name == _string_id_gui__ping)
                             child->start_animation_at_time((e_animation_state)k_matchmaking_progress_animation, -1, true);
                     }
-                    --m_ping_pending;
+                    --m_last_searching_pings_queued;
                 }
             }
-        } else if (m_matchmaking_progress.type == 2) {
-            long current = m_matchmaking_progress.search_statistics.pong_current;
-            if (current > m_pong_previous)
-                m_pong_pending += current - m_pong_previous;
-            else if (current < m_pong_previous) {
-                long delta = 255 - m_pong_previous + current;
-                m_pong_pending += delta < 5 ? delta : 5;
+        } else if (m_current_progress.type == _life_cycle_matchmaking_progress_assembling_match) {
+            long current = m_current_progress.search_statistics.pong_current;
+            if (current > m_last_assembling_replies_sent)
+                m_last_assembling_pongs_queued += current - m_last_assembling_replies_sent;
+            else if (current < m_last_assembling_replies_sent) {
+                long delta = 255 - m_last_assembling_replies_sent + current;
+                m_last_assembling_pongs_queued += delta < 5 ? delta : 5;
             }
-            m_pong_previous = current;
-            if (m_pong_pending > 0) {
-                c_gui_widget *group = this->get_child_widget(_gui_group_widget, _matchmaking_searching_string_pong);
-                c_gui_widget *bitmap = group ? group->get_child_widget(_gui_bitmap_widget, _matchmaking_searching_string_pong) : 0;
+            m_last_assembling_replies_sent = current;
+            if (m_last_assembling_pongs_queued > 0) {
+                c_gui_widget *group = this->get_child_widget(_gui_group, _string_id_gui__pong);
+                c_gui_widget *bitmap = group ? group->get_child_widget(_gui_bitmap, _string_id_gui__pong) : 0;
                 if (group && !bitmap->is_animation_active((e_animation_state)k_matchmaking_progress_animation)) {
                     for (c_gui_widget *child = group->get_children(); child; child = child->get_next()) {
-                        if (child->m_name == _matchmaking_searching_string_pong)
+                        if (child->m_name == _string_id_gui__pong)
                             child->start_animation_at_time((e_animation_state)k_matchmaking_progress_animation, -1, true);
                     }
-                    --m_pong_pending;
+                    --m_last_assembling_pongs_queued;
                 }
             }
         }
     }
 }
 
-void c_gui_screen_matchmaking_searching::update_progress(unsigned long time)
+void c_gui_screen_matchmaking_searching::update_progress(unsigned long current_milliseconds)
 {
-    c_gui_widget *bar = this->get_child_widget(_gui_group_widget, _matchmaking_searching_string_progress);
-    if (bar && m_matchmaking_progress.type != 0) {
-        if (m_matchmaking_progress.type == 2) {
-            long total = m_matchmaking_progress.search_statistics.progress_total;
-            long current = m_matchmaking_progress.give_up_time;
+    c_gui_widget *bar = this->get_child_widget(_gui_group, _string_id_gui__progress);
+    if (bar && m_current_progress.type != _life_cycle_matchmaking_progress_none) {
+        if (m_current_progress.type == _life_cycle_matchmaking_progress_assembling_match) {
+            long total = m_current_progress.search_statistics.progress_total;
+            long current = m_current_progress.give_up_time;
             if (total == 0) {
                 current = 0;
                 total = 1;
             }
             float progress = (float)current / (float)total;
-            m_progress = progress;
-            bar->start_animation_at_time((e_animation_state)k_matchmaking_progress_animation, (unsigned long)((float)time - (1.0f - progress) * 999.0f), true);
+            m_assembling_progress_ratio = progress;
+            bar->start_animation_at_time((e_animation_state)k_matchmaking_progress_animation, (unsigned long)((float)current_milliseconds - (1.0f - progress) * 999.0f), true);
             bar->set_visible(true);
             return;
         }
@@ -828,7 +796,7 @@ void c_gui_screen_matchmaking_searching::dispose()
 // @address 0x4f2878 ?create_list_widget@c_gui_screen_matchmaking_searching@@UAAPAVc_gui_list_widget@@PBUs_list_widget_block@@@Z
 c_gui_list_widget *c_gui_screen_matchmaking_searching::create_list_widget(const s_list_widget_block *definition)
 {
-    if (definition->definition.core.name == _matchmaking_searching_string_roster) {
+    if (definition->override_definition.core.widget_identifier == _string_id_gui__roster) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_roster_list_widget), 0, 0);
         if (memory)
             return new (memory) c_gui_roster_list_widget(true, false);
@@ -846,26 +814,26 @@ e_render_data_size c_gui_screen_matchmaking_searching::get_render_data_size()
     return k_render_data_size_large;
 }
 
-bool c_gui_screen_matchmaking_searching::handle_dialog_result(const c_dialog_result_message *message)
+bool c_gui_screen_matchmaking_searching::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
     bool dialog_handled = false;
-    switch (message->get_dialog_name()) {
-    case k_leave_searching_squad_dialog:
-        if (message->get_dialog_result() == 0)
+    switch (dialog_result_message->get_dialog_name()) {
+    case k_matchmaking_back_out_member_dialog:
+        if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             user_interface_leave_squad(dialog_handled);
         dialog_handled = true;
         break;
-    case k_abort_matchmaking_dialog:
-        if (message->get_dialog_result() == 0)
+    case k_matchmaking_back_out_leader_dialog:
+        if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             network_life_cycle_abort_matchmaking();
         dialog_handled = true;
         break;
     }
     if (!dialog_handled) {
         dialog_handled = false;
-        if (message->get_dialog_name() == _user_interface_utilities_string_need_to_select_storage_device_to_save) {
-            if (message->get_dialog_result() == 0)
-                content_catalogue_display_device_selection_guide_interface(message->get_controller());
+        if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
+                content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
             dialog_handled = true;
         }
     }
@@ -874,16 +842,16 @@ bool c_gui_screen_matchmaking_searching::handle_dialog_result(const c_dialog_res
 
 // @address 0x4f3808 ?handle_list_item_chosen@c_gui_screen_matchmaking_searching@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_matchmaking_searching::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _matchmaking_searching_string_roster) {
+    if (list_name == _string_id_gui__roster) {
         long selected = -1;
-        if (data->get_integer_value(list_item->get_element_handle(), _roster_data_column_player_index, &selected)) {
+        if (datasource->get_integer_value(list_item_widget->get_element_handle(), _string_id_gui__player_index, &selected)) {
             e_controller_index controller_index = message->get_controller();
             long player_index = ::user_interface_session_get_player_at_local_controller(controller_index);
-            const s_player_identifier *local_player = user_interface_session_is_local_player(player_index);
-            const s_player_identifier *selected_player = user_interface_session_is_local_player(selected);
+            const s_player_identifier *local_player = user_interface_session_get_player_identifier(player_index);
+            const s_player_identifier *selected_player = user_interface_session_get_player_identifier(selected);
             if (local_player != 0 && selected_player != 0) {
                 c_load_player_select_screen_message *load_message = (c_load_player_select_screen_message *)::user_interface_malloc_tracked(
                     sizeof(c_load_player_select_screen_message), (char const *)(0), 0);
@@ -891,7 +859,7 @@ bool c_gui_screen_matchmaking_searching::handle_list_item_chosen(
                     long layer = m_name;
                     long controller = message->get_controller();
                     c_load_player_select_screen_message *posted = new (load_message) c_load_player_select_screen_message(
-                        _matchmaking_searching_string_player_select, (e_controller_index)controller,
+                        _string_id_gui__player_select, (e_controller_index)controller,
                         get_render_window(), layer, local_player, selected_player, true);
                     if (posted != 0) {
                         posted->set_parent_screen_index(m_screen_index);
@@ -900,7 +868,7 @@ bool c_gui_screen_matchmaking_searching::handle_list_item_chosen(
                 }
             }
             else {
-                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+                ::user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
             }
         }
         handled = true;
@@ -918,98 +886,98 @@ bool parse_xml_matchmaking_searching_callback(e_parse_xml_stat parse_xml_stat, v
     if (screen) {
         c_static_wchar_string<1024> text;
         const s_life_cycle_matchmaking_progress *progress = screen->get_current_matchmaking_progress();
-        const s_matchmaking_search_criteria *criteria = 0;
-        if (progress && (progress->type == 1 || progress->type == 2 || progress->type == 3))
+        const s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = 0;
+        if (progress && (progress->type == _life_cycle_matchmaking_progress_searching_for_match || progress->type == _life_cycle_matchmaking_progress_assembling_match || progress->type == _life_cycle_matchmaking_progress_setting_up_match))
             criteria = &progress->search_criteria;
         switch (parse_xml_stat) {
-        case _parse_xml_their_skill_minimum:
+        case _xml_stat_their_skill_minimum:
             if (criteria)
-                text.print(game_engine_number_format(), criteria->skill_minimum);
+                text.print(game_engine_number_format(), criteria->searching_skill_range_min);
             break;
-        case _parse_xml_their_skill_range:
+        case _xml_stat_their_skill_range:
             if (criteria)
-                text.print(L"%d-%d", criteria->skill_minimum, criteria->skill_maximum);
+                text.print(L"%d-%d", criteria->searching_skill_range_min, criteria->searching_skill_range_max);
             break;
-        case _parse_xml_their_skill_dynamic:
+        case _xml_stat_their_skill_dynamic:
             if (criteria) {
-                long total = criteria->skill_maximum;
-                long current = criteria->skill_minimum;
+                long total = criteria->searching_skill_range_max;
+                long current = criteria->searching_skill_range_min;
                 if (current == total)
                     text.print(game_engine_number_format(), current);
                 else
                     text.print(L"%d-%d", current, total);
             }
             break;
-        case _parse_xml_their_size_minimum:
+        case _xml_stat_their_size_minimum:
             if (criteria)
-                text.print(game_engine_number_format(), criteria->size_minimum);
+                text.print(game_engine_number_format(), criteria->searching_party_size_min);
             break;
-        case _parse_xml_their_size_range:
+        case _xml_stat_their_size_range:
             if (criteria)
-                text.print(L"%d-%d", criteria->size_minimum, criteria->size_maximum);
+                text.print(L"%d-%d", criteria->searching_party_size_min, criteria->searching_party_size_max);
             break;
-        case _parse_xml_their_size_dynamic:
+        case _xml_stat_their_size_dynamic:
             if (criteria) {
-                long total = criteria->size_maximum;
-                long current = criteria->size_minimum;
+                long total = criteria->searching_party_size_max;
+                long current = criteria->searching_party_size_min;
                 if (current == total)
                     text.print(game_engine_number_format(), current);
                 else
                     text.print(L"%d-%d", current, total);
             }
             break;
-        case _parse_xml_hopper_name:
+        case _xml_stat_hopper_name:
             if (progress)
-                text.set(progress->name);
+                text.set(progress->hopper_name_wide);
             break;
-        case _parse_xml_hopper_population:
+        case _xml_stat_hopper_population:
             if (progress) {
                 long population;
-                const s_hopper_statistics *statistics = screen->get_hopper_statistics();
-                if (statistics && statistics->population >= 0)
-                    population = statistics->population;
+                const s_matchmaking_single_hopper_statistics *statistics = screen->get_hopper_statistics();
+                if (statistics && statistics->current_hopper_population >= 0)
+                    population = statistics->current_hopper_population;
                 else
                     population = 0;
                 text.print(game_engine_number_format(), population);
             }
             break;
-        case _parse_xml_current_players:
+        case _xml_stat_current_players:
             if (progress)
-                text.print(game_engine_number_format(), progress->group_player_count);
+                text.print(game_engine_number_format(), progress->current_group_player_count);
             break;
-        case _parse_xml_games_found:
-            if (progress->type == 1)
-                text.print(game_engine_number_format(), progress->search_statistics.games_found);
+        case _xml_stat_games_found:
+            if (progress->type == _life_cycle_matchmaking_progress_searching_for_match)
+                text.print(game_engine_number_format(), progress->search_statistics.contacted_session_count);
             break;
-        case _parse_xml_possible_matches:
-            if (progress->type == 1)
-                text.print(game_engine_number_format(), progress->search_statistics.possible_matches);
+        case _xml_stat_possible_matches:
+            if (progress->type == _life_cycle_matchmaking_progress_searching_for_match)
+                text.print(game_engine_number_format(), progress->search_statistics.potential_session_count);
             break;
-        case _parse_xml_need_players:
-            if (progress->type == 2)
-                text.print(game_engine_number_format(), MAX(0, progress->search_criteria.need_player_count - progress->group_player_count));
+        case _xml_stat_need_more_player_count:
+            if (progress->type == _life_cycle_matchmaking_progress_assembling_match)
+                text.print(game_engine_number_format(), MAX(0, progress->search_criteria.hopper_required_player_count - progress->current_group_player_count));
             break;
-        case _parse_xml_want_players:
-            if (progress->type == 2)
-                text.print(game_engine_number_format(), MAX(0, progress->search_criteria.want_player_count - progress->group_player_count));
+        case _xml_stat_want_more_player_count:
+            if (progress->type == _life_cycle_matchmaking_progress_assembling_match)
+                text.print(game_engine_number_format(), MAX(0, progress->search_criteria.hopper_preferred_player_count - progress->current_group_player_count));
             break;
-        case _parse_xml_give_up_time:
-            if (progress->type == 2)
-                user_interface_get_timespan_string(progress->give_up_time, 2, false, &text);
+        case _xml_stat_give_up_timer:
+            if (progress->type == _life_cycle_matchmaking_progress_assembling_match)
+                user_interface_get_timespan_string(progress->give_up_time, _user_interface_timespan_format_minutes_seconds, false, &text);
             break;
-        case _parse_xml_search_preference:
-            if (progress->search_preference != 1) {
-                if (progress->search_preference != 2) {
-                    if (progress->search_preference == 3)
-                        screen->get_string_by_string_id(_matchmaking_searching_string_search_preference_language, &text);
+        case _xml_stat_search_preference:
+            if (progress->search_preference != _matchmaking_search_preference_skill) {
+                if (progress->search_preference != _matchmaking_search_preference_good_connection) {
+                    if (progress->search_preference == _matchmaking_search_preference_language)
+                        screen->get_string_by_string_id(_string_id_gui__search_preference_language, &text);
                 } else {
-                    screen->get_string_by_string_id(_matchmaking_searching_string_search_preference_connection, &text);
+                    screen->get_string_by_string_id(_string_id_gui__search_preference_connection, &text);
                 }
             } else {
-                screen->get_string_by_string_id(_matchmaking_searching_string_search_preference_skill, &text);
+                screen->get_string_by_string_id(_string_id_gui__search_preference_skill, &text);
             }
             break;
-        case _parse_xml_party_leader:
+        case _xml_stat_party_leader:
             if (user_interface_squad_exists()) {
                 long leader_player_index = ::user_interface_squad_get_leader_player_index();
                 if (leader_player_index != -1) {
@@ -1036,7 +1004,7 @@ bool parse_xml_matchmaking_searching_callback(e_parse_xml_stat parse_xml_stat, v
 // @address 0x4f1898 ?parse_xml_their_skill_minimum@@YA_NPAXPA_WJ@Z
 bool parse_xml_their_skill_minimum(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_matchmaking_searching_callback(_parse_xml_their_skill_minimum, context, buffer, buffer_length);
+    return parse_xml_matchmaking_searching_callback(_xml_stat_their_skill_minimum, context, buffer, buffer_length);
 }
 
 class c_game_results;
@@ -1048,11 +1016,11 @@ bool c_gui_screen_matchmaking_searching::handle_controller_input_message(const c
     s_life_cycle_matchmaking_progress progress;
     network_life_cycle_get_matchmaking_progress(&progress);
     g_user_interface_matchmaking_progress = progress;
-    if (message->get_event_type() == 13) {
+    if (message->get_event_type() == _event_type_button_press) {
         switch (message->get_component()) {
-        case 1:
-            if (progress.type == 1 || progress.type == 2) {
-                long dialog = ::network_life_cycle_squad_local_peer_is_leader() ? k_abort_matchmaking_dialog : k_leave_searching_squad_dialog;
+        case _controller_component_button_b:
+            if (progress.type == _life_cycle_matchmaking_progress_searching_for_match || progress.type == _life_cycle_matchmaking_progress_assembling_match) {
+                long dialog = ::network_life_cycle_squad_local_peer_is_leader() ? k_matchmaking_back_out_leader_dialog : k_matchmaking_back_out_member_dialog;
                 c_load_dialog_screen_message *load = (c_load_dialog_screen_message *)::user_interface_malloc_tracked(
                     sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
                 if (load) {
@@ -1067,16 +1035,16 @@ bool c_gui_screen_matchmaking_searching::handle_controller_input_message(const c
                 handled = true;
             }
             break;
-        case 3:
-            if ((progress.type == 1 || progress.type == 2) && online_local_xuid_is_online_enabled())
+        case _controller_component_button_y:
+            if ((progress.type == _life_cycle_matchmaking_progress_searching_for_match || progress.type == _life_cycle_matchmaking_progress_assembling_match) && online_is_connected_to_live())
                 online_guide_show_friends_ui(message->get_controller());
             break;
         case k_scoreboard_controller_component:
-            if ((progress.type == 1 || progress.type == 2) && user_interface_networking_get_final_game_results()) {
+            if ((progress.type == _life_cycle_matchmaking_progress_searching_for_match || progress.type == _life_cycle_matchmaking_progress_assembling_match) && user_interface_networking_get_final_game_results()) {
                 c_load_screen_message *load = (c_load_screen_message *)::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
                 if (load) {
                     long layer = m_name;
-                    c_load_screen_message *posted = new (load) c_load_screen_message(_matchmaking_searching_string_carnage_report,
+                    c_load_screen_message *posted = new (load) c_load_screen_message(_string_id_gui__carnage_report,
                         k_any_controller, get_render_window(), layer);
                     if (posted)
                         ::user_interface_messaging_post(posted);
@@ -1091,5 +1059,5 @@ bool c_gui_screen_matchmaking_searching::handle_controller_input_message(const c
     return handled;
 }
 
-STATIC_ASSERT_ABI32(offsetof(c_gui_screen_matchmaking_searching, m_hopper_statistics) == 0x5b0c, searching_hopper_statistics_offset);
+STATIC_ASSERT_ABI32(offsetof(c_gui_screen_matchmaking_searching, m_statistics_current_statistics) == 0x5b0c, searching_hopper_statistics_offset);
 STATIC_ASSERT_ABI32(sizeof(c_gui_screen_matchmaking_searching) == 0x5b30, searching_size);

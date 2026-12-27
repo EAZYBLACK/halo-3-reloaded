@@ -24,7 +24,7 @@ public:
 #endif
     virtual bool is_resource_required(long owner, long resource_handle) const = 0;
     virtual bool is_resource_deferred(long owner, long resource_handle) const = 0;
-    virtual bool is_resource_unneeded(long owner, long resource_handle) const = 0;
+    virtual bool is_resource_pending(long owner, long resource_handle) const = 0;
 };
 
 #endif

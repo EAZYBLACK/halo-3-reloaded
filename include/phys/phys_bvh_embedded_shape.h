@@ -42,8 +42,8 @@ public:
     virtual void get_aabb_impl(const phys_transform &transform, float tolerance, phys_aabb &out) const;
     virtual int compute_dma_size(int) const;
     virtual const phys_shape_container *get_shape_container() const;
-    virtual unsigned int get_first_key() const;
-    virtual unsigned int get_next_key(unsigned int) const;
+    virtual unsigned int getFirstKey() const;
+    virtual unsigned int getNextKey(unsigned int) const;
     virtual unsigned int get_collision_filter_info(unsigned int) const;
     virtual const phys_shape *get_child_shape(unsigned int, char (&)[512]) const;
     virtual phys_bool trace_ray_impl(const phys_ray_input &, phys_ray_output &) const;

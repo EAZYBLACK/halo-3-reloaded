@@ -107,8 +107,8 @@ def compare(source, table, entries):
         kind = KINDS.get(evaluator, "evaluator")
         xml_params = ",".join(normalize(p.attrib["type"]) for p in fn.findall("arg"))
         expected = (normalize(fn.attrib["returnType"]), xml_params,
-                    int(fn.get("flags", "0")) << 8, fn.get("null") == "true")
-        actual = (result, params, int(flags, 0), kind in ("shared_noop", "shared_print"))
+                    int(fn.get("flags", "0")), fn.get("null") == "true")
+        actual = (result, params, int(flags), kind in ("shared_noop", "shared_print"))
         if expected != actual:
             raise ValueError(f"Slot {slot} ({name}): Assembly {expected} vs source {actual}")
 

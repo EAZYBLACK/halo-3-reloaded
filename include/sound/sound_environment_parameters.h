@@ -5,10 +5,10 @@
 struct s_sound_environment_parameters
 {
     float obstruction;
+    float exclusion;
     float occlusion;
-    float transmission;
-    float low_frequency_transmission;
-    short material_index;
+    float water_depth;
+    short raw_material_type_index;
     short padding;
     float transmission_multiplier;
 };

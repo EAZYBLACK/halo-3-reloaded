@@ -6,7 +6,7 @@
 extern "C" { extern s_closed_caption_globals g_closed_caption_globals; }
 
 class c_draw_string;
-short closed_caption_get_line_height(c_draw_string *draw);
+short draw_string_get_line_height(c_draw_string *draw);
 extern "C" wchar_t g_closed_caption_text_buffer[128];
 extern "C" const wchar_t k_closed_caption_format[];
 void closed_caption_render();

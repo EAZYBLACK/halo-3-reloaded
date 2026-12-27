@@ -3,9 +3,9 @@
 
 #include <stddef.h>
 
-struct s_minidump_memory_range
+struct s_secure_memory_region
 {
-    unsigned long base;
+    unsigned long offset;
     unsigned long size;
 };
 

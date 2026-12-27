@@ -3,20 +3,15 @@
 
 #include "cseries/cseries_types.h"
 #include "tag_files/tag_types.h"
+#include "tag_files/string_ids.h"
 
-enum e_weapon_set { _weapon_set_primary, _weapon_set_secondary, k_weapon_set_count };
+enum e_weapon_set { _unit_weapon_set_primary, _unit_weapon_set_secondary, k_unit_weapon_set_count };
 
-enum e_multiplayer_weapon_selection_name
-{
-    _multiplayer_weapon_selection_name_none = 0x10387,
-    _multiplayer_weapon_selection_name_random = 0x40003
-};
+struct s_weapon_set { int weapon_set_name; s_tag_block remaps; };
 
-struct s_weapon_set { int string_id; s_tag_block remaps; };
+// One entry of s_weapon_set::remaps or s_multiplayer_vehicle_set::vehicle_remap_table: the object to replace and its replacement.
+struct s_multiplayer_object_remap_entry { int placed_object_name; int replacement_object_name; };
 
-// One entry of s_weapon_set::remaps: the weapon selection to replace and its replacement.
-struct s_weapon_set_remap { int original_selection; int replacement_selection; };
-
-typedef char weapon_set_remap_size[(sizeof(s_weapon_set_remap) == 8) ? 1 : -1];
+typedef char multiplayer_object_remap_entry_size[(sizeof(s_multiplayer_object_remap_entry) == 8) ? 1 : -1];
 
 #endif // GAME_WEAPON_SET_TYPES_H

@@ -62,21 +62,21 @@ struct XSESSION_SEARCHRESULT {
     XUSER_PROPERTY *pProperties;
 };
 struct XSESSION_SEARCHRESULT_HEADER { unsigned long dwSearchResults; XSESSION_SEARCHRESULT *pResults; };
-struct s_online_search_result {
-    wchar_t name[32]; XSESSION_INFO info;
-    unsigned long public_open,private_open,public_filled,private_filled;
+struct s_online_session_search_result {
+    wchar_t session_name[32]; XSESSION_INFO info;
+    unsigned long open_public_slots,open_private_slots,filled_public_slots,filled_private_slots;
     long property_count; XUSER_PROPERTY properties[3];
     long context_count; XUSER_CONTEXT contexts[2];
 };
-struct s_online_search_results { unsigned long count; s_online_search_result entries[50]; };
+struct s_online_session_search_results { unsigned long result_count; s_online_session_search_result results[50]; };
 struct task {
     char padding[16];
     XSESSION_SEARCHRESULT_HEADER header;
     const void *get_results_buffer() { return &header; }
 };
-struct { task *search_task,*search_by_id_task; } online_session_search_globals;
+struct { task *session_search_overlapped_task,*session_search_by_id_overlapped_task; } online_session_search_globals;
 
-struct game_globals_storage { struct { long game_mode,game_playback,simulation_type; } options; } game;
+struct game_globals_storage { struct { long game_mode,game_playback,game_simulation; } options; } game;
 game_globals_storage *tls_game_globals() { return &game; }
 struct s_campaign_relay_function { int evaluate,flags; };
 const s_campaign_relay_function k_campaign_relay_functions[]={{1,0},{2,3},{0,0}};
@@ -153,14 +153,14 @@ int main() {
     XSESSION_SEARCHRESULT result{{9},1,2,3,4,3,4,contexts,properties};
     task search{{},{1,&result}}, by_id{{},{0,nullptr}};
     online_session_search_globals={&search,&by_id};
-    s_online_search_results output{};
+    s_online_session_search_results output{};
     auto convert=[&](const void *data) { return online_session_build_search_result_from_results_buffer(data,&output); };
-    assert(convert((const char *)&search+8) && output.count==1);
-    auto &first=output.entries[0];
-    assert(first.info.id==9 && first.private_filled==4 && first.context_count==2 && first.property_count==3);
+    assert(convert((const char *)&search+8) && output.result_count==1);
+    auto &first=output.results[0];
+    assert(first.info.id==9 && first.filled_private_slots==4 && first.context_count==2 && first.property_count==3);
     assert(first.contexts[0].dwValue==1 && first.properties[0].dwPropertyId==2);
-    assert(first.properties[0].value.string.pwszData==first.name && first.name[0]==L't');
-    assert(convert((const char *)&by_id+8) && !output.count);
+    assert(first.properties[0].value.string.pwszData==first.session_name && first.session_name[0]==L't');
+    assert(convert((const char *)&by_id+8) && !output.result_count);
     XSESSION_SEARCHRESULT_HEADER too_many{51,nullptr};
     assert(!convert(&too_many));
 

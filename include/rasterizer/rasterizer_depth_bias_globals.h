@@ -3,7 +3,7 @@
 
 extern "C" {
 extern unsigned char g_rasterizer_current_z_buffer_floating_point;
-extern float g_rasterizer_depth_bias;
+extern float g_zero;
 }
 
 #endif

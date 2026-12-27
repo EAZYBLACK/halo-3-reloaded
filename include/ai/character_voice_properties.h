@@ -8,7 +8,7 @@
 // designator at +0x10 and weight at +0x14; cl_engine uses the same 24-byte entries.
 struct s_character_voice
 {
-    s_tag_reference dialogue;
+    s_tag_reference dialogue_reference;
     long designator;
     float weight;
 };

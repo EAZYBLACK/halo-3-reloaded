@@ -15,7 +15,22 @@ enum
     MAXIMUM_DISC_COUNT = 256
 };
 
-struct obstacle_disc
+// bits of disc::flags
+enum
+{
+    _disc_optional_bit = 0,
+    _disc_contains_goal_bit,
+    _disc_blocking_bit,
+    _disc_destroyable_bit,
+    _disc_smashable_bit,
+    _disc_leapable_bit,
+    _disc_vaultable_bit,
+    _disc_hoistable_bit,
+    _disc_mountable_bit,
+    _disc_deceleration_bit
+};
+
+struct disc
 {
     mutable short flags;                         // path_new marks goal-penetrating discs through a const list
     short obstacle_index;                         // NONE until obstacles_recompute groups overlapping discs
@@ -28,13 +43,13 @@ struct obstacles
 {
     short obstacle_count;
     short disc_count;
-    short flag1_count;                            // discs added with flag bit 0
-    short flag8_count;                            // discs added with flag bit 3
-    short unused;                                 // cleared by obstacles_new, never read (March add_disc touches +0..+6 only)
-    obstacle_disc discs[MAXIMUM_DISC_COUNT];
+    short disc_optional_count;                            // discs added with flag bit 0
+    short high_threshold_disc_count;                            // discs added with flag bit 3
+    short medium_threshold_disc_count;                                 // cleared by obstacles_new, never read (March add_disc touches +0..+6 only)
+    disc discs[MAXIMUM_DISC_COUNT];
 };
 
-typedef char obstacle_disc_size[(sizeof(obstacle_disc) == 0x14) ? 1 : -1];
+typedef char obstacle_disc_size[(sizeof(disc) == 0x14) ? 1 : -1];
 typedef char obstacles_size[(sizeof(obstacles) == 0xc + 0x14 * MAXIMUM_DISC_COUNT) ? 1 : -1];
 
 #endif // AI_PATH_OBSTACLE_TYPES_H

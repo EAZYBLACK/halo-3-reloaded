@@ -8,9 +8,9 @@ static __forceinline void values_from_shape_key(long *index, long *surface_index
     *type = (key >> 29) & 7;
 }
 
-static __forceinline unsigned int shape_key_from_values(long index, long surface_index, long type)
+static __forceinline unsigned int shape_key_from_values(long index_value, long sub_index_value, long identifier_value)
 {
-    return index | (surface_index << 16) | (type << 29);
+    return index_value | (sub_index_value << 16) | (identifier_value << 29);
 }
 
 #endif // PHYSICS_HAVOK_SHAPE_KEY_H

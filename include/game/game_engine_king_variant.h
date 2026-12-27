@@ -29,13 +29,36 @@ protected:
     virtual long get_game_engine_name_string_id() const;
     virtual long get_game_engine_default_description_string_id() const;
 public:
+    // values of c_game_engine_king_variant::m_moving_hill_order
+    enum e_king_moving_hill_order_settings
+    {
+        _koth_moving_hill_order_random = 0,
+        _koth_moving_hill_order_sequential,
+        k_number_of_king_moving_hill_order_settings
+    };
+
+    // values of c_game_engine_king_variant::m_moving_hill
+    enum e_king_moving_hill_settings
+    {
+        _koth_moving_hill_off = 0,
+        _koth_moving_hill_10_seconds,
+        _koth_moving_hill_15_seconds,
+        _koth_moving_hill_30_seconds,
+        _koth_moving_hill_1_minute,
+        _koth_moving_hill_2_minute,
+        _koth_moving_hill_3_minute,
+        _koth_moving_hill_4_minute,
+        _koth_moving_hill_5_minute,
+        k_number_of_king_moving_hill_settings
+    };
+
     virtual void initialize();
     virtual void validate();
     virtual void encode(c_bitstream *packet) const;
     virtual void decode(c_bitstream *packet);
     virtual bool can_be_cast_to(e_game_engine_type engine_type, const void **variant) const;
     virtual long get_score_to_win_round() const;
-    void set(const c_game_engine_king_variant *source);
+    void set(const c_game_engine_king_variant *variant);
     void set(const s_game_engine_king_variant_definition *definition);
     short get_score_to_win() const { return m_score_to_win; }
 

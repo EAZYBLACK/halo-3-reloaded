@@ -10,27 +10,27 @@ struct pathfinding_hint_data;
 class c_hint_ref
 {
 public:
-    short structure_bsp_index;
+    short m_structure_index;
     short hint_index;
 
     // March 82e7be40: each halfword is cleared independently.
     __forceinline void clear()
     {
-        structure_bsp_index = -1;
+        m_structure_index = -1;
         hint_index = -1;
     }
 
     // March 82ed0680.
-    __forceinline bool operator==(const c_hint_ref &other) const
+    __forceinline bool operator==(const c_hint_ref &other_ref) const
     {
-        return structure_bsp_index == other.structure_bsp_index && hint_index == other.hint_index;
+        return m_structure_index == other_ref.m_structure_index && hint_index == other_ref.hint_index;
     }
 
     // March 82f1d160.
     __forceinline struct pathfinding_data *pathfinding_data()
     {
         struct pathfinding_data *pathfinding_data_get(short structure_bsp_index);
-        return pathfinding_data_get(structure_bsp_index);
+        return pathfinding_data_get(m_structure_index);
     }
 
     bool valid() const;
@@ -40,9 +40,9 @@ public:
     struct pathfinding_hint_data *get_hint();
 
     // March 82f619c8.
-    __forceinline void set(short bsp_index, short index)
+    __forceinline void set(short structure_index, short index)
     {
-        structure_bsp_index = bsp_index;
+        m_structure_index = structure_index;
         hint_index = index;
     }
 };

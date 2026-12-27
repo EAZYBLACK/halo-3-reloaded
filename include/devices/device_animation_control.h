@@ -3,14 +3,14 @@
 
 struct s_device_animation_control
 {
-    float position;
-    float velocity;
-    float duration;
-    float deceleration_start;
-    float deceleration_duration;
+    float current_position;
+    float current_velocity;
+    float time_remaining;
+    float cruise_start_time;
+    float cruise_end_time;
     float cruise_velocity;
-    float final_velocity;
-    float target_position;
+    float exit_velocity;
+    float exit_pos;
 };
 
 typedef char s_device_animation_control_size_assert[(sizeof(s_device_animation_control) == 0x20) ? 1 : -1];

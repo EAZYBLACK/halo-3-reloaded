@@ -8,10 +8,10 @@
 
 // Functions defined in tu/blamlibxbox/text_group.cpp.
 
-extern "C" bool text_group_verify_digest(const void *data, long size, bool salted,
-    const s_network_http_request_hash *expected, s_network_http_request_hash *actual);
+extern "C" bool security_validate_hash(const void *buffer, long buffer_size, bool use_secret_hash_salt,
+    const s_network_http_request_hash *hash, s_network_http_request_hash *out_actual_hash);
 extern "C" bool multilingual_unicode_string_list_test_string(long tag_index, long string_id);
-extern "C" char *text_group_get_digest_string(const s_network_http_request_hash *digest, char *buffer, long size);
+extern "C" char *security_print_hash(const s_network_http_request_hash *hash, char *buffer, long buffer_length);
 
 #include "text/language_pack.h"
 
@@ -24,21 +24,21 @@ struct s_string_reference
 
 // The unic (multilingual unicode string list) tag. Only the per-language runs are used; the strings
 // themselves live in the language packs of the globals tag. The block and data ahead of them are unread here.
-struct s_string_definition
+struct s_multilingual_unicode_string_list_group_header
 {
     s_tag_block string_references;
-    s_tag_data string_data_utf8;
-    s_string_reference languages[12];
+    s_tag_data text_data;
+    s_string_reference language_pack_offsets[12];
 };
 
-typedef char s_string_definition_languages_offset[(sizeof(void *) != 4 || offsetof(s_string_definition, languages) == 0x20) ? 1 : -1];
+typedef char s_string_definition_language_pack_offsets_offset[(sizeof(void *) != 4 || offsetof(s_multilingual_unicode_string_list_group_header, language_pack_offsets) == 0x20) ? 1 : -1];
 
-extern "C" bool string_list_get_normal_string(long string_list_index, long string_id, c_static_wchar_string<256> *string);
-extern "C" bool string_list_get_normal_string_by_language(long tag_index, long string_id, long language, c_static_wchar_string<256> *string);
-extern "C" bool text_group_get_string(long tag_index, long string_id, c_static_wchar_string<1024> *string);
-extern "C" bool string_list_get_interface_string_by_language(long tag_index, long string_id, long language, c_static_wchar_string<1024> *string);
+extern "C" bool string_list_get_normal_string(long tag_index, long string, c_static_wchar_string<256> *buffer);
+extern "C" bool string_list_get_normal_string_by_language(long tag_index, long string, long language, c_static_wchar_string<256> *buffer);
+extern "C" bool string_list_get_interface_string(long tag_index, long string, c_static_wchar_string<1024> *buffer);
+extern "C" bool string_list_get_interface_string_by_language(long tag_index, long string, long language, c_static_wchar_string<1024> *buffer);
 
 // The language whose pack is loaded (main_game.cpp).
-extern long g_loaded_language_index;
+extern long g_active_language_pack;
 
 #endif // TEXT_TEXT_GROUP_H

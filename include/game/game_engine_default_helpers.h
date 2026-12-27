@@ -17,12 +17,12 @@ static __forceinline long player_index_from_user_index_render(long user_index)
 {
     long result = -1;
     if (user_index != -1)
-        result = tls_player_mapping_globals()->player_indices[user_index];
+        result = tls_player_mapping_globals()->output_user_player_mapping[user_index];
     return result;
 }
 
 // Preserve the accepted legacy caller ABI until its owner and callers are unified.
-extern "C" void game_results_try_and_grant_achievement(long player_index, long achievement);
+extern "C" void game_grant_achievement_to_player(long player_index, long achievement);
 
 
 #endif

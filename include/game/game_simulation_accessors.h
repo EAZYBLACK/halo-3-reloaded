@@ -6,7 +6,7 @@
 
 static __forceinline e_game_simulation_type game_simulation_get()
 {
-    return (e_game_simulation_type)game_globals->options.simulation_type;
+    return (e_game_simulation_type)game_globals->options.game_simulation;
 }
 
 #endif

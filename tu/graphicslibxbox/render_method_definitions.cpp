@@ -21,12 +21,12 @@ static unsigned long render_method_definitions_submit_group_tag(long tag_index)
     short salt = (short)(tag_index >> 16);
     long index = (short)(tag_index & 0xffff);
     const cache_file_tag_instance *instance = &global_tag_instances[index];
-    const cache_file_tag_group *group = &g_cache_file_globals.tags_header->groups[instance->group_index];
+    const s_cache_file_tag_group *group = &g_cache_file_globals.tags_header->groups[instance->group_index];
     return group->group_tags[0];
 }
-bool c_render_method::get_is_decal(long index)
+bool c_render_method::get_is_decal(long tag_index)
 {
-    bool result = index != -1 && render_method_definitions_submit_group_tag(index) == 'rmd ';
+    bool result = tag_index != -1 && render_method_definitions_submit_group_tag(tag_index) == 'rmd ';
     return result;
 }
 
@@ -59,44 +59,44 @@ bool s_render_method_postprocess_definition::query_texture_transform(
 {
     bool result = false;
     real_vector4d local = { 1.0f, 1.0f, 0.0f, 0.0f };
-    short texture_index = query_constants[property];
+    short texture_index = m_runtime_queryable_properties[property];
     if (texture_index != -1)
     {
-        const s_render_method_texture *t = (const s_render_method_texture *)tag_block_get_element_with_size(
-            &textures, texture_index, sizeof(s_render_method_texture));
+        const s_render_method_postprocess_texture *t = (const s_render_method_postprocess_texture *)tag_block_get_element_with_size(
+            &m_textures, texture_index, sizeof(s_render_method_postprocess_texture));
         if (bitmap_index != 0)
-            *bitmap_index = t->bitmap.index;
+            *bitmap_index = t->bitmap_reference.index;
         if (mipmap != 0)
-            *mipmap = t->index;
-        if (t->transform != 255)
+            *mipmap = t->bitmap_index;
+        if (t->texture_transform_constant_index != 255)
         {
-            local = *(const real_vector4d *)tag_block_get_element_with_size(&real_constants, t->transform, sizeof(real_vector4d));
-            if ((t->functions >> 10) > 0)
+            local = *(const real_vector4d *)tag_block_get_element_with_size(&m_real_constants, t->texture_transform_constant_index, sizeof(real_vector4d));
+            if ((t->texture_transform_overlay_index >> 10) > 0)
             {
-                for (long i = t->functions & 1023; i < (t->functions & 1023) + (t->functions >> 10); i++)
+                for (long i = t->texture_transform_overlay_index & 1023; i < (t->texture_transform_overlay_index & 1023) + (t->texture_transform_overlay_index >> 10); i++)
                 {
                     const s_render_method_animated_parameter *p =
                         (const s_render_method_animated_parameter *)tag_block_get_element_with_size(
-                            &animations, i, sizeof(s_render_method_animated_parameter));
+                            &m_overlays, i, sizeof(s_render_method_animated_parameter));
                     float value = evaluate_function(-1, p);
-                    switch (p->type)
+                    switch (p->m_parameter_type)
                     {
-                    case 2:
+                    case _render_method_animated_parameter_type_scale_uniform:
                         local.i = local.j = value;
                         break;
-                    case 3:
+                    case _render_method_animated_parameter_type_scale_x:
                         local.i = value;
                         break;
-                    case 4:
+                    case _render_method_animated_parameter_type_scale_y:
                         local.j = value;
                         break;
-                    case 5:
+                    case _render_method_animated_parameter_type_translation_x:
                         local.k = value;
                         break;
-                    case 6:
+                    case _render_method_animated_parameter_type_translation_y:
                         local.l = value;
                         break;
-                    case 7:
+                    case _render_method_animated_parameter_type_frame_index:
                         if (mipmap != 0 && bitmap_index != 0)
                         {
                             const bitmap_group *group = TAG_GET('bitm', const bitmap_group, *bitmap_index);

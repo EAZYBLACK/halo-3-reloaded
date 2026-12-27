@@ -3,17 +3,17 @@
 
 class c_camera_pan_navigator {
 public:
-    bool set_parameters(float duration, float acceleration_time, float deceleration_time, float initial_scale, float final_scale);
-    float evaluate(long ticks);
+    bool set_parameters(float total_time, float ease_in_time, float ease_out_time, float start_velocity_scale, float end_velocity_scale);
+    float evaluate(long current_tick_count);
 private:
-    float m_initial_velocity;
-    float m_velocity;
-    float m_acceleration;
-    float m_deceleration;
-    short m_acceleration_ticks;
-    short m_deceleration_ticks;
+    float m_a;
+    float m_x;
+    float m_magic_a;
+    float m_magic_b;
+    short m_ease_in_ticks;
+    short m_ease_out_ticks;
     short m_total_ticks;
-    bool m_valid;
+    bool m_initialized;
 };
 
 #endif

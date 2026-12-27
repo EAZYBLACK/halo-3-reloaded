@@ -4,8 +4,8 @@
 struct s_dynamic_render_target {
     unsigned short identifier;
     unsigned short padding;
-    long reference;
-    long type;
+    long frame_allocated;
+    long target_type;
     c_rasterizer_texture_ref accumulation_texture, albedo_texture, normal_texture;
     D3DSurface *accumulation_surface, *albedo_surface, *normal_surface, *depth_surface;
 };
@@ -17,11 +17,12 @@ struct s_dynamic_render_target {
 class c_dynamic_render_targets {
     static c_static_array<long, 6> m_used_targets;
     static s_data_array *m_targets;
-    friend void dynamic_render_targets_set_accumulation_texture();
-    static __forceinline s_dynamic_render_target *get_target(long target_index) {
-        return datum_get<s_dynamic_render_target>(m_targets, target_index);
+    friend void set_texture_proc_render_cortana();
+    static __forceinline s_dynamic_render_target *get_target(long target_handle) {
+        return datum_get<s_dynamic_render_target>(m_targets, target_handle);
     }
 public:
+    static long allocated_flags;
 #if !defined(_XBOX) || defined(__clang__)
     static __forceinline const c_static_array<long, 6> &target_indices() { return m_used_targets; }
     static __forceinline s_data_array *&target_data() { return m_targets; }

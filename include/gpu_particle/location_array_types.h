@@ -8,10 +8,7 @@ struct s_location;
 struct s_location_array {
     char name[32];
     long maximum_count;
-    union {
-        long size;
-        long element_size;
-    };
+    long size;
     unsigned char alignment_bits;
     unsigned char valid;
     unsigned short flags;

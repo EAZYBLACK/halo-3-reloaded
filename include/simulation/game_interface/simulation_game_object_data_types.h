@@ -2,47 +2,48 @@
 #define SIMULATION_GAME_INTERFACE_SIMULATION_GAME_OBJECT_DATA_TYPES_H
 
 #include "math/real_math_types.h"
+#include "simulation/game_interface/simulation_game_object_update_flags.h"
 #include <stddef.h>
 
 struct s_simulation_object_creation_data
 {
     long scenario_datum_index;
     short map_variant_index;
-    bool allow_duplicate_scenario_objects;
+    bool object_respawned;
     bool object_is_respawned;
-    long definition_index;
+    long object_definition_index;
     long child_variant_index;
 };
 
 struct s_simulation_object_state_data
 {
-    real_point3d position;
+    real_point3d relative_position;
     real_vector3d forward;
     real_vector3d up;
     float scale;
     real_vector3d translational_velocity;
     real_vector3d angular_velocity;
     float body_vitality;
-    bool body_stun_ticks_zero;
+    bool body_stun_ticks_is_zero;
     float shield_vitality;
-    bool shield_stun_ticks_zero;
-    bool shield_stunned;
+    bool shield_stun_ticks_is_zero;
+    bool shield_charging;
     bool shield_depleted;
     bool dead;
-    short destroyed_regions;
+    short owner_team_index;
     unsigned char region_count;
-    unsigned char region_states[16];
+    unsigned char region_state[16];
     unsigned char constraint_count;
     unsigned short destroyed_constraints;
     unsigned short loosened_constraints;
     long parent_entity_index;
     long parent_gamestate_index;
     long parent_node_index;
-    bool parent_attached;
-    real_point3d parent_position;
-    real_vector3d parent_up;
-    real_vector3d parent_forward;
-    unsigned short multiplayer_flags;
+    bool initial_attachment;
+    real_point3d position_at_attachment_time;
+    real_vector3d up_at_attachment_time;
+    real_vector3d forward_at_attachment_time;
+    unsigned short multiplayer_object_data_flags;
     short map_variant_index;
 };
 

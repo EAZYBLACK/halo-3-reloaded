@@ -82,7 +82,7 @@ enum {
 #include "cseries/language_types.h"
 
 struct csstrtok_data {
-    char *next;
+    char *next_string;
 };
 
 static __forceinline unsigned int csstrnlen(const char *string, unsigned int size) {
@@ -99,13 +99,13 @@ static __forceinline void *csmemset(void *buffer, int value, unsigned int size) 
     return memset(buffer, value, size);
 }
 
-char *csstrtok(char *data, const char *delimiters, bool skip_delimiters, csstrtok_data *state);
+char *csstrtok(char *s, const char *delimiters, bool skip_multiple_delimiters, csstrtok_data *data);
 char *csstrnlwr(char *string, unsigned int size);
 char *csnzprintf(char *buffer, unsigned int size, const char *format, ...);
 void cseries_dispose(void);
 int ascii_stricmp(const char *first, const char *second);
 int csstricmp(const char *s1, const char *s2);
-int csstrnicmp(const char *s1, const char *s2, unsigned int n);
+int csstrnicmp(const char *s1, const char *s2, unsigned int count);
 char *csstrnzcat(char *destination, const char *source, unsigned int size);
 
 // Array overload keeps the destination capacity with its storage.
@@ -118,14 +118,14 @@ static __forceinline char *csstrnzcat(char (&destination)[size], const char *sou
     return result;
 }
 char *csnzappendf(char *buffer, unsigned int size, const char *format, ...);
-const char *get_language_suffix(e_language language, bool english_no_suffix);
+const char *get_language_suffix(e_language language, bool english_is_empty);
 const char *get_language_iso_639_1_name(e_language language);
 e_language get_e_language_from_xbox_language(unsigned long xbox_language);
 
 // Functions defined in tu/blamlibxbox/cseries.cpp that other units call.
 
 extern "C" int get_dense_index_from_xbox_value(int xbox_value);
-extern "C" unsigned char scenario_tags_try_and_load(long campaign_id, long map_id, char const *scenario_path);
+extern "C" unsigned char scenario_load(long campaign_id, long map_id, char const *scenario_path);
 
 // Data defined in tu/blamlibxbox/cseries.cpp that other units use.
 

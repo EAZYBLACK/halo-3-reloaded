@@ -91,7 +91,7 @@ static void draw_startup_motd(s_frame *frame, const guide_view *view, bool inter
     text(&content, body, font, x, body_top, inset, body_bottom, 0xffbbe5f6, _text_justification_left, true);
 
     wchar_t prompt[] = L"  Continue";
-    prompt[0] = guide_prompt_character(port_input_last_source_is_kbm() != 0, _ui_character_a_button);
+    prompt[0] = guide_prompt_character(port_input_last_source_is_kbm() != 0, _unicode_private_font_icon_a_button);
     const wchar_t *label = prompt[0] ? prompt : prompt + 2;
     const float start = inset - text_width(frame, label, k_font_body);
     text(frame, label, k_font_body, start - 8, 575, inset, 607, cyan, _text_justification_right, false);

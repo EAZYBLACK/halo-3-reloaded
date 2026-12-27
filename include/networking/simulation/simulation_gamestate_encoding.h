@@ -5,11 +5,11 @@
 
 // The queue and object-state codecs use a 16-bit datum identifier followed
 // by an 11-bit absolute index (the gamestate entity table has 2048 slots).
-__forceinline void simulation_gamestate_index_decode(c_bitstream *packet, long *gamestate_index)
+__forceinline void simulation_gamestate_index_decode(c_bitstream *bitstream, long *gamestate_index_out)
 {
-    long identifier = packet->read_integer("gamestgate-index-id", 16);
-    long absolute_index = packet->read_integer("gamestate-index-absolute", 11);
-    *gamestate_index = (identifier << 16) | absolute_index;
+    long identifier = bitstream->read_integer("gamestgate-index-id", 16);
+    long absolute_index = bitstream->read_integer("gamestate-index-absolute", 11);
+    *gamestate_index_out = (identifier << 16) | absolute_index;
 }
 
 #endif

@@ -10,6 +10,7 @@
 #include "bitmaps/bitmaps.h"
 #include "bitmaps/bitmap_xenon_cache_builder.h"
 #include "bitmaps/s3tc/s3tc.h"
+#include "cseries/cseries.h"
 using HaloS3TC::S3TC_COLOR;
 using HaloS3TC::S3TCBlockRGB;
 using HaloS3TC::S3TCBlockAlpha3;
@@ -76,7 +77,7 @@ static __forceinline unsigned long bitmap_xenon_cache_builder_pixel_offset(const
 }
 static __forceinline void bitmap_xenon_cache_builder_decode_block_alpha4(const unsigned char *block,S3TC_COLOR *color,short u,short v) {
     HaloS3TC::DecodeBlockRGB__single_pixel(&((const HaloS3TC::S3TCBlockAlpha4 *)block)->rgb,color,u,v,false);
-    unsigned char alpha=(unsigned char)((((const HaloS3TC::S3TCBlockAlpha4 *)block)->alpha[v]>>(unsigned short)(u*4))&15);
+    unsigned char alpha=(unsigned char)((((const HaloS3TC::S3TCBlockAlpha4 *)block)->alphabm[v]>>(unsigned short)(u*4))&15);
     color->alpha=(unsigned char)((alpha<<4)|alpha);
 }
 #if !defined(_XBOX) || defined(__clang__)
@@ -103,13 +104,13 @@ static void bitmap_xenon_element_to_host(long format, const unsigned char *sourc
         bitmap_xenon_swap16(element, 1); break;
     case _bitmap_format_x8r8g8b8: case _bitmap_format_a8r8g8b8:
         bitmap_xenon_swap32(element, 1); break;
-    case _bitmap_format_rgbfp32: bitmap_xenon_swap32(element, 3); break;
+    case _bitmap_format_SOFTWARE_rgbfp32: bitmap_xenon_swap32(element, 3); break;
     case _bitmap_format_abgrfp32: bitmap_xenon_swap32(element, 4); break;
     case _bitmap_format_abgrfp16: bitmap_xenon_swap16(element, 4); break;
     case _bitmap_format_dxt1: bitmap_xenon_rgb_block_to_host(element); break;
     case _bitmap_format_dxt3: bitmap_xenon_swap16(element, 4); bitmap_xenon_rgb_block_to_host(element + 8); break;
     case _bitmap_format_dxt5: bitmap_xenon_rgb_block_to_host(element + 8); break;
-    case _bitmap_format_dxt5a: case _bitmap_format_dxt5a_alpha: case _bitmap_format_dxt5a_mono:
+    case _bitmap_format_dxt5a: case _bitmap_format_dxt5a_alpha_only: case _bitmap_format_dxt5a_monochrome_only:
         bitmap_xenon_swap32(element, 2); break;
     case _bitmap_format_dxn_mono_alpha: bitmap_xenon_swap32(element, 4); break;
     default: break; // byte texels (a8, y8, ay8, v8u8, q8w8v8u8) and formats the decoder does not read
@@ -124,10 +125,10 @@ real_argb_color bitmap_2d_xenon_get_real_pixel(const bitmap_data *bitmap,void *t
     result.alpha=1.0f;
     result.red=0.0f; result.green=0.0f; result.blue=0.0f;
     D3DBaseTexture *texture=(D3DBaseTexture *)texture_data;
-    if (bitmap->type==1) return result;
-    if (bitmap->type==0 && slice!=0) return result;
-    if (bitmap->type==2 && (slice<0 || slice>=6)) return result;
-    if (bitmap->type==3 && (slice<0 || slice>=bitmap->depth)) return result;
+    if (bitmap->type==_bitmap_type_3d) return result;
+    if (bitmap->type==_bitmap_type_2d && slice!=0) return result;
+    if (bitmap->type==_bitmap_type_cube_map && (slice<0 || slice>=6)) return result;
+    if (bitmap->type==_bitmap_type_array && (slice<0 || slice>=bitmap->depth)) return result;
     if (!((texture->Format.BaseAddress) || (texture->Format.MipAddress))) return result;
     {
         level=bitmap_xenon_cache_builder_pin(level,texture->Format.MinMipLevel,texture->Format.MaxMipLevel);
@@ -150,7 +151,7 @@ real_argb_color bitmap_2d_xenon_get_real_pixel(const bitmap_data *bitmap,void *t
         XGGetBlockDimensions(format,&block_width,&block_height);
         unsigned long offset;
         XGMIPTAIL_DESC tail;
-        if (bitmap->runtime_flags & 8)
+        if (bitmap->more_flags & FLAG(_bitmap_xenon_tiled_bit))
             offset=bitmap_xenon_cache_builder_pixel_offset(bitmap,texture,level,format,x,y,block_width,block_height,desc,pixel,tail,true);
         else
             offset=bitmap_xenon_cache_builder_pixel_offset(bitmap,texture,level,format,x,y,block_width,block_height,desc,pixel,tail,false);
@@ -223,7 +224,7 @@ real_argb_color bitmap_2d_xenon_get_real_pixel(const bitmap_data *bitmap,void *t
             result.green=(float)value[1]*(1.0f/127.0f);
             result.red=(float)value[0]*(1.0f/127.0f); break;
         }
-        case _bitmap_format_rgbfp32: {
+        case _bitmap_format_SOFTWARE_rgbfp32: {
             const float *value=(const float *)pixel;
             result.red=value[0]; result.green=value[1]; result.blue=value[2]; break;
         }
@@ -240,8 +241,8 @@ real_argb_color bitmap_2d_xenon_get_real_pixel(const bitmap_data *bitmap,void *t
         case _bitmap_format_dxt3:
         case _bitmap_format_dxt5:
         case _bitmap_format_dxt5a:
-        case _bitmap_format_dxt5a_alpha:
-        case _bitmap_format_dxt5a_mono:
+        case _bitmap_format_dxt5a_alpha_only:
+        case _bitmap_format_dxt5a_monochrome_only:
         case _bitmap_format_dxn_mono_alpha: {
             S3TC_COLOR color;
             x&=3; y&=3;
@@ -257,11 +258,11 @@ real_argb_color bitmap_2d_xenon_get_real_pixel(const bitmap_data *bitmap,void *t
                 color.blue=color.green=color.red=color.alpha=
                     (unsigned char)HaloS3TC::decode_xenon_dxt5a_block_single_pixel(pixel,x,y);
                 break;
-            case _bitmap_format_dxt5a_mono:
+            case _bitmap_format_dxt5a_monochrome_only:
                 color.blue=color.green=color.red=(unsigned char)HaloS3TC::decode_xenon_dxt5a_block_single_pixel(pixel,x,y);
                 color.alpha=255;
                 break;
-            case _bitmap_format_dxt5a_alpha:
+            case _bitmap_format_dxt5a_alpha_only:
                 color.blue=color.green=color.red=0;
                 color.alpha=(unsigned char)HaloS3TC::decode_xenon_dxt5a_block_single_pixel(pixel,x,y);
                 break;
@@ -278,17 +279,17 @@ real_argb_color bitmap_2d_xenon_get_real_pixel(const bitmap_data *bitmap,void *t
         default: result.alpha=result.green=result.blue=result.red=0.0f; break;
         }
         switch (bitmap->curve) {
-        case 1:
+        case _bitmap_curve_xrgb_gamma2:
             result.red=convert_xrgb_to_linear(result.red);
             result.green=convert_xrgb_to_linear(result.green);
             result.blue=convert_xrgb_to_linear(result.blue);
         break;
-        case 5:
+        case _bitmap_curve_srgb_gamma22:
             result.red=pow(result.red,2.2f);
             result.green=pow(result.green,2.2f);
             result.blue=pow(result.blue,2.2f);
         break;
-        case 2:
+        case _bitmap_curve_gamma2:
             result.red=(float)fabs(result.red)*result.red;
             result.green=(float)fabs(result.green)*result.green;
             result.blue=(float)fabs(result.blue)*result.blue;

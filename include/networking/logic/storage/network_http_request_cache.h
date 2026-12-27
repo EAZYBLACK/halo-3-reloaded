@@ -8,20 +8,20 @@
 class c_network_http_request_description;
 struct s_network_http_request_hash;
 
-void network_http_request_cache_add_file_to_cache(const c_network_http_request_description *description, const void *data,
-    long size, s_network_http_request_hash *hash);
+void network_http_request_cache_add_file_to_cache(const c_network_http_request_description *file_to_add, const void *buffer,
+    long size, s_network_http_request_hash *out_file_hash);
 
 struct s_network_request_cache_entry
 {
-    c_static_string<256> name;
-    unsigned char digest[20];
+    c_static_string<256> url;
+    unsigned char file_hash[20];
 };
 
 // network_update clears the whole cache once the first entry is older than the configured interval.
 struct s_network_request_cache_globals
 {
-    s_network_request_cache_entry entries[32];
-    unsigned long first_entry_time;
+    s_network_request_cache_entry cache_array[32];
+    unsigned long time_of_first_entry_add;
 };
 
 typedef char network_request_cache_entry_size[(sizeof(s_network_request_cache_entry) == 276) ? 1 : -1];

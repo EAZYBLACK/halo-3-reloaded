@@ -10,73 +10,68 @@ struct s_kerning_pair
     signed char offset;
 };
 
-struct s_font_package_entry
+struct s_font_package_font
 {
     long header_offset;
     long header_size;
-    short first_character;
-    short character_count;
+    short package_table_index;
+    short package_table_count;
 };
 
-struct s_font_package_header
+struct s_font_package_file_header
 {
     unsigned long version;
     long font_count;
-    s_font_package_entry fonts[16];
-    long font_indices[16];
-    unsigned long data_offset;
-    long data_size;
-    long package_size;
-    long character_count;
+    s_font_package_font fonts[16];
+    long font_mapping[16];
+    unsigned long header_data_offset;
+    long header_data_size;
+    long package_table_offset;
+    long package_table_count;
 };
 
-typedef s_font_package_header s_font_package;
 
 struct s_font_globals {
     signed char initialized;
-    bool use_cached_fonts;
-    signed char disabled;
-    bool has_failed;
+    bool cached_to_hard_drive;
+    signed char emergency_mode;
+    bool fonts_unavailable;
     long language;
-    long failure_count;
+    long failure_retry_count;
     c_synchronized_long async_error;
-    s_font_cache_file file;
-    s_font_package_header *package;
+    s_font_loading_state package_loading_state;
+    s_font_package_file_header *package_file_header;
     union
     {
-        char package_buffer[0x8000];
-        s_font_package_header package_header;
+        char header_storage[0x8000];
+        s_font_package_file_header package_header;
     };
 };
 
 struct s_font_header
 {
     unsigned long version;
-    char name[32];
+    char debug_name[32];
     short ascending_height;
     short descending_height;
     short leading_height;
-    union
-    {
-        short maximum_kerning;
-        short leading_width;
-    };
+    short leading_width;
     unsigned long kerning_pairs_offset;
     long kerning_pair_count;
     unsigned char character_first_kerning_pair_index[256];
-    unsigned long character_data_offset;
+    unsigned long location_table_offset;
+    long location_table_count;
     long character_count;
-    long character_data_count;
-    long character_data_size;
-    long packed_data_size;
-    unsigned long fallback_character;
-    long maximum_character_width;
-    long maximum_character_height;
-    long maximum_character_data_size;
-    long reserved;
+    long character_data_offset;
+    long character_data_size_bytes;
+    unsigned long no_such_character_data_location;
+    long maximum_packed_pixel_size_bytes;
+    long maximum_unpacked_pixel_size_bytes;
+    long total_packed_pixel_size_bytes;
+    long total_unpacked_pixel_size_bytes;
 };
 
 typedef char font_header_size[(sizeof(s_font_header) == 0x15c) ? 1 : -1];
-typedef char font_globals_package_offset[(sizeof(void *) != 4 || offsetof(s_font_globals, package) == 0x158) ? 1 : -1];
+typedef char font_globals_package_file_header_offset[(sizeof(void *) != 4 || offsetof(s_font_globals, package_file_header) == 0x158) ? 1 : -1];
 
 #endif

@@ -98,24 +98,24 @@ phys_job_queue::job_status phys_job_queue::finish_job_get_next(worker_thread_kin
       if (thread_type == (worker_thread_kind)-1) {
         release_one_waiting_thread((worker_thread_kind)new_job_entry.m_job_thread_type, data);
         unlock_job_queue(queue_lock_buf);
-        return (job_status)1;
+        return JOB_STATUS_NONE_READY;
       }
       data->m_active_job_count--;
       done_job = 0;
     }
-    if (find_next_job(thread_type, next_job_entry, data) == (job_status)0) {
+    if (find_next_job(thread_type, next_job_entry, data) == JOB_QUEUE_HAS_WORK) {
       release_one_waiting_thread(thread_type, data);
       unlock_job_queue(queue_lock_buf);
-      return (job_status)0;
+      return JOB_QUEUE_HAS_WORK;
     }
     if (data->m_active_job_count == 0 && all_queues_empty(data)) {
       release_waiting_threads(data);
       unlock_job_queue(queue_lock_buf);
-      return (job_status)3;
+      return JOB_QUEUE_DRAINED;
     }
-    if (job_wait_status == (job_wait_mode)1) {
+    if (job_wait_status == JOB_WAIT_NONE) {
       unlock_job_queue(queue_lock_buf);
-      return (job_status)1;
+      return JOB_STATUS_NONE_READY;
     }
     data->m_cpu_threads_waiting++;
     unlock_job_queue(queue_lock_buf);
@@ -176,19 +176,19 @@ phys_job_queue::job_status phys_job_queue::add_job_get_next(job_kind job_thread_
     }
     job_status result = find_next_job(thread_type, job_slot_io, data);
     first_pass = false;
-    if (result == (job_status)0) {
+    if (result == JOB_QUEUE_HAS_WORK) {
       release_one_waiting_thread(thread_type, data);
       unlock_job_queue(queue_lock_buf);
-      return (job_status)0;
+      return JOB_QUEUE_HAS_WORK;
     }
     if (data->m_active_job_count == 0 && all_queues_empty(data)) {
       release_waiting_threads(data);
       unlock_job_queue(queue_lock_buf);
-      return (job_status)3;
+      return JOB_QUEUE_DRAINED;
     }
-    if (job_wait_status == (job_wait_mode)1) {
+    if (job_wait_status == JOB_WAIT_NONE) {
       unlock_job_queue(queue_lock_buf);
-      return (job_status)1;
+      return JOB_STATUS_NONE_READY;
     }
     data->m_cpu_threads_waiting++;
     unlock_job_queue(queue_lock_buf);

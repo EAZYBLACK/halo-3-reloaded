@@ -98,26 +98,26 @@ struct s_tag_reference {
 
 struct s_tag_data {
     long size;
-    long flags;
-    long stream_position;
+    long internal_flags;
+    long file_offset;
     TAG_POINTER(void) address;
     TAG_POINTER(void) definition;
 };
 
 struct cache_file_tag_instance {
     short group_index;
-    unsigned short salt;
+    unsigned short tag_index_datum_header;
     TAG_POINTER(void) definition;
 };
 
-struct cache_file_tag_group {
+struct s_cache_file_tag_group {
     unsigned long group_tags[3];
     long name;
 };
 
-struct global_tag_index {
-    unsigned long group;
-    long index;
+struct s_cache_file_global_tag_index {
+    unsigned long group_tag;
+    long tag_index;
 };
 
 struct tag_iterator {
@@ -125,8 +125,8 @@ struct tag_iterator {
     unsigned long : 32;
     unsigned long : 32;
     long index;
-    long next_index;
-    unsigned long group_tag;
+    long absolute_index;
+    unsigned long key_group_tag;
 };
 
 typedef char tag_types_size_tag_block[(sizeof(s_tag_block) == 12) ? 1 : -1];
@@ -134,7 +134,7 @@ typedef char tag_types_size_typed_tag_block[(sizeof(c_typed_tag_block<long>) == 
 typedef char tag_types_size_tag_reference[(sizeof(s_tag_reference) == 16) ? 1 : -1];
 typedef char tag_types_size_tag_data[(sizeof(s_tag_data) == 20) ? 1 : -1];
 typedef char tag_types_size_tag_instance[(sizeof(cache_file_tag_instance) == 8) ? 1 : -1];
-typedef char tag_types_size_tag_group[(sizeof(cache_file_tag_group) == 16) ? 1 : -1];
+typedef char tag_types_size_tag_group[(sizeof(s_cache_file_tag_group) == 16) ? 1 : -1];
 typedef char tag_types_size_tag_iterator[(sizeof(tag_iterator) == 20) ? 1 : -1];
 
 #endif // TAG_FILES_TAG_TYPES_H

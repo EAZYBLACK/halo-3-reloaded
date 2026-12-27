@@ -19,7 +19,7 @@ area_definition *zone_get_area(short zone_index, short area_index)
 {
     area_definition *area = 0;
     scenario *scenario_data = global_scenario_get();
-    if (zone_index >= 0 && zone_index < scenario_data->zones.count)
+    if (zone_index >= 0 && zone_index < scenario_data->ai_zones.count)
     {
         zone_definition *zone = zone_definition_get((unsigned short)zone_index);
         if (area_index >= 0 && area_index < zone->areas.count)

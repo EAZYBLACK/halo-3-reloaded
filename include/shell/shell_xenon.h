@@ -63,7 +63,7 @@ extern "C" int shell_start_main_thread(void);
 extern "C" int main(void);
 extern "C" void shell_test_dvd_presence(void);
 extern "C" void shell_dispose(void);
-extern "C" unsigned char shell_initialize(long parameter);
+extern "C" unsigned char shell_initialize(long null_device);
 
 class c_shell_physical_memory_stage;
 

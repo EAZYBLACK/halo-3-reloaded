@@ -36,10 +36,10 @@ void c_havok_memory_pool::allocate_chunk_batch(void **blocks, int count, int siz
 {
   c_havok_memory_pool *self = this;
   for (int allocation_index = 0; allocation_index < count; allocation_index++) {
-    blocks[allocation_index] = self->allocate_chunk(size, (phys_memory_class)0);
+    blocks[allocation_index] = self->allocate_chunk(size, PHYS_MEM_ROOT);
     if (blocks[allocation_index] == 0) {
       for (int next_index = allocation_index - 1; next_index >= 0; next_index--) {
-        self->free_chunk(blocks[next_index], size, (phys_memory_class)0);
+        self->free_chunk(blocks[next_index], size, PHYS_MEM_ROOT);
         blocks[next_index] = 0;
       }
       return;
@@ -51,7 +51,7 @@ void c_havok_memory_pool::free_chunk_batch(void **blocks, int count, int size)
 {
   c_havok_memory_pool *self = this;
   for (int allocation_index = 0; allocation_index < count; allocation_index++)
-    self->free_chunk(blocks[allocation_index], size, (phys_memory_class)0);
+    self->free_chunk(blocks[allocation_index], size, PHYS_MEM_ROOT);
 }
 
 static __forceinline long havok_startup_pool_allocation_end(const long &start, unsigned long count)
@@ -70,7 +70,7 @@ void *c_havok_memory_pool::aligned_allocate(int alignment, int nbytes, phys_memo
   havok_critical_section_enter(&m_critical_section);
   if (can_create_additional_allocation_record()) {
     for (long allocation_index = 0; allocation_index < m_current_allocation_count; allocation_index++) {
-      long start = get_allocation(allocation_index)->start;
+      long start = get_allocation(allocation_index)->address;
       if (start >= previous_end + nbytes) {
         s_allocation gap_allocation;
         result = alignedAllocateInSpace(&gap_allocation, alignment, nbytes, previous_end, start);
@@ -100,7 +100,7 @@ void c_havok_memory_pool::aligned_deallocate(void *pointer)
 {
   havok_critical_section_enter(&m_critical_section);
   for (long allocation_index = 0; allocation_index < m_current_allocation_count; allocation_index++) {
-    if (m_buffer + get_allocation(allocation_index)->start == pointer) {
+    if (m_buffer + get_allocation(allocation_index)->address == pointer) {
       for (long next_index = allocation_index; next_index < m_current_allocation_count - 1; next_index++)
         *get_allocation(next_index) = *get_allocation(next_index + 1);
       m_current_allocation_count = m_current_allocation_count - 1;

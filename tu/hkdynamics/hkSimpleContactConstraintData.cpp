@@ -106,17 +106,17 @@ void phys_simple_contact_data::collision_response_begin_callback(const phys_cont
     phys_atom *atom = instance->m_constraint_modifiers;
     while (atom->is_modifier_type()) {
         switch (atom->get_type_id()) {
-        case 24: {
+        case phys_atom::ATOM_MOD_MASS_CHANGER: {
             phys_mass_changer_atom *c = reinterpret_cast<phys_mass_changer_atom *>(atom);
             c->collision_response_begin_callback(cp, init_input_a, body_vel_a, init_input_b, body_vel_b);
             break;
         }
-        case 23: {
+        case phys_atom::ATOM_MOD_SOFT_CONTACT: {
             phys_soft_contact_modifier_atom *c = reinterpret_cast<phys_soft_contact_modifier_atom *>(atom);
             c->collision_response_begin_callback(cp, init_input_a, body_vel_a, init_input_b, body_vel_b);
             break;
         }
-        case 26: {
+        case phys_atom::ATOM_MOD_MOVING_SURFACE: {
             phys_moving_surface_atom *c = reinterpret_cast<phys_moving_surface_atom *>(atom);
             c->collision_response_begin_callback(cp, init_input_a, body_vel_a, init_input_b, body_vel_b);
             break;
@@ -138,17 +138,17 @@ void phys_simple_contact_data::collision_response_end_callback(class phys_contac
     phys_atom *atom = instance->m_constraint_modifiers;
     while (atom->is_modifier_type()) {
         switch (atom->get_type_id()) {
-        case 23: {
+        case phys_atom::ATOM_MOD_SOFT_CONTACT: {
             phys_soft_contact_modifier_atom *c = reinterpret_cast<phys_soft_contact_modifier_atom *>(atom);
             c->collision_response_end_callback(p0, p1, p2, p3, p4, p5);
             break;
         }
-        case 24: {
+        case phys_atom::ATOM_MOD_MASS_CHANGER: {
             phys_mass_changer_atom *c = reinterpret_cast<phys_mass_changer_atom *>(atom);
             c->collision_response_end_callback(p0, p1, p2, p3, p4, p5);
             break;
         }
-        case 26: {
+        case phys_atom::ATOM_MOD_MOVING_SURFACE: {
             phys_moving_surface_atom *c = reinterpret_cast<phys_moving_surface_atom *>(atom);
             c->collision_response_end_callback(p0, p1, p2, p3, p4, p5);
             break;
@@ -223,8 +223,8 @@ unsigned short phys_simple_contact_data::allocate_contact_point(
 
     unsigned char &flags = point_props->m_flags;
     flags = 1;
-    if (new_contact_idx > 0 && !(point_props[-1].m_flags & 2))
-        flags |= 2;
+    if (new_contact_idx > 0 && !(point_props[-1].m_flags & phys_contact_point_material::CONTACT_FLAG_SOLVER_PATH2))
+        flags |= phys_contact_point_material::CONTACT_FLAG_SOLVER_PATH2;
 
     *contact_point_out = dst_contact_point;
     *contact_props_out = point_props;
@@ -260,7 +260,7 @@ void phys_simple_contact_fire_callbacks(
 
     for (int contact_idx = contact_point_cnt - 1; contact_idx >= 0; cp++, contact_props++, contact_idx--)
     {
-        if ((contact_props->m_flags) & 1)
+        if ((contact_props->m_flags) & phys_contact_point_material::CONTACT_FLAG_FRESH)
         {
             phys_vec4 rel_pos_a;
             rel_pos_a.set_sub4(cp->get_contact_position(), in->m_body_a->get_center_of_mass_in_world());
@@ -313,9 +313,9 @@ void phys_simple_contact_fire_callbacks(
                 contact_props->m_internal_solver_data = error_term;
                 contact_props->m_internal_data_a = cp->get_distance() + error_term;
             }
-            (contact_props->m_flags) &= ~1;
+            (contact_props->m_flags) &= ~phys_contact_point_material::CONTACT_FLAG_FRESH;
         }
     }
-    constraint_inst->m_constraint_internal->m_callback_request &= ~1;
+    constraint_inst->m_constraint_internal->m_callback_request &= ~phys_atom::ATOM_CALLBACK_NEW_CONTACT;
 }
 

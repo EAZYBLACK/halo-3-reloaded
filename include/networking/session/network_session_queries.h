@@ -4,8 +4,8 @@
 class c_network_session;
 struct s_network_session_peer_connectivity;
 
-extern "C" void network_session_update_membership(c_network_session *session);
-extern "C" void network_session_refuse_pending_player(c_network_session *session, long reason);
+extern "C" void network_session_check_to_send_membership_update(c_network_session *session);
+extern "C" void network_session_finalize_single_player_add(c_network_session *session, long refuse_reason);
 void network_session_calculate_peer_connectivity(c_network_session *session, s_network_session_peer_connectivity *connectivity);
 
 #endif // INCLUDE_NETWORKING_SESSION_NETWORK_SESSION_QUERIES_H

@@ -390,9 +390,9 @@ struct c_codec_decompressor
         // match: 0x326460: __restrict is part of this template instantiation's mangled name
         real_orientation *__restrict out);
     static void decompress_all(const typename t_codec::header_type *header, long node_count, unsigned long frame0,
-        unsigned long frame1, real w0, real w1, bool root_only, const s_node_flag_sets *animated,
+        unsigned long frame1, real w0, real w1, bool root_only, const c_node_component_flags *animated,
         // match: 0x322860: __restrict is part of this instantiation's mangled name and prevents alias reload
-        const flags256 *requested, s_node_flag_sets *flags, real_orientation *__restrict out);
+        const flags256 *requested, c_node_component_flags *flags, real_orientation *__restrict out);
 };
 
 

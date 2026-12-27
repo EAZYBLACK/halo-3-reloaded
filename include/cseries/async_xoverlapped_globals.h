@@ -9,17 +9,17 @@ struct s_task_slot
     XOVERLAPPED overlapped;
     c_overlapped_task *task;
     unsigned long calling_result;
-    bool terminated;
+    bool cancelled;
 };
 
 struct s_overlapped_globals
 {
-    s_task_slot slots[64];
-    long task_start_time;
-    unsigned long pending_poll_time;
-    bool task_started;
-    bool pending_poll;
-    bool debug_rendering;
+    s_task_slot overlapped[64];
+    long last_task_launching_time;
+    unsigned long last_task_polling_time;
+    bool launched_task_this_frame;
+    bool polled_tasks_this_frame;
+    bool debug_render;
 };
 
 extern "C" s_overlapped_globals g_overlapped_globals;

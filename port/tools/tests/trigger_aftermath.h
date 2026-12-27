@@ -8,20 +8,21 @@ void c_game_engine::player_damaged_player(long attacker,long object,long victim,
     calls.object=object;
 }
 auto notifications_datum_try_and_get(s_data_array *a,long i) { return datum_try_and_get(a,i); }
-void game_engine_player_set_fade_state(long player,int state) {
+void game_engine_set_player_waypoint_action(long player,int state) {
     assert(player==handle(0) && state==3);
     ++calls.fades;
 }
 namespace aftermath {
+enum { _action_ping = 7 };
 auto game_globals=&game;
-struct { int ticks_per_second; } clock_state, *game_time_globals=&clock_state;
+struct { int tick_rate; } clock_state, *game_time_globals=&clock_state;
 struct s_damage_effect_definition {
     struct { short category; float active_camouflage_damage,stun,maximum_stun,stun_time; } damage;
     float ai_stun_radius;
     struct { float lower,upper; } ai_stun_bounds;
 } effect;
 void *tag_get(int,long index) { assert(index==0); return &effect; }
-long director_get_perspective(...) { return NONE; }
+long player_mapping_get_next_output_user(...) { return NONE; }
 void unit_died(long i,short,real_vector3d const *,bool,bool) { assert(i==0); ++calls.deaths; }
 void unit_active_camouflage_ding(...) {}
 void unit_make_damage_sound(...) {}
@@ -29,7 +30,7 @@ void unit_unzoom(...) {}
 void motor_task_interrupt(...) {}
 void ai_handle_damage(...) {}
 void ai_handle_death(long,long,short) { std::abort(); }
-struct { bool enabled; } ai, *ai_globals=&ai;
+struct { bool ai_initialized_for_map; } ai, *ai_globals=&ai;
 struct c_datamine { c_datamine(int,const char *,int,const char *,const char *) {} };
 constexpr char k_units_datamine_multiplayer[]="multiplayer";
 void data_mine_add_player_death_with_killer_data(...) {}
@@ -39,32 +40,32 @@ void data_mine_add_player_death_with_killer_data(...) {}
 struct actor_datum { int type; };
 s_data_array *actor_data;
 struct Ref { long index; };
-struct s_grenade_definition { Ref equipment; };
-struct s_item_definition { Ref detonation_damage_effect, detonating_effect; };
+struct s_game_globals_grenade { Ref item; };
+struct _item_definition { Ref detonation_damage_effect, detonation_effect; };
 struct s_game_globals {
     struct {
         int count() { std::abort(); }
-        s_grenade_definition &operator[](int) { std::abort(); }
+        s_game_globals_grenade &operator[](int) { std::abort(); }
     } grenades;
     int player_information;
 } *global_game_globals;
 struct s_damage_data {
-    float scale[1]; s_damage_owner owner; int reporting_info, location;
-    real_point3d position,origin;
+    float scales[1]; s_damage_owner damage_owner; int damage_reporting_info, location;
+    real_point3d epicenter,origin;
 };
-struct { Ref death_effect; } *chud_globals;
-struct Camera { struct { struct { real_point3d position; } camera_result; } blocks[1]; };
+struct { Ref grunt_birthday_party_effect; } *chud_globals;
+struct Camera { struct { struct { real_point3d position; } result; } observers[1]; };
 Camera *observer_get_globals() { std::abort(); }
 struct action_request {
     int type;
-    struct { int region,type,has_direction; real_vector3d direction; } ping;
+    struct { int damage_part,ping_type,incoming_direction_valid; real_vector3d incoming_direction; } ping;
 };
-struct s_game_engine_fade_entry {};
-struct Nav { s_game_engine_fade_entry waypoints[1]; };
-Nav *chud_navpoint_globals() { std::abort(); }
-struct s_player_information_definition { float stun_penalty_minimum_time, stun_penalty_maximum_time; };
+struct s_player_navpoint_data {};
+struct c_chud_manager { struct Nav { s_player_navpoint_data m_campaign_player_navpoint_data[1]; }; static Nav *x_persistent_global_data; };
+c_chud_manager::Nav *c_chud_manager::x_persistent_global_data;
+struct s_game_globals_player_information { float minimum_stun_time, maximum_stun_time; };
 void *tag_block_get_element_with_size(...) { std::abort(); }
-bool game_campaign_is_multiplayer() { std::abort(); }
+bool game_is_cooperative() { std::abort(); }
 bool unit_secondary_skull_test(...) { std::abort(); }
 bool unit_get_gun_position(...) { std::abort(); }
 bool action_submit(...) { std::abort(); }
@@ -77,8 +78,8 @@ void effect_new_from_object(...) { std::abort(); }
 void vector_from_points3d(...) { std::abort(); }
 void normalize3d(...) { std::abort(); }
 void player_effect_start(...) { std::abort(); }
-void game_engine_fade_set_state(...) { std::abort(); }
+void player_navpoint_data_set_action(...) { std::abort(); }
 void ai_handle_stun(...) { std::abort(); }
-void unit_apply_emp_stun(...) { std::abort(); }
+void unit_respond_to_emp(...) { std::abort(); }
 void data_mine_insert_sp_actor_death(...) { std::abort(); }
 } // namespace aftermath

@@ -285,13 +285,13 @@ extern "C" void phys_batch_agent_create(void *data)
 {
     phys_array<phys_batch_agent_sector *> &sectors = static_cast<phys_batch_agent_track *>(data)->m_track_sectors;
     sectors.m_size = 0;
-    const int capacity = sectors.m_capacity_and_flags & 0x3fffffff;
+    const int capacity = sectors.m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK;
     if (capacity < 4) {
         int doubled_cap = 2 * capacity;
         int array_new_size = (4 < doubled_cap) ? doubled_cap : 4;
         phys_array_util::reserve_array_storage(data, array_new_size, (int)sizeof(phys_batch_agent_sector *));
     }
-    if (sectors.m_size == (sectors.m_capacity_and_flags & 0x3fffffff)) {
+    if (sectors.m_size == (sectors.m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK)) {
         phys_array_util::grow_array_storage(data, (int)sizeof(phys_batch_agent_sector *));
     }
     sectors.m_size = sectors.m_size + 1;

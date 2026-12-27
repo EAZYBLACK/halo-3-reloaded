@@ -1,5 +1,7 @@
 // blamlibxbox/hs.obj: from the records 0xab9c0 0x241870 0x241940 0x241950 0x241a18 0x241a90 0x241ad0
 // @flags /TP /O2
+#include "geometry/geometry_sampling.h"
+#include "rasterizer/rasterizer_performance_throttles.h"
 #include "memory/data_types.h"
 #include "memory/runtime_state_allocation.h"
 // @address 0xbb7a0 ?hs_global_get_type@@YAFF@Z
@@ -21,12 +23,12 @@
 
 // Index with the top bit (0x8000) set names a static entry in
 // hs_external_globals; otherwise it is an entry of global_scenario's table.
-short hs_global_get_type(short global_index)
+short hs_global_get_type(short designator)
 {
-  if ((global_index & 0x8000) != 0) {
-    return (short)hs_external_globals[global_index & 0x7fff]->type;
+  if ((designator & 0x8000) != 0) {
+    return (short)hs_external_globals[designator & 0x7fff]->type;
   }
-  return ((s_hs_global_definition *)global_scenario->globals.address)[global_index & 0x7fff].type;
+  return ((hs_global_internal *)global_scenario->hs_globals.address)[designator & 0x7fff].type;
 }
 
 namespace {
@@ -105,8 +107,8 @@ static const char *global_character_physics_override_names[3] = { // 0x82744494,
 };
 #endif
 
-// The script-enum table: one entry per hs type from _hs_type_game_difficulty (50) through
-// _hs_type_character_physics (64). Counts and identifier-array addresses are the shipped bytes.
+// The script-enum table: one entry per hs type from _hs_type_enum_game_difficulty (50) through
+// _hs_type_enum_character_physics_override (64). Counts and identifier-array addresses are the shipped bytes.
 // @rdata 0x82034978..0x820349f4
 // @address 0x34978 ?hs_enum_table@@3QBUhs_enum_definition@@B
 const hs_enum_definition hs_enum_table[] = {
@@ -602,28 +604,25 @@ hs_global_external *hs_external_globals[] = {
 #else
 #include "hs/hs_types.h"
 #include "camera/camera_globals.h"
-#include "game/render_postprocess_color_tweaking_types.h"
+#include "rasterizer/hue_saturation_control.h"
 #include "rasterizer/rasterizer.h"
 #include "render/camera_fx_values.h"
 #include "render/views/simple_view_types.h"
 
 extern "C" {
-extern signed char g_object_placement_sky_objects_enabled;
-extern float g_damage_acceleration_threshold;
-extern float g_damage_acceleration_threshold_biped;
-extern bool g_effect_cull_nonviolent_corpses;
-extern float g_geometry_sampling_diffuse_scale;
-extern bool g_geometry_sampling_use_sky_lighting;
-extern bool g_main_crash_reporting_enabled;
-extern bool g_main_render_fence_enabled;
-extern signed char g_main_render_force_default_tuning;
-extern bool g_main_render_predict_cinematic;
-extern bool g_main_render_predict_first_person;
-extern bool g_main_render_predict_objects;
-extern bool g_main_render_predict_pvs;
-extern bool g_main_render_predict_structure;
-extern signed char g_main_render_rasterizer_reset;
-extern bool g_main_resource_demand_update_enabled;
+extern signed char g_skies_delete_on_zone_set_switch_enable;
+extern float minimum_havok_object_acceleration;
+extern float minimum_havok_biped_object_acceleration;
+extern bool effects_corpse_nonviolent;
+extern bool g_minidump_always_force_regular_minidumps_with_ui;
+extern bool g_enable_better_cpu_gpu_sync_hs_setting;
+extern bool g_cinematic_prediction_enable;
+extern bool enable_first_person_prediction;
+extern bool enable_cluster_objects_prediction;
+extern bool enable_entire_pvs_prediction;
+extern bool enable_structure_prediction;
+extern signed char clear_command_buffer_cache;
+extern bool enable_tag_resource_prediction;
 extern float g_motion_blur_center_falloff;
 extern float g_motion_blur_expected_dt;
 extern float g_motion_blur_max_x;
@@ -631,28 +630,21 @@ extern float g_motion_blur_max_y;
 extern float g_motion_blur_scale_x;
 extern float g_motion_blur_scale_y;
 extern long g_motion_blur_taps;
-extern bool g_rasterizer_alpha_to_mask_enabled;
-extern unsigned long g_rasterizer_present_immediate_threshold;
-extern bool g_rasterizer_requested_buffer_2_frames;
-extern unsigned char g_rasterizer_requested_tiling_enabled;
-extern long g_rasterizer_resolve_samples;
-extern real_vector2d g_rasterizer_viewport_offset;
-extern bool g_render_camera_cinematic_widescreen_scale_enabled;
-extern float g_render_far_plane;
-extern bool g_render_hiz_stencil_enabled;
-extern unsigned char g_render_method_submit_cache_bypass;
-extern s_render_postprocess_color_tweaking g_render_postprocess_color_tweaking;
-extern float g_sound_master_gain[];
-extern bool g_sound_transmission_enabled;
-extern float g_texture_camera_exposure;
-extern float g_texture_camera_exposure_multiplier;
-extern float g_texture_camera_near_clip;
-extern unsigned long g_trilinear_threshold;
-extern float g_water_physics_flow_maximum;
-extern float g_water_physics_flow_minimum;
-extern long g_depth_render_mode;
-extern long g_motion_blur_max_view_count;
-extern bool havok_collision_damage_disabled;
+extern bool g_force_buffer_2_frames;
+extern bool g_reduce_widescreen_fov_during_cinematics;
+extern float global_z_far;
+extern bool use_command_buffers;
+extern unsigned char g_disable_render_state_cache_optimization;
+extern float sound_global_room_gain[];
+extern bool enable_sound_transmission;
+extern float g_texture_cam_exposure;
+extern float g_texture_cam_illum_scale;
+extern float g_texture_camera_near_plane;
+extern float water_physics_velocity_maximum;
+extern float water_physics_velocity_minimum;
+extern long render_debug_depth_render;
+extern long g_motion_blur_max_viewport_count;
+extern bool disable_expensive_physics_rebuilding;
 }
 
 extern bool breakable_surface_effect_enabled;
@@ -668,1297 +660,1296 @@ extern float render_debug_depth_render_scale_b;
 
 struct s_ai_debug_throttled_global;
 extern s_ai_debug_throttled_global g_ai_debug_throttled_global;
-extern "C" bool g_rasterizer_alpha_to_mask_enabled;
 extern bool render_lightmap_shadows_enabled;
 extern float render_debug_depth_render_scale_r;
 extern float render_debug_depth_render_scale_g;
 extern float render_debug_depth_render_scale_b;
 
-static short s_hs_global_short_table[54] = {
+static short g_ai_number_values[54] = {
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
     18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
     36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53,
 };
-static short s_hs_global_sector_short_table[7] = { 0, 1, 2, 3, 4, 5, 6 };
-static short s_hs_global_combat_short_table[3] = { 0, 1, 2 };
-static bool s_hs_global_slot_4 = true;
-static bool s_hs_global_slot_12 = true;
-static float s_hs_global_slot_5 = 1.5f;
-static float s_hs_global_slot_6 = 1.5f;
-static float s_hs_global_slot_7 = 1.5f;
-static float s_hs_global_slot_8 = 1.5f;
-static float s_hs_global_slot_9 = 1.5f;
-static float s_hs_global_slot_10 = 1.5f;
-static long s_hs_global_slot_14 = 16;
-static bool s_hs_global_slot_2 = false;
-static bool s_hs_global_slot_1 = false;
-static bool s_hs_global_slot_13 = false;
-static bool s_hs_global_slot_3 = false;
-static bool s_hs_global_slot_0 = false;
-static bool s_hs_global_slot_11 = false;
+static short g_movement_mode_numbers[7] = { 0, 1, 2, 3, 4, 5, 6 };
+static short g_morph_form_values[3] = { 0, 1, 2 };
+static bool g_render_true_gamma = true;
+static bool lruv_lirp_enabled = true;
+static float morph_time_ranged_tank = 1.5f;
+static float morph_time_ranged_stealth = 1.5f;
+static float morph_time_tank_ranged = 1.5f;
+static float morph_time_tank_stealth = 1.5f;
+static float morph_time_stealth_ranged = 1.5f;
+static float morph_time_stealth_tank = 1.5f;
+static long command_buffer_invalidate_rate = 16;
+static bool debug_speaker_output_peak = false;
+static bool sound_cache_graph = false;
+static bool g_use_temporary_directory = false;
+static bool debug_sound_mute_effect_sub_mix = false;
+static bool debug_controller_latency = false;
+static bool e3 = false;
 
 static hs_global_external s_hs_global_external_records[1261] = {
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &s_hs_global_slot_0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, &g_camera_globals.field_of_view_scale },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &g_effect_cull_nonviolent_corpses },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, &g_sound_master_gain[0] },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &s_hs_global_slot_1 },
-    { _hs_type_boolean, &s_hs_global_slot_2 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &s_hs_global_slot_3 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &havok_collision_damage_disabled },
-    { _hs_type_real, &g_damage_acceleration_threshold },
-    { _hs_type_real, &g_damage_acceleration_threshold_biped },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &render_lightmap_shadows_enabled },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_short_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_short_integer, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_short_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &g_render_enable_screen_flashes },
-    { _hs_type_real, &g_texture_camera_near_clip },
-    { _hs_type_real, &g_texture_camera_exposure },
-    { _hs_type_real, &g_texture_camera_exposure_multiplier },
-    { _hs_type_real, &global_z_near },
-    { _hs_type_real, &g_render_far_plane },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, &c_camera_fx_values::g_HDR_target_stops },
-    { _hs_type_long_integer, &c_rasterizer::g_LDR_render_mode },
-    { _hs_type_long_integer, &c_rasterizer::g_HDR_render_mode },
-    { _hs_type_real, &c_first_person_view::m_fov_scale },
-    { _hs_type_long_integer, &g_trilinear_threshold },
-    { _hs_type_long_integer, &g_rasterizer_present_immediate_threshold },
-    { _hs_type_long_integer, &c_rasterizer::g_tiling_configuration_debug },
-    { _hs_type_long_integer, &c_rasterizer::g_screen_resolution_debug },
-    { _hs_type_boolean, &g_rasterizer_requested_tiling_enabled },
-    { _hs_type_long_integer, &g_rasterizer_resolve_samples },
-    { _hs_type_real, &g_rasterizer_viewport_offset.i },
-    { _hs_type_real, &g_rasterizer_viewport_offset.j },
-    { _hs_type_boolean, &s_hs_global_slot_4 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, &g_render_postprocess_color_tweaking.hue_shift },
-    { _hs_type_real, &g_render_postprocess_color_tweaking.saturation },
-    { _hs_type_real, &g_render_postprocess_color_tweaking.color_filter.red },
-    { _hs_type_real, &g_render_postprocess_color_tweaking.color_filter.green },
-    { _hs_type_real, &g_render_postprocess_color_tweaking.color_filter.blue },
-    { _hs_type_real, 0 },
-    { _hs_type_real, &g_geometry_sampling_diffuse_scale },
-    { _hs_type_boolean, &g_geometry_sampling_use_sky_lighting },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, &g_depth_render_mode },
-    { _hs_type_real, &render_debug_depth_render_scale_r },
-    { _hs_type_real, &render_debug_depth_render_scale_g },
-    { _hs_type_real, &render_debug_depth_render_scale_b },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, &g_water_physics_flow_minimum },
-    { _hs_type_real, &g_water_physics_flow_maximum },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_object, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &breakable_surface_effect_enabled },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_short_integer, 0 },
-    { _hs_type_short_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_short_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_ai, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_ai, &global_script_context.object_index },
-    { _hs_type_ai, &global_script_context.ai_index },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_short_integer, &s_hs_global_short_table[0] },
-    { _hs_type_short_integer, &s_hs_global_short_table[1] },
-    { _hs_type_short_integer, &s_hs_global_short_table[2] },
-    { _hs_type_short_integer, &s_hs_global_short_table[3] },
-    { _hs_type_short_integer, &s_hs_global_short_table[4] },
-    { _hs_type_short_integer, &s_hs_global_short_table[5] },
-    { _hs_type_short_integer, &s_hs_global_short_table[6] },
-    { _hs_type_short_integer, &s_hs_global_short_table[7] },
-    { _hs_type_short_integer, &s_hs_global_short_table[8] },
-    { _hs_type_short_integer, &s_hs_global_short_table[9] },
-    { _hs_type_short_integer, &s_hs_global_short_table[0] },
-    { _hs_type_short_integer, &s_hs_global_short_table[1] },
-    { _hs_type_short_integer, &s_hs_global_short_table[2] },
-    { _hs_type_short_integer, &s_hs_global_short_table[3] },
-    { _hs_type_short_integer, &s_hs_global_short_table[4] },
-    { _hs_type_short_integer, &s_hs_global_short_table[0] },
-    { _hs_type_short_integer, &s_hs_global_short_table[1] },
-    { _hs_type_short_integer, &s_hs_global_short_table[2] },
-    { _hs_type_short_integer, &s_hs_global_short_table[0] },
-    { _hs_type_short_integer, &s_hs_global_short_table[1] },
-    { _hs_type_short_integer, &s_hs_global_short_table[2] },
-    { _hs_type_short_integer, &s_hs_global_short_table[3] },
-    { _hs_type_short_integer, &s_hs_global_short_table[4] },
-    { _hs_type_short_integer, &s_hs_global_short_table[5] },
-    { _hs_type_short_integer, &s_hs_global_short_table[6] },
-    { _hs_type_short_integer, &s_hs_global_short_table[7] },
-    { _hs_type_short_integer, &s_hs_global_short_table[8] },
-    { _hs_type_short_integer, &s_hs_global_short_table[9] },
-    { _hs_type_short_integer, &s_hs_global_short_table[10] },
-    { _hs_type_short_integer, &s_hs_global_short_table[11] },
-    { _hs_type_short_integer, &s_hs_global_short_table[12] },
-    { _hs_type_short_integer, &s_hs_global_short_table[13] },
-    { _hs_type_short_integer, &s_hs_global_short_table[14] },
-    { _hs_type_short_integer, &s_hs_global_short_table[15] },
-    { _hs_type_short_integer, &s_hs_global_short_table[16] },
-    { _hs_type_short_integer, &s_hs_global_short_table[17] },
-    { _hs_type_short_integer, &s_hs_global_short_table[18] },
-    { _hs_type_short_integer, &s_hs_global_short_table[19] },
-    { _hs_type_short_integer, &s_hs_global_short_table[20] },
-    { _hs_type_short_integer, &s_hs_global_short_table[21] },
-    { _hs_type_short_integer, &s_hs_global_short_table[22] },
-    { _hs_type_short_integer, &s_hs_global_short_table[23] },
-    { _hs_type_short_integer, &s_hs_global_short_table[24] },
-    { _hs_type_short_integer, &s_hs_global_short_table[25] },
-    { _hs_type_short_integer, &s_hs_global_short_table[26] },
-    { _hs_type_short_integer, &s_hs_global_short_table[27] },
-    { _hs_type_short_integer, &s_hs_global_short_table[28] },
-    { _hs_type_short_integer, &s_hs_global_short_table[30] },
-    { _hs_type_short_integer, &s_hs_global_short_table[31] },
-    { _hs_type_short_integer, &s_hs_global_short_table[32] },
-    { _hs_type_short_integer, &s_hs_global_short_table[33] },
-    { _hs_type_short_integer, &s_hs_global_short_table[34] },
-    { _hs_type_short_integer, &s_hs_global_short_table[35] },
-    { _hs_type_short_integer, &s_hs_global_short_table[36] },
-    { _hs_type_short_integer, &s_hs_global_short_table[37] },
-    { _hs_type_short_integer, &s_hs_global_short_table[38] },
-    { _hs_type_short_integer, &s_hs_global_short_table[39] },
-    { _hs_type_short_integer, &s_hs_global_short_table[40] },
-    { _hs_type_short_integer, &s_hs_global_short_table[41] },
-    { _hs_type_short_integer, &s_hs_global_short_table[42] },
-    { _hs_type_short_integer, &s_hs_global_short_table[43] },
-    { _hs_type_short_integer, &s_hs_global_short_table[44] },
-    { _hs_type_short_integer, &s_hs_global_short_table[45] },
-    { _hs_type_short_integer, &s_hs_global_short_table[46] },
-    { _hs_type_short_integer, &s_hs_global_short_table[47] },
-    { _hs_type_short_integer, &s_hs_global_short_table[48] },
-    { _hs_type_short_integer, &s_hs_global_short_table[49] },
-    { _hs_type_short_integer, &s_hs_global_short_table[50] },
-    { _hs_type_short_integer, &s_hs_global_short_table[51] },
-    { _hs_type_short_integer, &s_hs_global_short_table[0] },
-    { _hs_type_short_integer, &s_hs_global_short_table[1] },
-    { _hs_type_short_integer, &s_hs_global_short_table[2] },
-    { _hs_type_short_integer, &s_hs_global_short_table[3] },
-    { _hs_type_short_integer, &s_hs_global_short_table[4] },
-    { _hs_type_short_integer, &s_hs_global_short_table[5] },
-    { _hs_type_short_integer, &s_hs_global_short_table[6] },
-    { _hs_type_short_integer, &s_hs_global_short_table[7] },
-    { _hs_type_short_integer, &s_hs_global_short_table[8] },
-    { _hs_type_short_integer, &s_hs_global_short_table[9] },
-    { _hs_type_short_integer, &s_hs_global_short_table[10] },
-    { _hs_type_short_integer, &s_hs_global_short_table[11] },
-    { _hs_type_short_integer, &s_hs_global_short_table[12] },
-    { _hs_type_short_integer, &s_hs_global_short_table[13] },
-    { _hs_type_short_integer, &s_hs_global_short_table[14] },
-    { _hs_type_short_integer, &s_hs_global_short_table[15] },
-    { _hs_type_short_integer, &s_hs_global_short_table[16] },
-    { _hs_type_short_integer, &s_hs_global_short_table[17] },
-    { _hs_type_short_integer, &s_hs_global_short_table[18] },
-    { _hs_type_short_integer, &s_hs_global_short_table[19] },
-    { _hs_type_short_integer, &s_hs_global_short_table[20] },
-    { _hs_type_short_integer, &s_hs_global_short_table[0] },
-    { _hs_type_short_integer, &s_hs_global_short_table[1] },
-    { _hs_type_short_integer, &s_hs_global_short_table[2] },
-    { _hs_type_short_integer, &s_hs_global_short_table[3] },
-    { _hs_type_short_integer, &s_hs_global_short_table[4] },
-    { _hs_type_short_integer, &s_hs_global_short_table[5] },
-    { _hs_type_short_integer, &s_hs_global_short_table[6] },
-    { _hs_type_short_integer, &s_hs_global_short_table[7] },
-    { _hs_type_short_integer, &s_hs_global_short_table[8] },
-    { _hs_type_short_integer, &s_hs_global_short_table[9] },
-    { _hs_type_short_integer, &s_hs_global_short_table[10] },
-    { _hs_type_short_integer, &s_hs_global_short_table[11] },
-    { _hs_type_short_integer, &s_hs_global_short_table[12] },
-    { _hs_type_short_integer, &s_hs_global_short_table[13] },
-    { _hs_type_short_integer, &s_hs_global_short_table[14] },
-    { _hs_type_short_integer, &s_hs_global_short_table[15] },
-    { _hs_type_short_integer, &s_hs_global_short_table[16] },
-    { _hs_type_short_integer, &s_hs_global_short_table[17] },
-    { _hs_type_short_integer, &s_hs_global_short_table[18] },
-    { _hs_type_short_integer, &s_hs_global_short_table[19] },
-    { _hs_type_short_integer, &s_hs_global_short_table[20] },
-    { _hs_type_short_integer, &s_hs_global_short_table[21] },
-    { _hs_type_short_integer, &s_hs_global_short_table[22] },
-    { _hs_type_short_integer, &s_hs_global_short_table[23] },
-    { _hs_type_short_integer, &s_hs_global_short_table[24] },
-    { _hs_type_short_integer, &s_hs_global_short_table[25] },
-    { _hs_type_short_integer, &s_hs_global_short_table[26] },
-    { _hs_type_short_integer, &s_hs_global_short_table[27] },
-    { _hs_type_short_integer, &s_hs_global_short_table[28] },
-    { _hs_type_short_integer, &s_hs_global_short_table[29] },
-    { _hs_type_short_integer, &s_hs_global_short_table[30] },
-    { _hs_type_short_integer, &s_hs_global_short_table[31] },
-    { _hs_type_short_integer, &s_hs_global_short_table[32] },
-    { _hs_type_short_integer, &s_hs_global_short_table[33] },
-    { _hs_type_short_integer, &s_hs_global_short_table[34] },
-    { _hs_type_boolean, &g_morph_disallowed },
-    { _hs_type_real, &s_hs_global_slot_5 },
-    { _hs_type_real, &s_hs_global_slot_6 },
-    { _hs_type_real, &s_hs_global_slot_7 },
-    { _hs_type_real, &s_hs_global_slot_8 },
-    { _hs_type_real, &s_hs_global_slot_9 },
-    { _hs_type_real, &s_hs_global_slot_10 },
-    { _hs_type_short_integer, &s_hs_global_combat_short_table[0] },
-    { _hs_type_short_integer, &s_hs_global_combat_short_table[1] },
-    { _hs_type_short_integer, &s_hs_global_combat_short_table[2] },
-    { _hs_type_short_integer, &s_hs_global_sector_short_table[0] },
-    { _hs_type_short_integer, &s_hs_global_sector_short_table[1] },
-    { _hs_type_short_integer, &s_hs_global_sector_short_table[2] },
-    { _hs_type_short_integer, &s_hs_global_sector_short_table[3] },
-    { _hs_type_short_integer, &s_hs_global_sector_short_table[4] },
-    { _hs_type_short_integer, &s_hs_global_sector_short_table[5] },
-    { _hs_type_short_integer, &s_hs_global_sector_short_table[6] },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_short_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, &s_hs_global_slot_11 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &s_hs_global_slot_12 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_character_physics, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &s_hs_global_slot_13 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, &g_main_resource_demand_update_enabled },
-    { _hs_type_boolean, &g_main_render_predict_pvs },
-    { _hs_type_boolean, &g_main_render_predict_objects },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, &instance_default_fade_start_pixels },
-    { _hs_type_long_integer, &instance_default_fade_end_pixels },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &g_main_render_force_default_tuning },
-    { _hs_type_boolean, &g_main_render_predict_first_person },
-    { _hs_type_boolean, &g_main_render_predict_structure },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &g_main_crash_reporting_enabled },
-    { _hs_type_real, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &g_rasterizer_alpha_to_mask_enabled },
-    { _hs_type_boolean, &g_render_hiz_stencil_enabled },
-    { _hs_type_boolean, &g_main_render_rasterizer_reset },
-    { _hs_type_long_integer, &s_hs_global_slot_14 },
-    { _hs_type_boolean, &g_sound_transmission_enabled },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, &g_motion_blur_taps },
-    { _hs_type_real, &g_motion_blur_expected_dt },
-    { _hs_type_real, &g_motion_blur_max_x },
-    { _hs_type_real, &g_motion_blur_max_y },
-    { _hs_type_real, &g_motion_blur_scale_x },
-    { _hs_type_real, &g_motion_blur_scale_y },
-    { _hs_type_real, &g_motion_blur_center_falloff },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_long_integer, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &g_rasterizer_requested_buffer_2_frames },
-    { _hs_type_boolean, &g_render_method_submit_cache_bypass },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &g_main_render_fence_enabled },
-    { _hs_type_short_integer, &s_hs_global_short_table[29] },
-    { _hs_type_short_integer, &s_hs_global_short_table[52] },
-    { _hs_type_short_integer, &s_hs_global_short_table[53] },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_long_integer, &g_motion_blur_max_view_count },
-    { _hs_type_boolean, &g_main_render_predict_cinematic },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, &g_object_placement_sky_objects_enabled },
-    { _hs_type_boolean, &g_render_camera_cinematic_widescreen_scale_enabled },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
-    { _hs_type_boolean, 0 },
+    { _hs_type_boolean, 0 }, // debug_no_drawing
+    { _hs_type_boolean, 0 }, // debug_force_all_player_views_to_default_player
+    { _hs_type_boolean, 0 }, // debug_render_freeze
+    { _hs_type_boolean, 0 }, // debug_render_horizontal_splitscreen
+    { _hs_type_boolean, 0 }, // debug_load_panic_to_main_menu
+    { _hs_type_boolean, 0 }, // display_framerate
+    { _hs_type_boolean, 0 }, // display_pulse_rates
+    { _hs_type_boolean, 0 }, // display_throttle_rates
+    { _hs_type_boolean, 0 }, // display_lag_times
+    { _hs_type_boolean, 0 }, // display_frame_deltas
+    { _hs_type_boolean, 0 }, // console_status_string_render
+    { _hs_type_boolean, 0 }, // console_pauses_game
+    { _hs_type_boolean, 0 }, // framerate_infinite
+    { _hs_type_boolean, 0 }, // framerate_debug
+    { _hs_type_boolean, 0 }, // framerate_use_system_time
+    { _hs_type_boolean, 0 }, // framerate_stabilization
+    { _hs_type_boolean, &debug_controller_latency }, // debug_controller_latency
+    { _hs_type_boolean, 0 }, // debug_physical_memory
+    { _hs_type_boolean, 0 }, // terminal_render
+    { _hs_type_boolean, 0 }, // events_debug_spam_render
+    { _hs_type_boolean, 0 }, // console_dump_to_debug_display
+    { _hs_type_real, &g_camera_globals.camera_field_of_view_scale }, // camera_fov_scale
+    { _hs_type_real, 0 }, // camera_yaw_scale
+    { _hs_type_real, 0 }, // camera_pitch_scale
+    { _hs_type_real, 0 }, // camera_forward_scale
+    { _hs_type_real, 0 }, // camera_side_scale
+    { _hs_type_real, 0 }, // camera_up_scale
+    { _hs_type_real, 0 }, // flying_camera_maximum_boost_speed
+    { _hs_type_real, 0 }, // flying_camera_movement_delay
+    { _hs_type_boolean, 0 }, // flying_camera_has_collision
+    { _hs_type_boolean, 0 }, // flying_camera_use_old_controls
+    { _hs_type_boolean, 0 }, // editor_director_mouse_wheel_speed_enabled
+    { _hs_type_boolean, 0 }, // async_display_statistics
+    { _hs_type_boolean, 0 }, // async_record_statistics
+    { _hs_type_boolean, 0 }, // suppress_upload_debug
+    { _hs_type_boolean, 0 }, // lightmap_pointsample
+    { _hs_type_boolean, 0 }, // debug_no_frustum_clip
+    { _hs_type_boolean, 0 }, // debug_camera_projection
+    { _hs_type_boolean, 0 }, // debug_bink
+    { _hs_type_boolean, 0 }, // game_paused
+    { _hs_type_real, 0 }, // game_speed
+    { _hs_type_boolean, 0 }, // game_time_lock
+    { _hs_type_boolean, 0 }, // game_time_statistics
+    { _hs_type_boolean, 0 }, // debug_game_save
+    { _hs_type_boolean, 0 }, // recover_saved_games_hack
+    { _hs_type_boolean, 0 }, // game_state_verify_on_write
+    { _hs_type_boolean, 0 }, // game_state_verify_on_read
+    { _hs_type_boolean, 0 }, // debug_globals_empty
+    { _hs_type_boolean, 0 }, // dont_load_material_effects
+    { _hs_type_boolean, 0 }, // debug_structure_sampling
+    { _hs_type_boolean, 0 }, // display_precache_progress
+    { _hs_type_boolean, 0 }, // log_precache_progress
+    { _hs_type_long_integer, 0 }, // fake_precache_percentage
+    { _hs_type_boolean, 0 }, // force_aligned_utility_drive
+    { _hs_type_boolean, 0 }, // debug_object_garbage_collection
+    { _hs_type_boolean, 0 }, // debug_object_dump_log
+    { _hs_type_boolean, 0 }, // allow_all_sounds_on_player
+    { _hs_type_boolean, 0 }, // disable_player_rotation
+    { _hs_type_real, 0 }, // player_rotation_scale
+    { _hs_type_boolean, 0 }, // debug_player_respawn
+    { _hs_type_long_integer, 0 }, // g_synchronous_client_maximum_catchup_chunk_size
+    { _hs_type_real, 0 }, // g_editor_maximum_edited_object_speed
+    { _hs_type_real, 0 }, // g_editor_edited_object_spring_constant
+    { _hs_type_real, 0 }, // g_editor_maximum_rotation_speed
+    { _hs_type_boolean, 0 }, // chud_enabled
+    { _hs_type_boolean, 0 }, // chud_debug_grid
+    { _hs_type_boolean, 0 }, // chud_debug_messages
+    { _hs_type_boolean, 0 }, // chud_cortana_debug
+    { _hs_type_boolean, 0 }, // chud_debug_crosshair
+    { _hs_type_boolean, 0 }, // chud_debug_metagame
+    { _hs_type_boolean, 0 }, // debug_unit_all_animations
+    { _hs_type_boolean, 0 }, // debug_unit_animations
+    { _hs_type_boolean, 0 }, // debug_unit_illumination
+    { _hs_type_real, 0 }, // debug_unit_active_camo_frequency_modulator
+    { _hs_type_real, 0 }, // debug_unit_active_camo_frequency_modulator_bias
+    { _hs_type_boolean, 0 }, // debug_player_melee_attack
+    { _hs_type_boolean, 0 }, // debug_boarding_force_enemy
+    { _hs_type_boolean, 0 }, // enable_animation_influenced_flight
+    { _hs_type_boolean, 0 }, // enable_flight_noise
+    { _hs_type_boolean, 0 }, // enable_player_transitions
+    { _hs_type_boolean, 0 }, // disable_node_interpolation
+    { _hs_type_boolean, 0 }, // disable_analog_movement
+    { _hs_type_boolean, 0 }, // disable_transition_animations
+    { _hs_type_boolean, 0 }, // cheat_deathless_player
+    { _hs_type_boolean, 0 }, // cheat_valhalla
+    { _hs_type_boolean, 0 }, // cheat_jetpack
+    { _hs_type_boolean, 0 }, // cheat_infinite_ammo
+    { _hs_type_boolean, 0 }, // cheat_bottomless_clip
+    { _hs_type_boolean, 0 }, // cheat_bump_possession
+    { _hs_type_boolean, 0 }, // cheat_super_jump
+    { _hs_type_boolean, 0 }, // cheat_reflexive_damage_effects
+    { _hs_type_boolean, 0 }, // cheat_medusa
+    { _hs_type_boolean, 0 }, // cheat_omnipotent
+    { _hs_type_boolean, 0 }, // cheat_controller
+    { _hs_type_boolean, 0 }, // cheat_chevy
+    { _hs_type_boolean, &effects_corpse_nonviolent }, // effects_corpse_nonviolent
+    { _hs_type_boolean, 0 }, // debug_effects_nonviolent
+    { _hs_type_boolean, 0 }, // debug_effects_locations
+    { _hs_type_boolean, 0 }, // effects_enable
+    { _hs_type_boolean, 0 }, // debug_effects_allocation
+    { _hs_type_boolean, 0 }, // debug_effects_play_distances
+    { _hs_type_boolean, 0 }, // debug_effects_lightprobe_sampling
+    { _hs_type_boolean, 0 }, // player_effects_enabled
+    { _hs_type_real, &sound_global_room_gain[0] }, // sound_global_room_gain
+    { _hs_type_real, 0 }, // sound_direct_path_gain
+    { _hs_type_boolean, 0 }, // enable_pc_sound
+    { _hs_type_boolean, 0 }, // debug_sound_cache
+    { _hs_type_boolean, 0 }, // debug_sound_cache_status
+    { _hs_type_boolean, 0 }, // debug_sound_manager_channels
+    { _hs_type_boolean, 0 }, // debug_sound_manager_channels_status
+    { _hs_type_boolean, 0 }, // debug_sound
+    { _hs_type_boolean, 0 }, // debug_looping_sound
+    { _hs_type_boolean, 0 }, // debug_sound_channels
+    { _hs_type_boolean, 0 }, // debug_sound_reverb
+    { _hs_type_boolean, &sound_cache_graph }, // sound_cache_graph
+    { _hs_type_boolean, &debug_speaker_output_peak }, // debug_speaker_output_peak
+    { _hs_type_boolean, 0 }, // debug_speaker_output_rms
+    { _hs_type_boolean, 0 }, // debug_display_levels_data
+    { _hs_type_boolean, 0 }, // debug_display_preformance_data
+    { _hs_type_boolean, 0 }, // debug_display_sources_data_state
+    { _hs_type_boolean, 0 }, // debug_display_sources_data
+    { _hs_type_boolean, 0 }, // debug_display_mix_data
+    { _hs_type_boolean, 0 }, // debug_sound_mute_effect_final_mix
+    { _hs_type_boolean, &debug_sound_mute_effect_sub_mix }, // debug_sound_mute_effect_sub_mix
+    { _hs_type_boolean, 0 }, // debug_sound_mute_effect_occlusion
+    { _hs_type_boolean, 0 }, // debug_sound_mute_effect_obstruction
+    { _hs_type_boolean, 0 }, // debug_sound_mute_effect_radio
+    { _hs_type_boolean, 0 }, // debug_sound_mute_effect_reverb_first
+    { _hs_type_boolean, 0 }, // debug_sound_mute_effect_reverb_second
+    { _hs_type_boolean, 0 }, // debug_sound_mute_music
+    { _hs_type_boolean, 0 }, // debug_sound_mute_dialog
+    { _hs_type_boolean, 0 }, // debug_sound_mute_ambient
+    { _hs_type_real, 0 }, // havok_collision_tolerance
+    { _hs_type_long_integer, 0 }, // havok_debug_mode
+    { _hs_type_long_integer, 0 }, // havok_thread_count
+    { _hs_type_long_integer, 0 }, // havok_environment_type
+    { _hs_type_real, 0 }, // havok_shape_radius
+    { _hs_type_boolean, 0 }, // havok_jumping_beans
+    { _hs_type_boolean, 0 }, // havok_disable_deactivation
+    { _hs_type_boolean, 0 }, // havok_weld_environment
+    { _hs_type_boolean, 0 }, // havok_batch_add_entities_disabled
+    { _hs_type_boolean, 0 }, // havok_shape_cache
+    { _hs_type_boolean, 0 }, // havok_shape_cache_debug
+    { _hs_type_boolean, 0 }, // havok_enable_back_stepping
+    { _hs_type_boolean, 0 }, // havok_enable_sweep_shapes
+    { _hs_type_boolean, 0 }, // havok_display_stats
+    { _hs_type_boolean, 0 }, // havok_initialize_profiling
+    { _hs_type_boolean, 0 }, // impacts_debug
+    { _hs_type_boolean, 0 }, // proxies_debug
+    { _hs_type_boolean, 0 }, // collision_damage_debug
+    { _hs_type_boolean, 0 }, // havok_play_impact_effects
+    { _hs_type_boolean, 0 }, // havok_play_biped_impact_effects
+    { _hs_type_boolean, 0 }, // physics_debug
+    { _hs_type_boolean, 0 }, // havok_cleanup_inactive_agents
+    { _hs_type_boolean, 0 }, // havok_memory_always_system
+    { _hs_type_boolean, &disable_expensive_physics_rebuilding }, // disable_expensive_physics_rebuilding
+    { _hs_type_real, &minimum_havok_object_acceleration }, // minimum_havok_object_acceleration
+    { _hs_type_real, &minimum_havok_biped_object_acceleration }, // minimum_havok_biped_object_acceleration
+    { _hs_type_boolean, 0 }, // debug_object_scheduler
+    { _hs_type_boolean, 0 }, // render_debug_cache_state
+    { _hs_type_boolean, 0 }, // render_environment
+    { _hs_type_boolean, 0 }, // render_objects
+    { _hs_type_boolean, 0 }, // visibility_debug_use_old_sphere_test
+    { _hs_type_boolean, &render_lightmap_shadows_enabled }, // render_lightmap_shadows
+    { _hs_type_boolean, 0 }, // render_lightmap_shadows_apply
+    { _hs_type_boolean, 0 }, // render_lights
+    { _hs_type_boolean, 0 }, // render_water_tessellated
+    { _hs_type_boolean, 0 }, // render_water_wireframe
+    { _hs_type_boolean, 0 }, // render_water_interaction
+    { _hs_type_boolean, 0 }, // render_water
+    { _hs_type_boolean, 0 }, // render_first_person
+    { _hs_type_short_integer, 0 }, // render_debug_mode
+    { _hs_type_boolean, 0 }, // render_debug_safe_frame_bounds
+    { _hs_type_short_integer, 0 }, // render_debug_colorbars
+    { _hs_type_real, 0 }, // render_debug_aspect_ratio_scale
+    { _hs_type_boolean, 0 }, // render_debug_force_4x3_aspect_ratio
+    { _hs_type_boolean, 0 }, // render_debug_transparents
+    { _hs_type_boolean, 0 }, // render_debug_slow_transparents
+    { _hs_type_boolean, 0 }, // render_transparents
+    { _hs_type_boolean, 0 }, // render_debug_transparent_cull
+    { _hs_type_boolean, 0 }, // render_debug_transparent_cull_flip
+    { _hs_type_short_integer, 0 }, // render_debug_transparent_sort_method
+    { _hs_type_boolean, 0 }, // render_debug_lens_flares
+    { _hs_type_boolean, 0 }, // render_instanced_geometry
+    { _hs_type_boolean, 0 }, // render_sky
+    { _hs_type_boolean, 0 }, // render_lens_flares
+    { _hs_type_boolean, 0 }, // render_decorators
+    { _hs_type_boolean, 0 }, // light_decorators
+    { _hs_type_boolean, 0 }, // render_decorator_bounds
+    { _hs_type_boolean, 0 }, // render_decorator_spheres
+    { _hs_type_boolean, 0 }, // render_muffins
+    { _hs_type_boolean, 0 }, // render_debug_muffins
+    { _hs_type_boolean, 0 }, // render_debug_force_cinematic_lights
+    { _hs_type_boolean, 0 }, // render_debug_pix_events
+    { _hs_type_boolean, 0 }, // render_atmosphere_cluster_blend_data
+    { _hs_type_boolean, 0 }, // render_pc_specular
+    { _hs_type_boolean, 0 }, // render_pc_albedo_lighting
+    { _hs_type_long_integer, 0 }, // render_debug_save_surface
+    { _hs_type_boolean, 0 }, // render_disable_screen_effects_not_first_person
+    { _hs_type_boolean, &g_render_enable_screen_flashes }, // render_screen_flashes
+    { _hs_type_real, &g_texture_camera_near_plane }, // texture_camera_near_plane
+    { _hs_type_real, &g_texture_cam_exposure }, // texture_camera_exposure
+    { _hs_type_real, &g_texture_cam_illum_scale }, // texture_camera_illum_scale
+    { _hs_type_real, &global_z_near }, // render_near_clip_distance
+    { _hs_type_real, &global_z_far }, // render_far_clip_distance
+    { _hs_type_real, 0 }, // render_exposure_stops
+    { _hs_type_boolean, 0 }, // display_exposure
+    { _hs_type_real, &c_camera_fx_values::g_HDR_target_stops }, // render_HDR_target_stops
+    { _hs_type_long_integer, &c_rasterizer::g_LDR_render_mode }, // render_surface_LDR_mode
+    { _hs_type_long_integer, &c_rasterizer::g_HDR_render_mode }, // render_surface_HDR_mode
+    { _hs_type_real, &c_first_person_view::m_fov_scale }, // render_first_person_fov_scale
+    { _hs_type_long_integer, &c_rasterizer::g_trilinear_threshold }, // rasterizer_triliner_threshold
+    { _hs_type_long_integer, &c_rasterizer::g_present_immediate_threshold }, // rasterizer_present_immediate_threshold
+    { _hs_type_long_integer, &c_rasterizer::g_tiling_configuration_debug }, // tiling
+    { _hs_type_long_integer, &c_rasterizer::g_screen_resolution_debug }, // render_screen_res
+    { _hs_type_boolean, &c_rasterizer::g_tiling_force_tiling_debug }, // render_force_tiling
+    { _hs_type_long_integer, &c_rasterizer::g_tiling_resolve_fragment_index }, // render_tiling_resolve_fragment_index
+    { _hs_type_real, &c_rasterizer::g_tiling_viewport_offset.i }, // render_tiling_viewport_offset_x
+    { _hs_type_real, &c_rasterizer::g_tiling_viewport_offset.j }, // render_tiling_viewport_offset_y
+    { _hs_type_boolean, &g_render_true_gamma }, // render_true_gamma
+    { _hs_type_boolean, 0 }, // render_shadow_bounds
+    { _hs_type_boolean, 0 }, // render_shadow_bounds_solid
+    { _hs_type_boolean, 0 }, // render_shadow_opaque
+    { _hs_type_boolean, 0 }, // render_shadow_screenspace
+    { _hs_type_boolean, 0 }, // render_shadow_histencil
+    { _hs_type_boolean, 0 }, // render_shadow_hires
+    { _hs_type_boolean, 0 }, // render_shadow_objectspace_stencil_clip
+    { _hs_type_boolean, 0 }, // render_shadow_force_fancy
+    { _hs_type_boolean, 0 }, // render_shadow_force_old
+    { _hs_type_boolean, 0 }, // render_postprocess
+    { _hs_type_long_integer, 0 }, // render_accum
+    { _hs_type_long_integer, 0 }, // render_bloom_source
+    { _hs_type_boolean, 0 }, // render_persist
+    { _hs_type_long_integer, 0 }, // render_bloom
+    { _hs_type_long_integer, 0 }, // render_bling
+    { _hs_type_long_integer, 0 }, // render_downsample
+    { _hs_type_long_integer, 0 }, // render_show_alpha
+    { _hs_type_real, 0 }, // render_postprocess_exposure
+    { _hs_type_long_integer, 0 }, // render_accum_filter
+    { _hs_type_boolean, 0 }, // render_tone_curve
+    { _hs_type_real, 0 }, // render_tone_curve_white
+    { _hs_type_boolean, 0 }, // render_exposure_lock
+    { _hs_type_real, &c_hue_saturation_control::x_exposed_to_hs.m_current_hue }, // render_postprocess_hue
+    { _hs_type_real, &c_hue_saturation_control::x_exposed_to_hs.m_current_saturation }, // render_postprocess_saturation
+    { _hs_type_real, &c_hue_saturation_control::x_exposed_to_hs.m_current_filter_red }, // render_postprocess_red_filter
+    { _hs_type_real, &c_hue_saturation_control::x_exposed_to_hs.m_current_filter_green }, // render_postprocess_green_filter
+    { _hs_type_real, &c_hue_saturation_control::x_exposed_to_hs.m_current_filter_blue }, // render_postprocess_blue_filter
+    { _hs_type_real, 0 }, // render_screenspace_center
+    { _hs_type_real, &c_geometry_sampler::g_bounce_light_scale }, // render_bounce_light_intensity
+    { _hs_type_boolean, &c_geometry_sampler::g_bounce_light_only }, // render_bounce_light_only
+    { _hs_type_boolean, 0 }, // render_disable_prt
+    { _hs_type_long_integer, 0 }, // screenshot_anisotropic_level
+    { _hs_type_real, 0 }, // screenshot_gamma
+    { _hs_type_real, 0 }, // render_light_intensity
+    { _hs_type_long_integer, 0 }, // render_light_clip_planes
+    { _hs_type_boolean, 0 }, // render_light_opaque
+    { _hs_type_boolean, 0 }, // cubemap_debug
+    { _hs_type_boolean, 0 }, // render_debug_cloth
+    { _hs_type_boolean, 0 }, // render_debug_antennas
+    { _hs_type_boolean, 0 }, // render_debug_leaf_systems
+    { _hs_type_boolean, 0 }, // render_debug_object_lighting
+    { _hs_type_boolean, 0 }, // render_debug_object_lighting_refresh
+    { _hs_type_boolean, 0 }, // render_debug_use_cholocate_mountain
+    { _hs_type_boolean, 0 }, // render_debug_object_lighting_use_scenery_probe
+    { _hs_type_boolean, 0 }, // render_debug_object_lighting_use_device_probe
+    { _hs_type_boolean, 0 }, // render_debug_object_lighting_use_air_probe
+    { _hs_type_boolean, 0 }, // render_debug_show_air_probes
+    { _hs_type_boolean, 0 }, // render_debug_infinite_framerate
+    { _hs_type_long_integer, 0 }, // render_debug_toggle_default_lightmaps_texaccum
+    { _hs_type_long_integer, &render_debug_depth_render }, // render_debug_depth_render
+    { _hs_type_real, &render_debug_depth_render_scale_r }, // render_debug_depth_render_scale_r
+    { _hs_type_real, &render_debug_depth_render_scale_g }, // render_debug_depth_render_scale_g
+    { _hs_type_real, &render_debug_depth_render_scale_b }, // render_debug_depth_render_scale_b
+    { _hs_type_boolean, 0 }, // render_debug_show_4x3_bounds
+    { _hs_type_boolean, 0 }, // render_weather_bounds
+    { _hs_type_boolean, 0 }, // render_debug_cinematic_clip
+    { _hs_type_real, 0 }, // render_buffer_gamma
+    { _hs_type_real, 0 }, // render_screen_gamma
+    { _hs_type_long_integer, 0 }, // render_buffer_gamma_curve
+    { _hs_type_real, 0 }, // render_color_balance_red
+    { _hs_type_real, 0 }, // render_color_balance_green
+    { _hs_type_real, 0 }, // render_color_balance_blue
+    { _hs_type_real, 0 }, // render_black_level_red
+    { _hs_type_real, 0 }, // render_black_level_green
+    { _hs_type_real, 0 }, // render_black_level_blue
+    { _hs_type_boolean, 0 }, // debug_volume_samples
+    { _hs_type_boolean, 0 }, // decal_create
+    { _hs_type_boolean, 0 }, // decal_frame_advance
+    { _hs_type_boolean, 0 }, // decal_render
+    { _hs_type_boolean, 0 }, // decal_render_debug
+    { _hs_type_boolean, 0 }, // decal_render_latest_debug
+    { _hs_type_boolean, 0 }, // decal_cull
+    { _hs_type_boolean, 0 }, // decal_fade
+    { _hs_type_boolean, 0 }, // decal_dump
+    { _hs_type_real, 0 }, // decal_z_bias
+    { _hs_type_real, 0 }, // decal_slope_z_bias
+    { _hs_type_boolean, 0 }, // particle_create
+    { _hs_type_boolean, 0 }, // particle_frame_advance
+    { _hs_type_boolean, 0 }, // particle_render
+    { _hs_type_boolean, 0 }, // particle_render_debug
+    { _hs_type_boolean, 0 }, // particle_render_debug_spheres
+    { _hs_type_boolean, 0 }, // particle_cull
+    { _hs_type_boolean, 0 }, // particle_dump
+    { _hs_type_boolean, 0 }, // particle_force_cpu
+    { _hs_type_boolean, 0 }, // particle_force_gpu
+    { _hs_type_long_integer, 0 }, // effect_priority_cutoff
+    { _hs_type_real, 0 }, // weather_occlusion_max_height
+    { _hs_type_boolean, 0 }, // render_method_debug
+    { _hs_type_real, 0 }, // render_debug_viewport_scale
+    { _hs_type_long_integer, 0 }, // render_debug_light_probes
+    { _hs_type_boolean, 0 }, // effect_property_culling
+    { _hs_type_boolean, 0 }, // contrail_create
+    { _hs_type_boolean, 0 }, // contrail_pulse
+    { _hs_type_boolean, 0 }, // contrail_frame_advance
+    { _hs_type_boolean, 0 }, // contrail_submit
+    { _hs_type_boolean, 0 }, // contrail_dump
+    { _hs_type_boolean, 0 }, // light_volume_create
+    { _hs_type_boolean, 0 }, // light_volume_frame_advance
+    { _hs_type_boolean, 0 }, // light_volume_submit
+    { _hs_type_boolean, 0 }, // light_volume_dump
+    { _hs_type_boolean, 0 }, // beam_create
+    { _hs_type_boolean, 0 }, // beam_frame_advance
+    { _hs_type_boolean, 0 }, // beam_submit
+    { _hs_type_boolean, 0 }, // beam_dump
+    { _hs_type_boolean, 0 }, // debug_inactive_objects
+    { _hs_type_boolean, 0 }, // debug_pvs
+    { _hs_type_boolean, 0 }, // debug_pvs_render_all
+    { _hs_type_boolean, 0 }, // debug_pvs_activation
+    { _hs_type_boolean, 0 }, // debug_pvs_editor_mode
+    { _hs_type_boolean, 0 }, // render_default_lighting
+    { _hs_type_boolean, 0 }, // visibility_debug_portals
+    { _hs_type_boolean, 0 }, // visibility_debug_audio_clusters
+    { _hs_type_boolean, 0 }, // visibility_debug_visible_clusters
+    { _hs_type_long_integer, 0 }, // visibility_debug_portals_structure_bsp_index
+    { _hs_type_long_integer, 0 }, // visibility_debug_portals_cluster_index
+    { _hs_type_boolean, 0 }, // error_geometry_draw_names
+    { _hs_type_long_integer, 0 }, // error_geometry_tangent_space
+    { _hs_type_long_integer, 0 }, // error_geometry_lightmap_lights
+    { _hs_type_boolean, 0 }, // debug_objects
+    { _hs_type_boolean, 0 }, // debug_objects_position_velocity
+    { _hs_type_boolean, 0 }, // debug_objects_origin
+    { _hs_type_boolean, 0 }, // debug_objects_root_node
+    { _hs_type_boolean, 0 }, // debug_objects_bounding_spheres
+    { _hs_type_boolean, 0 }, // debug_objects_attached_bounding_spheres
+    { _hs_type_boolean, 0 }, // debug_objects_dynamic_render_bounding_spheres
+    { _hs_type_boolean, 0 }, // debug_objects_render_models
+    { _hs_type_boolean, 0 }, // debug_objects_collision_models
+    { _hs_type_boolean, 0 }, // debug_objects_early_movers
+    { _hs_type_boolean, 0 }, // debug_objects_contact_points
+    { _hs_type_boolean, 0 }, // debug_objects_constraints
+    { _hs_type_boolean, 0 }, // debug_objects_vehicle_physics
+    { _hs_type_boolean, 0 }, // debug_objects_mass
+    { _hs_type_boolean, 0 }, // debug_objects_physics_models
+    { _hs_type_boolean, 0 }, // debug_objects_expensive_physics
+    { _hs_type_boolean, 0 }, // debug_objects_water_physics
+    { _hs_type_real, &water_physics_velocity_minimum }, // water_physics_velocity_minimum
+    { _hs_type_real, &water_physics_velocity_maximum }, // water_physics_velocity_maximum
+    { _hs_type_boolean, 0 }, // debug_objects_names
+    { _hs_type_boolean, 0 }, // debug_objects_names_full
+    { _hs_type_boolean, 0 }, // debug_objects_indices
+    { _hs_type_boolean, 0 }, // debug_objects_functions
+    { _hs_type_boolean, 0 }, // debug_objects_functions_all
+    { _hs_type_boolean, 0 }, // debug_objects_model_targets
+    { _hs_type_boolean, 0 }, // debug_objects_pathfinding
+    { _hs_type_boolean, 0 }, // debug_objects_profile_times
+    { _hs_type_boolean, 0 }, // debug_objects_node_bounds
+    { _hs_type_boolean, 0 }, // debug_objects_unit_vectors
+    { _hs_type_boolean, 0 }, // debug_objects_unit_seats
+    { _hs_type_boolean, 0 }, // debug_objects_unit_mouth_apeture
+    { _hs_type_boolean, 0 }, // debug_objects_unit_firing
+    { _hs_type_boolean, 0 }, // debug_objects_unit_lipsync
+    { _hs_type_boolean, 0 }, // debug_objects_unit_lipsync_verbose
+    { _hs_type_boolean, 0 }, // debug_objects_unit_emotion
+    { _hs_type_boolean, 0 }, // debug_objects_unit_acceleration
+    { _hs_type_boolean, 0 }, // debug_objects_unit_camera
+    { _hs_type_boolean, 0 }, // debug_objects_biped_autoaim_pills
+    { _hs_type_boolean, 0 }, // debug_objects_biped_melee_in_range
+    { _hs_type_boolean, 0 }, // debug_objects_physics_control_node
+    { _hs_type_boolean, 0 }, // debug_objects_ground_plane
+    { _hs_type_boolean, 0 }, // debug_objects_movement_mode
+    { _hs_type_boolean, 0 }, // debug_objects_unit_pathfinding_surface
+    { _hs_type_boolean, 0 }, // debug_objects_devices
+    { _hs_type_boolean, 0 }, // debug_objects_machines
+    { _hs_type_boolean, 0 }, // debug_objects_garbage
+    { _hs_type_long_integer, 0 }, // debug_objects_type_mask
+    { _hs_type_boolean, 0 }, // debug_objects_sound_spheres
+    { _hs_type_boolean, 0 }, // debug_objects_active_nodes
+    { _hs_type_boolean, 0 }, // debug_objects_animation_times
+    { _hs_type_boolean, 0 }, // debug_objects_animation
+    { _hs_type_boolean, 0 }, // debug_objects_spawn_timers
+    { _hs_type_boolean, 0 }, // debug_objects_freeze_ragdolls
+    { _hs_type_boolean, 0 }, // debug_objects_disable_relaxation
+    { _hs_type_boolean, 0 }, // debug_objects_sentinel_physics_ignore_lag
+    { _hs_type_boolean, 0 }, // debug_objects_ignore_node_masks
+    { _hs_type_boolean, 0 }, // debug_objects_force_awake
+    { _hs_type_boolean, 0 }, // debug_objects_disable_node_animation
+    { _hs_type_boolean, 0 }, // debug_objects_dump_memory_stats
+    { _hs_type_object, 0 }, // debug_objects_object
+    { _hs_type_long_integer, 0 }, // debug_objects_by_index
+    { _hs_type_boolean, 0 }, // debug_objects_player_only
+    { _hs_type_boolean, 0 }, // debug_objects_vehicle_suspension
+    { _hs_type_boolean, 0 }, // debug_objects_skeletons
+    { _hs_type_boolean, 0 }, // render_model_nodes
+    { _hs_type_boolean, 0 }, // render_model_point_counts
+    { _hs_type_boolean, 0 }, // render_model_vertex_counts
+    { _hs_type_boolean, 0 }, // render_model_names
+    { _hs_type_boolean, 0 }, // render_model_triangle_counts
+    { _hs_type_boolean, 0 }, // render_model_collision_vertex_counts
+    { _hs_type_boolean, 0 }, // render_model_collision_surface_counts
+    { _hs_type_boolean, 0 }, // render_model_texture_usage
+    { _hs_type_boolean, 0 }, // render_model_geometry_usage
+    { _hs_type_boolean, 0 }, // render_model_cost
+    { _hs_type_boolean, 0 }, // render_model_markers
+    { _hs_type_boolean, 0 }, // render_model_no_geometry
+    { _hs_type_boolean, 0 }, // render_model_skinning_disable
+    { _hs_type_boolean, 0 }, // debug_damage
+    { _hs_type_boolean, 0 }, // debug_player_damage
+    { _hs_type_boolean, 0 }, // debug_damage_verbose
+    { _hs_type_boolean, 0 }, // debug_damage_radius
+    { _hs_type_boolean, 0 }, // hs_verbose
+    { _hs_type_boolean, 0 }, // breakpoints_enabled
+    { _hs_type_boolean, 0 }, // debug_trigger_volumes
+    { _hs_type_boolean, 0 }, // debug_point_physics
+    { _hs_type_boolean, 0 }, // water_physics_debug
+    { _hs_type_boolean, 0 }, // collision_debug
+    { _hs_type_boolean, 0 }, // collision_debug_water_proxy
+    { _hs_type_boolean, 0 }, // collision_debug_spray
+    { _hs_type_boolean, 0 }, // collision_debug_features
+    { _hs_type_boolean, 0 }, // collision_debug_phantom_bsp
+    { _hs_type_boolean, 0 }, // collision_debug_lightmaps
+    { _hs_type_boolean, 0 }, // collision_debug_geometry_sampling
+    { _hs_type_long_integer, 0 }, // collision_debug_flags
+    { _hs_type_boolean, 0 }, // collision_debug_flag_structure
+    { _hs_type_boolean, 0 }, // collision_debug_flag_media
+    { _hs_type_boolean, 0 }, // collision_debug_flag_instanced_geometry
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_bipeds
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_giants
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_effect_scenery
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_vehicles
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_weapons
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_equipment
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_terminals
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_projectiles
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_scenery
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_machines
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_controls
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_sound_scenery
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_crates
+    { _hs_type_boolean, 0 }, // collision_debug_flag_objects_creatures
+    { _hs_type_boolean, 0 }, // collision_debug_flag_ignore_child_objects
+    { _hs_type_boolean, 0 }, // collision_debug_flag_ignore_nonpathfindable_objects
+    { _hs_type_boolean, 0 }, // collision_debug_flag_ignore_cinematic_objects
+    { _hs_type_boolean, 0 }, // collision_debug_flag_ignore_dead_bipeds
+    { _hs_type_boolean, 0 }, // collision_debug_flag_ignore_passthrough_bipeds
+    { _hs_type_boolean, 0 }, // collision_debug_flag_front_facing_surfaces
+    { _hs_type_boolean, 0 }, // collision_debug_flag_back_facing_surfaces
+    { _hs_type_boolean, 0 }, // collision_debug_flag_ignore_two_sided_surfaces
+    { _hs_type_boolean, 0 }, // collision_debug_flag_ignore_invisible_surfaces
+    { _hs_type_boolean, 0 }, // collision_debug_flag_ignore_breakable_surfaces
+    { _hs_type_boolean, 0 }, // collision_debug_flag_allow_early_out
+    { _hs_type_boolean, 0 }, // collision_debug_flag_try_to_keep_location_valid
+    { _hs_type_boolean, 0 }, // collision_debug_repeat
+    { _hs_type_real, 0 }, // collision_debug_point_x
+    { _hs_type_real, 0 }, // collision_debug_point_y
+    { _hs_type_real, 0 }, // collision_debug_point_z
+    { _hs_type_real, 0 }, // collision_debug_vector_i
+    { _hs_type_real, 0 }, // collision_debug_vector_j
+    { _hs_type_real, 0 }, // collision_debug_vector_k
+    { _hs_type_real, 0 }, // collision_debug_length
+    { _hs_type_real, 0 }, // collision_debug_width
+    { _hs_type_real, 0 }, // collision_debug_height
+    { _hs_type_long_integer, 0 }, // collision_debug_ignore_object_index
+    { _hs_type_boolean, 0 }, // debug_obstacle_path
+    { _hs_type_boolean, 0 }, // debug_obstacle_path_on_failure
+    { _hs_type_real, 0 }, // debug_obstacle_path_start_point_x
+    { _hs_type_real, 0 }, // debug_obstacle_path_start_point_y
+    { _hs_type_real, 0 }, // debug_obstacle_path_goal_point_x
+    { _hs_type_real, 0 }, // debug_obstacle_path_goal_point_y
+    { _hs_type_boolean, 0 }, // suppress_pathfinding_generation
+    { _hs_type_boolean, 0 }, // enable_pathfinding_generation_xbox
+    { _hs_type_boolean, 0 }, // ai_generate_flood_sector_wrl
+    { _hs_type_boolean, 0 }, // ai_pathfinding_generate_stats
+    { _hs_type_boolean, 0 }, // debug_zone_set_critical_portals
+    { _hs_type_boolean, 0 }, // debug_camera
+    { _hs_type_boolean, 0 }, // debug_tangent_space
+    { _hs_type_boolean, 0 }, // debug_player
+    { _hs_type_boolean, 0 }, // debug_player_control_autoaim_always_active
+    { _hs_type_boolean, 0 }, // debug_structure
+    { _hs_type_boolean, 0 }, // debug_structure_complexity
+    { _hs_type_boolean, 0 }, // debug_structure_water
+    { _hs_type_boolean, 0 }, // debug_structure_invisible
+    { _hs_type_boolean, 0 }, // debug_structure_cluster_skies
+    { _hs_type_boolean, 0 }, // debug_structure_slip_surfaces
+    { _hs_type_boolean, 0 }, // debug_structure_soft_ceilings
+    { _hs_type_boolean, 0 }, // debug_structure_soft_ceilings_biped
+    { _hs_type_boolean, 0 }, // debug_structure_soft_ceilings_vehicle
+    { _hs_type_boolean, 0 }, // debug_structure_soft_ceilings_huge_vehicle
+    { _hs_type_boolean, 0 }, // debug_structure_soft_ceilings_camera
+    { _hs_type_boolean, 0 }, // debug_structure_soft_ceilings_test_observer
+    { _hs_type_boolean, 0 }, // soft_ceilings_disable
+    { _hs_type_boolean, 0 }, // debug_structure_soft_kill
+    { _hs_type_boolean, 0 }, // debug_structure_seam_edges
+    { _hs_type_boolean, 0 }, // debug_structure_seams
+    { _hs_type_boolean, 0 }, // debug_structure_automatic
+    { _hs_type_boolean, 0 }, // debug_structure_unique_colors
+    { _hs_type_boolean, 0 }, // debug_instanced_geometry
+    { _hs_type_boolean, 0 }, // debug_instanced_geometry_bounding_spheres
+    { _hs_type_boolean, 0 }, // debug_instanced_geometry_names
+    { _hs_type_boolean, 0 }, // debug_instanced_geometry_vertex_counts
+    { _hs_type_boolean, 0 }, // debug_instanced_geometry_collision_geometry
+    { _hs_type_boolean, 0 }, // debug_structure_surface_references
+    { _hs_type_boolean, 0 }, // debug_structure_markers
+    { _hs_type_boolean, 0 }, // debug_bsp
+    { _hs_type_long_integer, 0 }, // debug_plane_index
+    { _hs_type_long_integer, 0 }, // debug_surface_index
+    { _hs_type_boolean, 0 }, // debug_input
+    { _hs_type_long_integer, 0 }, // debug_leaf0_index
+    { _hs_type_long_integer, 0 }, // debug_leaf1_index
+    { _hs_type_long_integer, 0 }, // debug_leaf_connection_index
+    { _hs_type_long_integer, 0 }, // debug_cluster_index
+    { _hs_type_boolean, 0 }, // debug_first_person_weapons
+    { _hs_type_boolean, 0 }, // debug_first_person_models
+    { _hs_type_boolean, &breakable_surface_effect_enabled }, // breakable_surfaces
+    { _hs_type_boolean, 0 }, // debug_lights
+    { _hs_type_boolean, 0 }, // debug_light_passes
+    { _hs_type_boolean, 0 }, // debug_biped_landing
+    { _hs_type_boolean, 0 }, // debug_biped_throttle
+    { _hs_type_boolean, 0 }, // debug_collision_skip_instanced_geometry
+    { _hs_type_boolean, 0 }, // debug_collision_skip_objects
+    { _hs_type_boolean, 0 }, // debug_collision_skip_vectors
+    { _hs_type_boolean, 0 }, // debug_collision_object_payload_collision
+    { _hs_type_boolean, 0 }, // debug_material_effects
+    { _hs_type_boolean, 0 }, // debug_material_default_effects
+    { _hs_type_boolean, 0 }, // player_training_debug
+    { _hs_type_boolean, 0 }, // player_training_disable
+    { _hs_type_boolean, 0 }, // game_engine_debug_statborg
+    { _hs_type_boolean, 0 }, // jaime_control_hack
+    { _hs_type_boolean, 0 }, // bertone_control_hack
+    { _hs_type_boolean, 0 }, // motor_system_debug
+    { _hs_type_boolean, 0 }, // ai_profile_disable
+    { _hs_type_boolean, 0 }, // ai_profile_random
+    { _hs_type_boolean, 0 }, // ai_show
+    { _hs_type_boolean, 0 }, // ai_show_stats
+    { _hs_type_boolean, 0 }, // ai_show_actors
+    { _hs_type_boolean, 0 }, // ai_show_swarms
+    { _hs_type_boolean, 0 }, // ai_show_paths
+    { _hs_type_boolean, 0 }, // ai_show_line_of_sight
+    { _hs_type_boolean, 0 }, // ai_show_prop_types
+    { _hs_type_boolean, 0 }, // ai_show_sound_distance
+    { _hs_type_boolean, 0 }, // ai_render
+    { _hs_type_boolean, 0 }, // ai_render_all_actors
+    { _hs_type_boolean, 0 }, // ai_render_inactive_actors
+    { _hs_type_boolean, 0 }, // ai_render_lineoffire_crouching
+    { _hs_type_boolean, 0 }, // ai_render_lineoffire
+    { _hs_type_boolean, 0 }, // ai_render_lineofsight
+    { _hs_type_boolean, 0 }, // ai_render_ballistic_lineoffire
+    { _hs_type_boolean, 0 }, // ai_render_vision_cones
+    { _hs_type_boolean, 0 }, // ai_render_current_state
+    { _hs_type_boolean, 0 }, // ai_render_detailed_state
+    { _hs_type_boolean, 0 }, // ai_render_props
+    { _hs_type_boolean, 0 }, // ai_render_props_web
+    { _hs_type_boolean, 0 }, // ai_render_props_no_friends
+    { _hs_type_boolean, 0 }, // ai_render_props_unreachable
+    { _hs_type_boolean, 0 }, // ai_render_props_unopposable
+    { _hs_type_boolean, 0 }, // ai_render_props_stimulus
+    { _hs_type_boolean, 0 }, // ai_render_props_dialogue
+    { _hs_type_boolean, 0 }, // ai_render_props_salience
+    { _hs_type_boolean, 0 }, // ai_render_props_update
+    { _hs_type_boolean, 0 }, // ai_render_idle_look
+    { _hs_type_boolean, 0 }, // ai_render_support_surfaces
+    { _hs_type_boolean, 0 }, // ai_render_recent_damage
+    { _hs_type_boolean, 0 }, // ai_render_current_damage
+    { _hs_type_boolean, 0 }, // ai_render_threats
+    { _hs_type_boolean, 0 }, // ai_render_emotions
+    { _hs_type_boolean, 0 }, // ai_render_audibility
+    { _hs_type_boolean, 0 }, // ai_render_aiming_vectors
+    { _hs_type_boolean, 0 }, // ai_render_secondary_looking
+    { _hs_type_boolean, 0 }, // ai_render_targets
+    { _hs_type_boolean, 0 }, // ai_render_targets_all
+    { _hs_type_boolean, 0 }, // ai_render_targets_last_visible
+    { _hs_type_boolean, 0 }, // ai_render_states
+    { _hs_type_boolean, 0 }, // ai_render_vitality
+    { _hs_type_boolean, 0 }, // ai_render_evaluations
+    { _hs_type_boolean, 0 }, // ai_render_evaluations_detailed
+    { _hs_type_boolean, 0 }, // ai_render_evaluations_text
+    { _hs_type_short_integer, 0 }, // ai_render_evaluations_shading
+    { _hs_type_short_integer, 0 }, // ai_render_evaluations_shading_type
+    { _hs_type_boolean, 0 }, // ai_render_pursuit
+    { _hs_type_boolean, 0 }, // ai_render_shooting
+    { _hs_type_boolean, 0 }, // ai_render_trigger
+    { _hs_type_boolean, 0 }, // ai_render_projectile_aiming
+    { _hs_type_boolean, 0 }, // ai_render_aiming_validity
+    { _hs_type_boolean, 0 }, // ai_render_speech
+    { _hs_type_boolean, 0 }, // ai_render_leadership
+    { _hs_type_boolean, 0 }, // ai_render_status_flags
+    { _hs_type_boolean, 0 }, // ai_render_goal_state
+    { _hs_type_boolean, 0 }, // ai_render_behavior_debug
+    { _hs_type_boolean, 0 }, // ai_render_active_camo
+    { _hs_type_boolean, 0 }, // ai_render_vehicle_attachment
+    { _hs_type_boolean, 0 }, // ai_render_vehicle_reservations
+    { _hs_type_boolean, 0 }, // ai_render_actor_blinddeaf
+    { _hs_type_boolean, 0 }, // ai_render_morphing
+    { _hs_type_boolean, 0 }, // ai_render_look_orders
+    { _hs_type_boolean, 0 }, // ai_render_character_names
+    { _hs_type_boolean, 0 }, // ai_render_dialogue
+    { _hs_type_boolean, 0 }, // ai_render_dialogue_queue
+    { _hs_type_boolean, 0 }, // ai_render_dialogue_records
+    { _hs_type_boolean, 0 }, // ai_render_dialogue_player_weights
+    { _hs_type_boolean, 0 }, // ai_dialogue_test_mode
+    { _hs_type_boolean, 0 }, // ai_dialogue_datamine_enable
+    { _hs_type_boolean, 0 }, // ai_render_teams
+    { _hs_type_boolean, 0 }, // ai_render_player_ratings
+    { _hs_type_boolean, 0 }, // ai_render_spatial_effects
+    { _hs_type_boolean, 0 }, // ai_render_firing_positions
+    { _hs_type_boolean, 0 }, // ai_render_firing_position_statistics
+    { _hs_type_boolean, 0 }, // ai_render_firing_position_obstacles
+    { _hs_type_boolean, 0 }, // ai_render_mission_critical
+    { _hs_type_boolean, 0 }, // ai_render_gun_positions
+    { _hs_type_boolean, 0 }, // ai_render_aiming_positions
+    { _hs_type_boolean, 0 }, // ai_render_burst_geometry
+    { _hs_type_boolean, 0 }, // ai_render_vehicle_avoidance
+    { _hs_type_boolean, 0 }, // ai_render_vehicles_enterable
+    { _hs_type_boolean, 0 }, // ai_render_melee_check
+    { _hs_type_boolean, 0 }, // ai_render_dialogue_variants
+    { _hs_type_boolean, 0 }, // ai_render_grenades
+    { _hs_type_boolean, 0 }, // ai_render_danger_zones
+    { _hs_type_boolean, 0 }, // ai_render_control
+    { _hs_type_boolean, 0 }, // ai_render_activation
+    { _hs_type_boolean, 0 }, // ai_render_paths
+    { _hs_type_boolean, 0 }, // ai_render_paths_selected_only
+    { _hs_type_boolean, 0 }, // ai_render_paths_destination
+    { _hs_type_boolean, 0 }, // ai_render_paths_raw
+    { _hs_type_boolean, 0 }, // ai_render_paths_current
+    { _hs_type_boolean, 0 }, // ai_render_paths_failed
+    { _hs_type_boolean, 0 }, // ai_render_paths_smoothed
+    { _hs_type_boolean, 0 }, // ai_render_paths_avoided
+    { _hs_type_boolean, 0 }, // ai_render_paths_error_thresholds
+    { _hs_type_short_integer, 0 }, // ai_render_paths_avoidance_segment
+    { _hs_type_boolean, 0 }, // ai_render_paths_avoidance_obstacles
+    { _hs_type_boolean, 0 }, // ai_render_paths_avoidance_search
+    { _hs_type_boolean, 0 }, // ai_render_paths_nodes
+    { _hs_type_boolean, 0 }, // ai_render_paths_nodes_all
+    { _hs_type_boolean, 0 }, // ai_render_paths_nodes_polygons
+    { _hs_type_boolean, 0 }, // ai_render_paths_nodes_costs
+    { _hs_type_boolean, 0 }, // ai_render_paths_nodes_closest
+    { _hs_type_boolean, 0 }, // ai_render_paths_distance
+    { _hs_type_boolean, 0 }, // ai_render_player_aiming_blocked
+    { _hs_type_boolean, 0 }, // ai_render_deceleration_obstacles
+    { _hs_type_boolean, 0 }, // ai_render_recent_obstacles
+    { _hs_type_boolean, 0 }, // ai_render_combat_range
+    { _hs_type_boolean, 0 }, // ai_render_dynamic_firing_positions
+    { _hs_type_boolean, 0 }, // ai_render_clumps
+    { _hs_type_boolean, 0 }, // ai_render_clump_props
+    { _hs_type_boolean, 0 }, // ai_render_clump_props_all
+    { _hs_type_boolean, 0 }, // ai_render_clump_dialogue
+    { _hs_type_boolean, 0 }, // ai_render_sectors
+    { _hs_type_boolean, 0 }, // ai_render_sector_bsps
+    { _hs_type_boolean, 0 }, // ai_render_giant_sector_bsps
+    { _hs_type_boolean, 0 }, // ai_render_sector_link_errors
+    { _hs_type_boolean, 0 }, // ai_render_intersection_links
+    { _hs_type_boolean, 0 }, // ai_render_non_walkable_sectors
+    { _hs_type_boolean, 0 }, // ai_render_threshold_links
+    { _hs_type_boolean, 0 }, // ai_render_sector_geometry_errors
+    { _hs_type_boolean, 0 }, // ai_pathfinding_generation_verbose
+    { _hs_type_long_integer, 0 }, // ai_render_sectors_range_max
+    { _hs_type_long_integer, 0 }, // ai_render_sectors_range_min
+    { _hs_type_long_integer, 0 }, // ai_render_link_specific
+    { _hs_type_boolean, 0 }, // ai_render_links
+    { _hs_type_boolean, 0 }, // ai_render_user_hints
+    { _hs_type_boolean, 0 }, // ai_render_area_flight_hints
+    { _hs_type_boolean, 0 }, // ai_render_hints
+    { _hs_type_boolean, 0 }, // ai_render_hints_detailed
+    { _hs_type_boolean, 0 }, // ai_render_object_hints
+    { _hs_type_boolean, 0 }, // ai_render_object_hints_all
+    { _hs_type_boolean, 0 }, // ai_render_object_properties
+    { _hs_type_boolean, 0 }, // ai_render_hints_movement
+    { _hs_type_boolean, 0 }, // ai_orders_print_entries
+    { _hs_type_boolean, 0 }, // ai_orders_print_entries_verbose
+    { _hs_type_boolean, 0 }, // ai_render_orders
+    { _hs_type_boolean, 0 }, // ai_render_suppress_combat
+    { _hs_type_boolean, 0 }, // ai_render_objectives
+    { _hs_type_boolean, 0 }, // ai_render_strength
+    { _hs_type_ai, 0 }, // ai_render_ai_iterator
+    { _hs_type_boolean, 0 }, // ai_render_child_stack
+    { _hs_type_boolean, 0 }, // ai_render_behavior_stack
+    { _hs_type_boolean, 0 }, // ai_render_behavior_stack_all
+    { _hs_type_boolean, 0 }, // ai_render_stimuli
+    { _hs_type_boolean, 0 }, // ai_render_combat_status
+    { _hs_type_boolean, 0 }, // ai_render_decisions
+    { _hs_type_boolean, 0 }, // ai_render_decisions_all
+    { _hs_type_boolean, 0 }, // ai_render_command_scripts
+    { _hs_type_boolean, 0 }, // ai_hide_actor_errors
+    { _hs_type_boolean, 0 }, // ai_debug_tracking_data
+    { _hs_type_boolean, 0 }, // ai_debug_perception_data
+    { _hs_type_boolean, 0 }, // ai_debug_combat_status
+    { _hs_type_boolean, 0 }, // ai_render_tracked_props
+    { _hs_type_boolean, 0 }, // ai_render_tracked_props_all
+    { _hs_type_boolean, 0 }, // ai_debug_vignettes
+    { _hs_type_boolean, 0 }, // ai_render_joint_behaviors
+    { _hs_type_boolean, 0 }, // ai_render_swarm
+    { _hs_type_boolean, 0 }, // ai_render_flocks
+    { _hs_type_boolean, 0 }, // ai_render_vehicle_interest
+    { _hs_type_boolean, 0 }, // ai_render_player_battle_vector
+    { _hs_type_boolean, 0 }, // ai_render_player_needs_vehicle
+    { _hs_type_boolean, 0 }, // ai_debug_prop_refresh
+    { _hs_type_boolean, 0 }, // ai_debug_all_disposable
+    { _hs_type_ai, &global_script_context.current_squad_index }, // ai_current_squad
+    { _hs_type_ai, &global_script_context.current_actor_index }, // ai_current_actor
+    { _hs_type_boolean, 0 }, // ai_render_vehicle_turns
+    { _hs_type_boolean, 0 }, // ai_render_discarded_firing_positions
+    { _hs_type_boolean, 0 }, // ai_render_firing_positions_all
+    { _hs_type_boolean, 0 }, // ai_render_firing_position_info
+    { _hs_type_boolean, 0 }, // ai_inspect_avoidance_failure
+    { _hs_type_boolean, 0 }, // ai_render_action_selection_failure
+    { _hs_type_short_integer, &g_ai_number_values[0] }, // ai_combat_status_asleep
+    { _hs_type_short_integer, &g_ai_number_values[1] }, // ai_combat_status_idle
+    { _hs_type_short_integer, &g_ai_number_values[2] }, // ai_combat_status_alert
+    { _hs_type_short_integer, &g_ai_number_values[3] }, // ai_combat_status_active
+    { _hs_type_short_integer, &g_ai_number_values[4] }, // ai_combat_status_uninspected
+    { _hs_type_short_integer, &g_ai_number_values[5] }, // ai_combat_status_definite
+    { _hs_type_short_integer, &g_ai_number_values[6] }, // ai_combat_status_certain
+    { _hs_type_short_integer, &g_ai_number_values[7] }, // ai_combat_status_visible
+    { _hs_type_short_integer, &g_ai_number_values[8] }, // ai_combat_status_clear_los
+    { _hs_type_short_integer, &g_ai_number_values[9] }, // ai_combat_status_dangerous
+    { _hs_type_short_integer, &g_ai_number_values[0] }, // ai_task_status_never
+    { _hs_type_short_integer, &g_ai_number_values[1] }, // ai_task_status_occupied
+    { _hs_type_short_integer, &g_ai_number_values[2] }, // ai_task_status_empty
+    { _hs_type_short_integer, &g_ai_number_values[3] }, // ai_task_status_inactive
+    { _hs_type_short_integer, &g_ai_number_values[4] }, // ai_task_status_exhausted
+    { _hs_type_short_integer, &g_ai_number_values[0] }, // ai_evaluator_preference
+    { _hs_type_short_integer, &g_ai_number_values[1] }, // ai_evaluator_avoidance
+    { _hs_type_short_integer, &g_ai_number_values[2] }, // ai_evaluator_sum
+    { _hs_type_short_integer, &g_ai_number_values[0] }, // ai_evaluator_pathfinding
+    { _hs_type_short_integer, &g_ai_number_values[1] }, // ai_evaluator_preferred_group
+    { _hs_type_short_integer, &g_ai_number_values[2] }, // ai_evaluator_pursuit_walkdistance
+    { _hs_type_short_integer, &g_ai_number_values[3] }, // ai_evaluator_pursuit_targetdistance
+    { _hs_type_short_integer, &g_ai_number_values[4] }, // ai_evaluator_pursuit_targethint
+    { _hs_type_short_integer, &g_ai_number_values[5] }, // ai_evaluator_pursuit_visible
+    { _hs_type_short_integer, &g_ai_number_values[6] }, // ai_evaluator_pursuit_examined_us
+    { _hs_type_short_integer, &g_ai_number_values[7] }, // ai_evaluator_pursuit_examined_total
+    { _hs_type_short_integer, &g_ai_number_values[8] }, // ai_evaluator_pursuit_available
+    { _hs_type_short_integer, &g_ai_number_values[9] }, // ai_evaluator_panic_walkdistance
+    { _hs_type_short_integer, &g_ai_number_values[10] }, // ai_evaluator_panic_targetdistance
+    { _hs_type_short_integer, &g_ai_number_values[11] }, // ai_evaluator_panic_closetotarget
+    { _hs_type_short_integer, &g_ai_number_values[12] }, // ai_evaluator_guard_walkdistance
+    { _hs_type_short_integer, &g_ai_number_values[13] }, // ai_evaluator_attack_weaponrange
+    { _hs_type_short_integer, &g_ai_number_values[14] }, // ai_evaluator_attack_idealrange
+    { _hs_type_short_integer, &g_ai_number_values[15] }, // ai_evaluator_attack_visible
+    { _hs_type_short_integer, &g_ai_number_values[16] }, // ai_evaluator_attack_dangerousenemy
+    { _hs_type_short_integer, &g_ai_number_values[17] }, // ai_evaluator_combatmove_walkdistance
+    { _hs_type_short_integer, &g_ai_number_values[18] }, // ai_evaluator_combatmove_lineoffire
+    { _hs_type_short_integer, &g_ai_number_values[19] }, // ai_evaluator_hide_cover
+    { _hs_type_short_integer, &g_ai_number_values[20] }, // ai_evaluator_hide_exposed
+    { _hs_type_short_integer, &g_ai_number_values[21] }, // ai_evaluator_uncover_pre_evaluate
+    { _hs_type_short_integer, &g_ai_number_values[22] }, // ai_evaluator_uncover_visible
+    { _hs_type_short_integer, &g_ai_number_values[23] }, // ai_evaluator_uncover_blocked
+    { _hs_type_short_integer, &g_ai_number_values[24] }, // ai_evaluator_previously_discarded
+    { _hs_type_short_integer, &g_ai_number_values[25] }, // ai_evaluator_danger_zone
+    { _hs_type_short_integer, &g_ai_number_values[26] }, // ai_evaluator_move_into_danger_zone
+    { _hs_type_short_integer, &g_ai_number_values[27] }, // ai_evaluator_3d_path_available
+    { _hs_type_short_integer, &g_ai_number_values[28] }, // ai_evaluator_point_avoidance
+    { _hs_type_short_integer, &g_ai_number_values[30] }, // ai_evaluator_directional_driving
+    { _hs_type_short_integer, &g_ai_number_values[31] }, // ai_evaluator_favor_former_firing_position
+    { _hs_type_short_integer, &g_ai_number_values[32] }, // ai_evaluator_hide_pre_evaluation
+    { _hs_type_short_integer, &g_ai_number_values[33] }, // ai_evaluator_pursuit
+    { _hs_type_short_integer, &g_ai_number_values[34] }, // ai_evaluator_pursuit_area_discarded
+    { _hs_type_short_integer, &g_ai_number_values[35] }, // ai_evaluator_flag_preferences
+    { _hs_type_short_integer, &g_ai_number_values[36] }, // ai_evaluator_perch_preferences
+    { _hs_type_short_integer, &g_ai_number_values[37] }, // ai_evaluator_combatmove_lineoffire_occluded
+    { _hs_type_short_integer, &g_ai_number_values[38] }, // ai_evaluator_attack_same_frame_of_reference
+    { _hs_type_short_integer, &g_ai_number_values[39] }, // ai_evaluator_wall_leanable
+    { _hs_type_short_integer, &g_ai_number_values[40] }, // ai_evaluator_cover_near_friends
+    { _hs_type_short_integer, &g_ai_number_values[41] }, // ai_evaluator_combat_move_near_follow_unit
+    { _hs_type_short_integer, &g_ai_number_values[42] }, // ai_evaluator_goal_preferences
+    { _hs_type_short_integer, &g_ai_number_values[43] }, // ai_evaluator_hint_plane
+    { _hs_type_short_integer, &g_ai_number_values[44] }, // ai_evaluator_postsearch_prefer_original
+    { _hs_type_short_integer, &g_ai_number_values[45] }, // ai_evaluator_leadership
+    { _hs_type_short_integer, &g_ai_number_values[46] }, // ai_evaluator_flee_to_leader
+    { _hs_type_short_integer, &g_ai_number_values[47] }, // ai_evaluator_goal_points_only
+    { _hs_type_short_integer, &g_ai_number_values[48] }, // ai_evaluator_attack_leader_distance
+    { _hs_type_short_integer, &g_ai_number_values[49] }, // ai_evaluator_too_far_from_leader
+    { _hs_type_short_integer, &g_ai_number_values[50] }, // ai_evaluator_guard_preference
+    { _hs_type_short_integer, &g_ai_number_values[51] }, // ai_evaluator_guard_wall_preference
+    { _hs_type_short_integer, &g_ai_number_values[0] }, // ai_action_berserk
+    { _hs_type_short_integer, &g_ai_number_values[1] }, // ai_action_surprise_front
+    { _hs_type_short_integer, &g_ai_number_values[2] }, // ai_action_surprise_back
+    { _hs_type_short_integer, &g_ai_number_values[3] }, // ai_action_evade_left
+    { _hs_type_short_integer, &g_ai_number_values[4] }, // ai_action_evade_right
+    { _hs_type_short_integer, &g_ai_number_values[5] }, // ai_action_dive_forward
+    { _hs_type_short_integer, &g_ai_number_values[6] }, // ai_action_dive_back
+    { _hs_type_short_integer, &g_ai_number_values[7] }, // ai_action_dive_left
+    { _hs_type_short_integer, &g_ai_number_values[8] }, // ai_action_dive_right
+    { _hs_type_short_integer, &g_ai_number_values[9] }, // ai_action_advance
+    { _hs_type_short_integer, &g_ai_number_values[10] }, // ai_action_cheer
+    { _hs_type_short_integer, &g_ai_number_values[11] }, // ai_action_fallback
+    { _hs_type_short_integer, &g_ai_number_values[12] }, // ai_action_hold
+    { _hs_type_short_integer, &g_ai_number_values[13] }, // ai_action_point
+    { _hs_type_short_integer, &g_ai_number_values[14] }, // ai_action_posing
+    { _hs_type_short_integer, &g_ai_number_values[15] }, // ai_action_shakefist
+    { _hs_type_short_integer, &g_ai_number_values[16] }, // ai_action_signal_attack
+    { _hs_type_short_integer, &g_ai_number_values[17] }, // ai_action_signal_move
+    { _hs_type_short_integer, &g_ai_number_values[18] }, // ai_action_taunt
+    { _hs_type_short_integer, &g_ai_number_values[19] }, // ai_action_warn
+    { _hs_type_short_integer, &g_ai_number_values[20] }, // ai_action_wave
+    { _hs_type_short_integer, &g_ai_number_values[0] }, // ai_activity_none
+    { _hs_type_short_integer, &g_ai_number_values[1] }, // ai_activity_patrol
+    { _hs_type_short_integer, &g_ai_number_values[2] }, // ai_activity_stand
+    { _hs_type_short_integer, &g_ai_number_values[3] }, // ai_activity_crouch
+    { _hs_type_short_integer, &g_ai_number_values[4] }, // ai_activity_stand_drawn
+    { _hs_type_short_integer, &g_ai_number_values[5] }, // ai_activity_crouch_drawn
+    { _hs_type_short_integer, &g_ai_number_values[6] }, // ai_activity_corner
+    { _hs_type_short_integer, &g_ai_number_values[7] }, // ai_activity_corner_open
+    { _hs_type_short_integer, &g_ai_number_values[8] }, // ai_activity_bunker
+    { _hs_type_short_integer, &g_ai_number_values[9] }, // ai_activity_bunker_open
+    { _hs_type_short_integer, &g_ai_number_values[10] }, // ai_activity_combat
+    { _hs_type_short_integer, &g_ai_number_values[11] }, // ai_activity_backup
+    { _hs_type_short_integer, &g_ai_number_values[12] }, // ai_activity_guard
+    { _hs_type_short_integer, &g_ai_number_values[13] }, // ai_activity_guard_crouch
+    { _hs_type_short_integer, &g_ai_number_values[14] }, // ai_activity_guard_wall
+    { _hs_type_short_integer, &g_ai_number_values[15] }, // ai_activity_typing
+    { _hs_type_short_integer, &g_ai_number_values[16] }, // ai_activity_kneel
+    { _hs_type_short_integer, &g_ai_number_values[17] }, // ai_activity_gaze
+    { _hs_type_short_integer, &g_ai_number_values[18] }, // ai_activity_poke
+    { _hs_type_short_integer, &g_ai_number_values[19] }, // ai_activity_sniff
+    { _hs_type_short_integer, &g_ai_number_values[20] }, // ai_activity_track
+    { _hs_type_short_integer, &g_ai_number_values[21] }, // ai_activity_watch
+    { _hs_type_short_integer, &g_ai_number_values[22] }, // ai_activity_examine
+    { _hs_type_short_integer, &g_ai_number_values[23] }, // ai_activity_sleep
+    { _hs_type_short_integer, &g_ai_number_values[24] }, // ai_activity_at_ease
+    { _hs_type_short_integer, &g_ai_number_values[25] }, // ai_activity_cower
+    { _hs_type_short_integer, &g_ai_number_values[26] }, // ai_activity_tai_chi
+    { _hs_type_short_integer, &g_ai_number_values[27] }, // ai_activity_pee
+    { _hs_type_short_integer, &g_ai_number_values[28] }, // ai_activity_doze
+    { _hs_type_short_integer, &g_ai_number_values[29] }, // ai_activity_eat
+    { _hs_type_short_integer, &g_ai_number_values[30] }, // ai_activity_medic
+    { _hs_type_short_integer, &g_ai_number_values[31] }, // ai_activity_work
+    { _hs_type_short_integer, &g_ai_number_values[32] }, // ai_activity_cheering
+    { _hs_type_short_integer, &g_ai_number_values[33] }, // ai_activity_injured
+    { _hs_type_short_integer, &g_ai_number_values[34] }, // ai_activity_captured
+    { _hs_type_boolean, &g_morph_disallowed }, // morph_disallowed
+    { _hs_type_real, &morph_time_ranged_tank }, // morph_time_ranged_tank
+    { _hs_type_real, &morph_time_ranged_stealth }, // morph_time_ranged_stealth
+    { _hs_type_real, &morph_time_tank_ranged }, // morph_time_tank_ranged
+    { _hs_type_real, &morph_time_tank_stealth }, // morph_time_tank_stealth
+    { _hs_type_real, &morph_time_stealth_ranged }, // morph_time_stealth_ranged
+    { _hs_type_real, &morph_time_stealth_tank }, // morph_time_stealth_tank
+    { _hs_type_short_integer, &g_morph_form_values[0] }, // morph_form_ranged
+    { _hs_type_short_integer, &g_morph_form_values[1] }, // morph_form_tank
+    { _hs_type_short_integer, &g_morph_form_values[2] }, // morph_form_stealth
+    { _hs_type_short_integer, &g_movement_mode_numbers[0] }, // ai_movement_patrol
+    { _hs_type_short_integer, &g_movement_mode_numbers[1] }, // ai_movement_asleep
+    { _hs_type_short_integer, &g_movement_mode_numbers[2] }, // ai_movement_combat
+    { _hs_type_short_integer, &g_movement_mode_numbers[3] }, // ai_movement_flee
+    { _hs_type_short_integer, &g_movement_mode_numbers[4] }, // ai_movement_flaming
+    { _hs_type_short_integer, &g_movement_mode_numbers[5] }, // ai_movement_stunned
+    { _hs_type_short_integer, &g_movement_mode_numbers[6] }, // ai_movement_berserk
+    { _hs_type_boolean, 0 }, // ai_print_major_upgrade
+    { _hs_type_boolean, 0 }, // ai_print_evaluation_statistics
+    { _hs_type_boolean, 0 }, // ai_print_communication
+    { _hs_type_boolean, 0 }, // ai_print_communication_player
+    { _hs_type_boolean, 0 }, // ai_print_vocalizations
+    { _hs_type_boolean, 0 }, // ai_print_placement
+    { _hs_type_boolean, 0 }, // ai_print_speech
+    { _hs_type_boolean, 0 }, // ai_print_allegiance
+    { _hs_type_boolean, 0 }, // ai_print_lost_speech
+    { _hs_type_boolean, 0 }, // ai_print_migration
+    { _hs_type_boolean, 0 }, // ai_print_scripting
+    { _hs_type_boolean, 0 }, // ai_print_disposal
+    { _hs_type_boolean, 0 }, // ai_print_killing_sprees
+    { _hs_type_boolean, 0 }, // ai_naimad_spew
+    { _hs_type_boolean, 0 }, // ai_maxd_spew
+    { _hs_type_boolean, 0 }, // ai_debug_fast_los
+    { _hs_type_boolean, 0 }, // ai_debug_evaluate_all_positions
+    { _hs_type_boolean, 0 }, // ai_debug_path
+    { _hs_type_boolean, 0 }, // ai_debug_path_start_freeze
+    { _hs_type_boolean, 0 }, // ai_debug_path_end_freeze
+    { _hs_type_boolean, 0 }, // ai_debug_path_flood
+    { _hs_type_real, 0 }, // ai_debug_path_maximum_radius
+    { _hs_type_boolean, 0 }, // ai_debug_path_attractor
+    { _hs_type_real, 0 }, // ai_debug_path_attractor_radius
+    { _hs_type_real, 0 }, // ai_debug_path_attractor_weight
+    { _hs_type_real, 0 }, // ai_debug_path_accept_radius
+    { _hs_type_real, 0 }, // ai_debug_path_radius
+    { _hs_type_boolean, 0 }, // ai_debug_path_destructible
+    { _hs_type_boolean, 0 }, // ai_debug_path_giant
+    { _hs_type_boolean, 0 }, // ai_debug_ballistic_lineoffire_freeze
+    { _hs_type_boolean, 0 }, // ai_debug_path_naive_estimate
+    { _hs_type_boolean, 0 }, // ai_debug_blind
+    { _hs_type_boolean, 0 }, // ai_debug_deaf
+    { _hs_type_boolean, 0 }, // ai_debug_invisible_player
+    { _hs_type_boolean, 0 }, // ai_debug_ignore_player
+    { _hs_type_boolean, 0 }, // ai_debug_force_all_active
+    { _hs_type_boolean, 0 }, // ai_debug_path_disable_smoothing
+    { _hs_type_boolean, 0 }, // ai_debug_path_disable_obstacle_avoidance
+    { _hs_type_long_integer, 0 }, // net_bitstream_debug
+    { _hs_type_boolean, 0 }, // net_bitstream_display_errors
+    { _hs_type_boolean, 0 }, // net_bitstream_capture_structure
+    { _hs_type_boolean, 0 }, // net_never_timeout
+    { _hs_type_boolean, 0 }, // net_use_local_time
+    { _hs_type_boolean, 0 }, // net_traffic_warnings
+    { _hs_type_boolean, 0 }, // net_traffic_print
+    { _hs_type_boolean, 0 }, // net_messages_print
+    { _hs_type_boolean, 0 }, // net_replication_requests_print
+    { _hs_type_boolean, 0 }, // net_packet_print_mask
+    { _hs_type_boolean, 0 }, // net_experimental
+    { _hs_type_boolean, 0 }, // net_rate_unlimited
+    { _hs_type_long_integer, 0 }, // net_rate_server
+    { _hs_type_long_integer, 0 }, // net_rate_client
+    { _hs_type_boolean, 0 }, // net_window_unlimited
+    { _hs_type_long_integer, 0 }, // net_window_size
+    { _hs_type_boolean, 0 }, // net_bandwidth_unlimited
+    { _hs_type_long_integer, 0 }, // net_bandwidth_per_channel
+    { _hs_type_boolean, 0 }, // net_skip_countdown
+    { _hs_type_boolean, 0 }, // net_host_delegation_disable
+    { _hs_type_boolean, 0 }, // net_speculative_host_migration_disable
+    { _hs_type_boolean, 0 }, // net_streams_disable
+    { _hs_type_boolean, 0 }, // net_disable_flooding
+    { _hs_type_boolean, 0 }, // net_ignore_version
+    { _hs_type_boolean, 0 }, // net_ignore_join_checking
+    { _hs_type_boolean, 0 }, // net_ignore_migration_checking
+    { _hs_type_long_integer, 0 }, // net_maximum_machine_count
+    { _hs_type_long_integer, 0 }, // net_maximum_player_count
+    { _hs_type_boolean, 0 }, // net_debug_random_seeds
+    { _hs_type_boolean, 0 }, // net_allow_out_of_sync
+    { _hs_type_boolean, 0 }, // net_distributed_always
+    { _hs_type_boolean, 0 }, // net_distributed_never
+    { _hs_type_boolean, 0 }, // net_matchmaking_force_gather
+    { _hs_type_boolean, 0 }, // net_matchmaking_force_search
+    { _hs_type_boolean, 0 }, // net_matchmaking_fail_arbitration
+    { _hs_type_boolean, 0 }, // net_connectivity_model_enabled
+    { _hs_type_long_integer, 0 }, // net_nat_override
+    { _hs_type_boolean, 0 }, // net_matchmaking_nat_check_enabled
+    { _hs_type_long_integer, 0 }, // net_matchmaking_hopper_id_adjustment
+    { _hs_type_boolean, 0 }, // net_matchmaking_use_last_map_and_game
+    { _hs_type_boolean, 0 }, // net_matchmaking_allow_early_start
+    { _hs_type_boolean, 0 }, // net_matchmaking_skip_host_migration
+    { _hs_type_boolean, 0 }, // net_matchmaking_force_disband
+    { _hs_type_long_integer, 0 }, // net_enable_host_migration_loop
+    { _hs_type_long_integer, 0 }, // net_matchmaking_fake_progress
+    { _hs_type_boolean, 0 }, // net_matchmaking_force_no_joining
+    { _hs_type_boolean, 0 }, // net_matchmaking_allow_idle_controllers
+    { _hs_type_long_integer, 0 }, // net_simulation_set_stream_bandwidth
+    { _hs_type_long_integer, 0 }, // net_set_channel_disconnect_interval
+    { _hs_type_long_integer, 0 }, // net_enable_block_detection
+    { _hs_type_long_integer, 0 }, // net_override_base_xp
+    { _hs_type_long_integer, 0 }, // net_override_ranked_games_played
+    { _hs_type_long_integer, 0 }, // net_matchmaking_mask_maps
+    { _hs_type_boolean, 0 }, // net_disable_detatched_controller_check
+    { _hs_type_boolean, 0 }, // net_status_memory
+    { _hs_type_boolean, 0 }, // net_status_link
+    { _hs_type_boolean, 0 }, // net_status_sim
+    { _hs_type_boolean, 0 }, // net_status_channels
+    { _hs_type_boolean, 0 }, // net_status_connections
+    { _hs_type_boolean, 0 }, // net_status_message_queues
+    { _hs_type_boolean, 0 }, // net_status_observer
+    { _hs_type_boolean, 0 }, // net_status_sessions
+    { _hs_type_boolean, 0 }, // net_status_leaderboard
+    { _hs_type_long_integer, 0 }, // net_status_leaderboard_mask
+    { _hs_type_boolean, 0 }, // net_sim
+    { _hs_type_long_integer, 0 }, // net_sim_latency
+    { _hs_type_long_integer, 0 }, // net_sim_latency_wander
+    { _hs_type_long_integer, 0 }, // net_sim_latency_period
+    { _hs_type_long_integer, 0 }, // net_sim_latency_random
+    { _hs_type_long_integer, 0 }, // net_sim_spike_chance
+    { _hs_type_long_integer, 0 }, // net_sim_spike_amount
+    { _hs_type_long_integer, 0 }, // net_sim_spike_duration
+    { _hs_type_long_integer, 0 }, // net_sim_drop
+    { _hs_type_long_integer, 0 }, // net_sim_dropspike_chance
+    { _hs_type_long_integer, 0 }, // net_sim_dropspike_amount
+    { _hs_type_long_integer, 0 }, // net_sim_dropspike_duration
+    { _hs_type_long_integer, 0 }, // net_sim_bandwidth_down_rate
+    { _hs_type_long_integer, 0 }, // net_sim_bandwidth_up_rate
+    { _hs_type_long_integer, 0 }, // net_sim_bandwidth_down_buffer
+    { _hs_type_long_integer, 0 }, // net_sim_bandwidth_up_buffer
+    { _hs_type_boolean, 0 }, // net_test
+    { _hs_type_long_integer, 0 }, // net_test_rate
+    { _hs_type_boolean, 0 }, // net_test_update_server
+    { _hs_type_boolean, 0 }, // net_test_update_client
+    { _hs_type_boolean, 0 }, // net_test_replication_scheduler
+    { _hs_type_boolean, 0 }, // net_test_debug_spheres
+    { _hs_type_long_integer, 0 }, // net_test_matchmaking_playlist_index
+    { _hs_type_boolean, 0 }, // net_voice_diagnostics
+    { _hs_type_real, 0 }, // net_http_failure_ratio
+    { _hs_type_boolean, 0 }, // net_show_network_quality
+    { _hs_type_boolean, 0 }, // net_fake_network_quality
+    { _hs_type_boolean, 0 }, // sim_status_world
+    { _hs_type_boolean, 0 }, // sim_status_views
+    { _hs_type_boolean, 0 }, // sim_entity_validate
+    { _hs_type_boolean, 0 }, // sim_disable_aim_assist
+    { _hs_type_long_integer, 0 }, // sim_bandwidth_eater
+    { _hs_type_boolean, 0 }, // debug_player_teleport
+    { _hs_type_boolean, 0 }, // debug_players
+    { _hs_type_boolean, 0 }, // debug_player_input
+    { _hs_type_boolean, 0 }, // display_rumble_status_lines
+    { _hs_type_boolean, 0 }, // enable_pc_joystick
+    { _hs_type_boolean, 0 }, // texture_cache_show_mipmap_bias
+    { _hs_type_boolean, 0 }, // texture_cache_graph
+    { _hs_type_boolean, 0 }, // texture_cache_list
+    { _hs_type_boolean, 0 }, // texture_cache_force_low_detail
+    { _hs_type_boolean, 0 }, // texture_cache_force_medium_detail
+    { _hs_type_boolean, 0 }, // texture_cache_force_high_detail
+    { _hs_type_boolean, 0 }, // texture_cache_status
+    { _hs_type_boolean, 0 }, // texture_cache_usage
+    { _hs_type_boolean, 0 }, // texture_cache_block_warning
+    { _hs_type_boolean, 0 }, // texture_cache_lod_bias
+    { _hs_type_boolean, 0 }, // texture_cache_dynamic_low_detail_texture
+    { _hs_type_boolean, 0 }, // render_debug_low_res_textures
+    { _hs_type_boolean, 0 }, // geometry_cache_graph
+    { _hs_type_boolean, 0 }, // geometry_cache_list
+    { _hs_type_boolean, 0 }, // geometry_cache_status
+    { _hs_type_boolean, 0 }, // geometry_cache_block_warning
+    { _hs_type_boolean, 0 }, // geometry_cache_never_block
+    { _hs_type_boolean, 0 }, // geometry_cache_debug_display
+    { _hs_type_boolean, 0 }, // director_camera_switch_fast
+    { _hs_type_boolean, 0 }, // director_camera_switch_disable
+    { _hs_type_real, 0 }, // director_camera_speed_scale
+    { _hs_type_boolean, 0 }, // director_disable_first_person
+    { _hs_type_boolean, 0 }, // director_use_dt
+    { _hs_type_boolean, 0 }, // observer_collision_enabled
+    { _hs_type_boolean, 0 }, // observer_collision_anticipation_enabled
+    { _hs_type_long_integer, 0 }, // observer_collision_water_flags
+    { _hs_type_real, 0 }, // g_observer_wave_height
+    { _hs_type_boolean, 0 }, // debug_recording
+    { _hs_type_short_integer, 0 }, // debug_recording_newlines
+    { _hs_type_long_integer, 0 }, // cinematic_letterbox_style
+    { _hs_type_boolean, 0 }, // run_game_scripts
+    { _hs_type_boolean, 0 }, // vehicle_status_display
+    { _hs_type_boolean, 0 }, // vehicle_disable_suspension_animations
+    { _hs_type_boolean, 0 }, // vehicle_disable_acceleration_screens
+    { _hs_type_boolean, 0 }, // biped_meter_display
+    { _hs_type_boolean, 0 }, // display_verbose_disk_usage
+    { _hs_type_boolean, 0 }, // display_disk_usage
+    { _hs_type_long_integer, 0 }, // default_scenario_ai_type
+    { _hs_type_boolean, 0 }, // debug_menu_enabled
+    { _hs_type_boolean, 0 }, // catch_exceptions
+    { _hs_type_boolean, 0 }, // debug_first_person_hide_base
+    { _hs_type_boolean, 0 }, // debug_first_person_hide_movement
+    { _hs_type_boolean, 0 }, // debug_first_person_hide_jitter
+    { _hs_type_boolean, 0 }, // debug_first_person_hide_overlay
+    { _hs_type_boolean, 0 }, // debug_first_person_hide_pitch_turn
+    { _hs_type_boolean, 0 }, // debug_first_person_hide_ammo
+    { _hs_type_boolean, 0 }, // debug_first_person_hide_ik
+    { _hs_type_boolean, 0 }, // global_playtest_mode
+    { _hs_type_boolean, 0 }, // g_override_logon_task
+    { _hs_type_long_integer, 0 }, // g_logon_task_override_result_code
+    { _hs_type_real, 0 }, // ui_time_scale
+    { _hs_type_boolean, 0 }, // ui_display_memory
+    { _hs_type_boolean, 0 }, // ui_memory_verify
+    { _hs_type_boolean, 0 }, // xov_display_memory
+    { _hs_type_boolean, 0 }, // gui_debug_text_bounds_global
+    { _hs_type_boolean, 0 }, // gui_debug_bitmap_bounds_global
+    { _hs_type_boolean, 0 }, // gui_debug_model_bounds_global
+    { _hs_type_boolean, 0 }, // gui_debug_list_item_bounds_global
+    { _hs_type_boolean, 0 }, // gui_debug_list_bounds_global
+    { _hs_type_boolean, 0 }, // gui_debug_group_bounds_global
+    { _hs_type_boolean, 0 }, // gui_debug_screen_bounds_global
+    { _hs_type_boolean, 0 }, // render_comment_flags
+    { _hs_type_boolean, 0 }, // render_comment_flags_text
+    { _hs_type_boolean, 0 }, // render_comment_flags_look_at
+    { _hs_type_boolean, 0 }, // enable_controller_flag_drop
+    { _hs_type_boolean, 0 }, // sapien_keyboard_toggle_for_camera_movement
+    { _hs_type_long_integer, 0 }, // override_player_character_type
+    { _hs_type_boolean, &e3 }, // e3
+    { _hs_type_boolean, 0 }, // debug_tag_dependencies
+    { _hs_type_boolean, 0 }, // disable_network_hopper_download
+    { _hs_type_boolean, 0 }, // disable_network_configuration_download
+    { _hs_type_boolean, 0 }, // check_system_heap
+    { _hs_type_boolean, 0 }, // editor_strip_dialogue_sounds
+    { _hs_type_long_integer, 0 }, // data_mine_player_update_interval
+    { _hs_type_long_integer, 0 }, // data_mine_mp_player_update_interval
+    { _hs_type_long_integer, 0 }, // data_mine_debug_menu_interval
+    { _hs_type_long_integer, 0 }, // data_mine_spam_enabled
+    { _hs_type_long_integer, 0 }, // webstats_file_zip_writes_per_frame
+    { _hs_type_boolean, 0 }, // debug_projectiles
+    { _hs_type_boolean, 0 }, // debug_damage_effects
+    { _hs_type_boolean, 0 }, // debug_damage_effect_obstacles
+    { _hs_type_boolean, 0 }, // force_player_walking
+    { _hs_type_boolean, 0 }, // unit_animation_report_missing_animations
+    { _hs_type_boolean, 0 }, // font_cache_status
+    { _hs_type_boolean, 0 }, // font_cache_debug_texture
+    { _hs_type_boolean, 0 }, // font_cache_debug_graph
+    { _hs_type_boolean, 0 }, // font_cache_debug_list
+    { _hs_type_boolean, &lruv_lirp_enabled }, // lruv_lirp_enabled
+    { _hs_type_boolean, 0 }, // allow_sound_cache_file_editing
+    { _hs_type_boolean, 0 }, // halt_on_stack_overflow
+    { _hs_type_boolean, 0 }, // disable_progress_screen
+    { _hs_type_boolean, 0 }, // render_thread_enable
+    { _hs_type_enum_character_physics_override, 0 }, // character_force_physics
+    { _hs_type_boolean, 0 }, // enable_new_ik_method
+    { _hs_type_real, 0 }, // animation_throttle_dampening_scale
+    { _hs_type_real, 0 }, // animation_blend_change_scale
+    { _hs_type_boolean, 0 }, // biped_fitting_enable
+    { _hs_type_boolean, 0 }, // biped_fitting_root_offset_enable
+    { _hs_type_boolean, 0 }, // biped_pivot_enable
+    { _hs_type_boolean, 0 }, // biped_pivot_allow_player
+    { _hs_type_long_integer, 0 }, // giant_hunt_player
+    { _hs_type_real, 0 }, // giant_hunting_min_radius
+    { _hs_type_real, 0 }, // giant_hunting_max_radius
+    { _hs_type_real, 0 }, // giant_hunting_throttle_scale
+    { _hs_type_long_integer, 0 }, // giant_weapon_wait_time
+    { _hs_type_long_integer, 0 }, // giant_weapon_trigger_time
+    { _hs_type_boolean, 0 }, // giant_ik
+    { _hs_type_boolean, 0 }, // giant_foot_ik
+    { _hs_type_boolean, 0 }, // giant_ankle_ik
+    { _hs_type_boolean, 0 }, // giant_elevation_control
+    { _hs_type_boolean, 0 }, // giant_force_buckle
+    { _hs_type_boolean, 0 }, // giant_force_crouch
+    { _hs_type_boolean, 0 }, // giant_force_death
+    { _hs_type_boolean, 0 }, // giant_buckle_rotation
+    { _hs_type_boolean, 0 }, // debug_objects_giant_feet
+    { _hs_type_boolean, 0 }, // debug_objects_giant_buckle
+    { _hs_type_boolean, 0 }, // enable_xsync_timings
+    { _hs_type_boolean, 0 }, // allow_restricted_tag_groups_to_load
+    { _hs_type_boolean, 0 }, // xsync_restricted_tag_groups
+    { _hs_type_boolean, 0 }, // enable_cache_build_resources
+    { _hs_type_long_integer, 0 }, // xma_compression_level_default
+    { _hs_type_boolean, 0 }, // enable_console_window
+    { _hs_type_boolean, 0 }, // display_colors_in_banded_gamma
+    { _hs_type_boolean, 0 }, // use_tool_command_legacy
+    { _hs_type_long_integer, 0 }, // maximum_tool_command_history
+    { _hs_type_boolean, 0 }, // disable_unit_aim_screens
+    { _hs_type_boolean, 0 }, // disable_unit_look_screens
+    { _hs_type_boolean, 0 }, // disable_unit_eye_tracking
+    { _hs_type_boolean, 0 }, // enable_tag_resource_xsync
+    { _hs_type_boolean, 0 }, // dont_recompile_shaders
+    { _hs_type_boolean, &g_use_temporary_directory }, // use_temp_directory_for_files
+    { _hs_type_boolean, 0 }, // scenario_load_all_tags
+    { _hs_type_boolean, 0 }, // scenario_load_fast
+    { _hs_type_boolean, 0 }, // scenario_load_fast_and_playable
+    { _hs_type_boolean, 0 }, // synchronization_debug
+    { _hs_type_boolean, 0 }, // profiler_pulse_rates
+    { _hs_type_long_integer, 0 }, // profiler_collection_interval
+    { _hs_type_boolean, 0 }, // debug_objects_scenery
+    { _hs_type_boolean, 0 }, // disable_switch_zone_sets
+    { _hs_type_boolean, 0 }, // facial_animation_testing_enabled
+    { _hs_type_boolean, 0 }, // profiler_datamine_uploads_enabled
+    { _hs_type_boolean, 0 }, // dont_load_lightmaps
+    { _hs_type_boolean, 0 }, // debug_object_recycling
+    { _hs_type_boolean, 0 }, // enable_sound_over_network
+    { _hs_type_boolean, 0 }, // lsp_allow_lsp_connections
+    { _hs_type_boolean, 0 }, // lsp_allow_raw_connections
+    { _hs_type_long_integer, 0 }, // lsp_service_id_override
+    { _hs_type_boolean, 0 }, // shared_files_enable
+    { _hs_type_boolean, 0 }, // sound_manager_debug_suppression
+    { _hs_type_boolean, 0 }, // serialize_update_and_render
+    { _hs_type_boolean, 0 }, // minidump_use_retail_provider
+    { _hs_type_boolean, 0 }, // scenario_use_non_bsp_zones
+    { _hs_type_boolean, 0 }, // allow_restricted_active_zone_reloads
+    { _hs_type_boolean, 0 }, // debug_cinematic_controls_enable
+    { _hs_type_boolean, 0 }, // debug_campaign_metagame
+    { _hs_type_boolean, 0 }, // campaign_metagame_datamine
+    { _hs_type_real, 0 }, // aiming_interpolation_stop_delta
+    { _hs_type_real, 0 }, // aiming_interpolation_start_delta
+    { _hs_type_real, 0 }, // aiming_interpolation_rate
+    { _hs_type_boolean, 0 }, // airborne_arc_enabled
+    { _hs_type_real, 0 }, // airborne_descent_test_duration
+    { _hs_type_long_integer, 0 }, // airborne_descent_test_count
+    { _hs_type_boolean, &enable_tag_resource_prediction }, // enable_tag_resource_prediction
+    { _hs_type_boolean, &enable_entire_pvs_prediction }, // enable_entire_pvs_prediction
+    { _hs_type_boolean, &enable_cluster_objects_prediction }, // enable_cluster_objects_prediction
+    { _hs_type_boolean, 0 }, // disable_main_loop_throttle
+    { _hs_type_boolean, 0 }, // force_unit_walking
+    { _hs_type_boolean, 0 }, // leap_force_start_rotation
+    { _hs_type_boolean, 0 }, // leap_force_end_rotation
+    { _hs_type_boolean, 0 }, // leap_force_flight_start_rotation
+    { _hs_type_boolean, 0 }, // leap_force_flight_end_rotation
+    { _hs_type_real, 0 }, // leap_flight_path_scale
+    { _hs_type_real, 0 }, // leap_departure_power
+    { _hs_type_real, 0 }, // leap_departure_scale
+    { _hs_type_real, 0 }, // leap_arrival_power
+    { _hs_type_real, 0 }, // leap_arrival_scale
+    { _hs_type_real, 0 }, // leap_twist_power
+    { _hs_type_real, 0 }, // leap_cannonball_power
+    { _hs_type_real, 0 }, // leap_cannonball_scale
+    { _hs_type_real, 0 }, // leap_idle_power
+    { _hs_type_real, 0 }, // leap_idle_scale
+    { _hs_type_real, 0 }, // leap_overlay_power
+    { _hs_type_real, 0 }, // leap_overlay_scale
+    { _hs_type_real, 0 }, // leap_interpolation_limit
+    { _hs_type_boolean, 0 }, // biped_fake_soft_landing
+    { _hs_type_boolean, 0 }, // biped_fake_hard_landing
+    { _hs_type_real, 0 }, // biped_soft_landing_recovery_scale
+    { _hs_type_real, 0 }, // biped_hard_landing_recovery_scale
+    { _hs_type_real, 0 }, // biped_landing_absorbtion
+    { _hs_type_boolean, 0 }, // debug_player_network_aiming
+    { _hs_type_boolean, 0 }, // aim_assist_disable_target_lead_vector
+    { _hs_type_boolean, 0 }, // enable_tag_edit_sync
+    { _hs_type_boolean, 0 }, // cache_file_builder_allow_sharing
+    { _hs_type_long_integer, &instance_default_fade_start_pixels }, // instance_default_fade_start_pixels
+    { _hs_type_long_integer, &instance_default_fade_end_pixels }, // instance_default_fade_end_pixels
+    { _hs_type_boolean, 0 }, // render_debug_dont_flash_low_res_textures
+    { _hs_type_boolean, 0 }, // debug_objects_pendulum
+    { _hs_type_boolean, 0 }, // ui_alpha
+    { _hs_type_long_integer, 0 }, // ui_alpha_lockdown
+    { _hs_type_boolean, 0 }, // ui_alpha_eula_accepted
+    { _hs_type_long_integer, 0 }, // ui_alpha_custom_games_enabled
+    { _hs_type_long_integer, 0 }, // net_config_client_badness_rating_threshold_override
+    { _hs_type_long_integer, 0 }, // net_config_disable_bad_client_anticheating_override
+    { _hs_type_long_integer, 0 }, // net_config_disable_bad_connectivity_anticheating_override
+    { _hs_type_long_integer, 0 }, // net_config_disable_bad_bandwidth_anticheating_override
+    { _hs_type_long_integer, 0 }, // net_config_maximum_multiplayer_split_screen_override
+    { _hs_type_long_integer, 0 }, // net_config_crash_handling_minidump_type_override
+    { _hs_type_long_integer, 0 }, // net_config_crash_handling_ui_display_override
+    { _hs_type_long_integer, 0 }, // online_files_slowdown
+    { _hs_type_boolean, 0 }, // debug_trace_main_events
+    { _hs_type_boolean, 0 }, // force_xsync_memory_buyback
+    { _hs_type_boolean, 0 }, // bitmaps_trim_unused_pixels
+    { _hs_type_boolean, 0 }, // bitmaps_interleave_compressed_bitmaps
+    { _hs_type_boolean, &c_performance_throttles::m_ignore_predefined_performance_throttles }, // ignore_predefined_performance_throttles
+    { _hs_type_boolean, &enable_first_person_prediction }, // enable_first_person_prediction
+    { _hs_type_boolean, &enable_structure_prediction }, // enable_structure_prediction
+    { _hs_type_boolean, 0 }, // enable_structure_audibility
+    { _hs_type_boolean, 0 }, // debug_sound_transmission
+    { _hs_type_boolean, 0 }, // cache_file_builder_dump_tag_sections
+    { _hs_type_boolean, &g_minidump_always_force_regular_minidumps_with_ui }, // minidump_force_regular_minidump_with_ui
+    { _hs_type_real, 0 }, // giant_custom_anim_recovery_time
+    { _hs_type_boolean, 0 }, // facial_animation_enable_lipsync
+    { _hs_type_boolean, 0 }, // facial_animation_enable_gestures
+    { _hs_type_boolean, 0 }, // facial_animation_enable_noise
+    { _hs_type_boolean, &c_rasterizer::g_use_alpha_to_coverage }, // render_alpha_to_coverage
+    { _hs_type_boolean, &use_command_buffers }, // use_command_buffers
+    { _hs_type_boolean, &clear_command_buffer_cache }, // clear_command_buffer_cache
+    { _hs_type_long_integer, &command_buffer_invalidate_rate }, // command_buffer_invalidate_rate
+    { _hs_type_boolean, &enable_sound_transmission }, // enable_sound_transmission
+    { _hs_type_boolean, 0 }, // disable_audibility_generation
+    { _hs_type_long_integer, &g_motion_blur_taps }, // motion_blur_taps
+    { _hs_type_real, &g_motion_blur_expected_dt }, // motion_blur_expected_dt
+    { _hs_type_real, &g_motion_blur_max_x }, // motion_blur_max_x
+    { _hs_type_real, &g_motion_blur_max_y }, // motion_blur_max_y
+    { _hs_type_real, &g_motion_blur_scale_x }, // motion_blur_scale_x
+    { _hs_type_real, &g_motion_blur_scale_y }, // motion_blur_scale_y
+    { _hs_type_real, &g_motion_blur_center_falloff }, // motion_blur_center_falloff
+    { _hs_type_boolean, 0 }, // unicode_warn_on_truncation
+    { _hs_type_long_integer, 0 }, // debug_determinism_version
+    { _hs_type_long_integer, 0 }, // debug_determinism_compatible_version
+    { _hs_type_boolean, 0 }, // debug_objects_unit_melee
+    { _hs_type_boolean, 0 }, // motion_blur_in_cinematics
+    { _hs_type_boolean, &g_force_buffer_2_frames }, // force_buffer_2_frames
+    { _hs_type_boolean, &g_disable_render_state_cache_optimization }, // disable_render_state_cache_optimization
+    { _hs_type_boolean, 0 }, // utility_drive_enabled
+    { _hs_type_boolean, 0 }, // debug_objects_root_node_print
+    { _hs_type_boolean, &g_enable_better_cpu_gpu_sync_hs_setting }, // enable_better_cpu_gpu_sync
+    { _hs_type_short_integer, &g_ai_number_values[29] }, // ai_evaluator_point_preference
+    { _hs_type_short_integer, &g_ai_number_values[52] }, // ai_evaluator_obstacle
+    { _hs_type_short_integer, &g_ai_number_values[53] }, // ai_evaluator_facing
+    { _hs_type_boolean, 0 }, // require_secure_cache_files
+    { _hs_type_boolean, 0 }, // debug_aim_assist_targets_enabled
+    { _hs_type_long_integer, &g_motion_blur_max_viewport_count }, // motion_blur_max_viewport_count
+    { _hs_type_boolean, &g_cinematic_prediction_enable }, // cinematic_prediction_enable
+    { _hs_type_boolean, 0 }, // render_debug_cortana_ticks
+    { _hs_type_boolean, &g_skies_delete_on_zone_set_switch_enable }, // skies_delete_on_zone_set_switch_enable
+    { _hs_type_boolean, &g_reduce_widescreen_fov_during_cinematics }, // reduce_widescreen_fov_during_cinematics
+    { _hs_type_boolean, 0 }, // cinematic_debugging_enable
+    { _hs_type_boolean, 0 }, // import_sound_write_diagnostic_files
+    { _hs_type_boolean, 0 }, // game_state_allow_insecure
+    { _hs_type_boolean, 0 }, // dump_cache_builder_determinism_log
+    { _hs_type_boolean, 0 }, // dump_cache_builder_determinism_log_full
+    { _hs_type_boolean, 0 }, // allow_insecure_resources
+    { _hs_type_boolean, 0 }, // show_ddode
+    { _hs_type_boolean, 0 }, // use_new_dialogue_stripping
 };
 
 hs_global_external *hs_external_globals[] = {
@@ -2289,7 +2280,7 @@ void hs_initialize(void)
 {
     char name[256];
 
-    g_hs_syntax_data = (s_data_array *)data_initialize_disconnected("script node", 0xf000, 0x18, 0, &g_runtime_state_allocation);
+    g_hs_syntax_data = (s_data_array *)data_new_disconnected("script node", 0xf000, 0x18, 0, &g_runtime_state_allocation);
     tls_object_list_header_data() = data_new("object list header", 0x30, 0xc, 0, (c_allocation_base *)&g_hs_object_list_header_allocator);
     csnzprintf(name, sizeof(name), "%s reference", "list object");
     tls_list_object_reference_data() = data_new(name, 0x80, 0xc, 0, (c_allocation_base *)&g_hs_object_list_reference_allocator);
@@ -2310,7 +2301,7 @@ static __forceinline void hs_object_lists_initialize_for_new_map()
 
 static __forceinline bool hs_scenario_has_only_source_files(const scenario *definition)
 {
-    return definition->scripts.count == 0 && definition->source_files.count > 0;
+    return definition->hs_scripts.count == 0 && definition->hs_source_files.count > 0;
 }
 
 // @address 0x2524f0 ?hs_initialize_for_new_map@@YAXXZ
@@ -2324,8 +2315,8 @@ void hs_initialize_for_new_map(bool, bool)
 {
     scenario *definition = global_scenario;
     if (definition != 0) {
-        if ((g_hs_syntax_data->flags & 2) != 0)
-            ::data_connect(g_hs_syntax_data, definition->syntax_nodes.count, (void *)(definition->syntax_nodes.address));
+        if ((g_hs_syntax_data->flags & FLAG(_data_array_disconnected_bit)) != 0)
+            ::data_connect(g_hs_syntax_data, definition->hs_syntax_datums.count, (void *)(definition->hs_syntax_datums.address));
         if (!hs_scenario_has_only_source_files(definition)) {
             hs_compile_postprocess_fast();
             ai_handle_script_verification(true);
@@ -2339,7 +2330,7 @@ void hs_initialize_for_new_map(bool, bool)
 void hs_dispose_from_old_map()
 {
     hs_node_gc();
-    if ((g_hs_syntax_data->flags & 2) == 0)
+    if ((g_hs_syntax_data->flags & FLAG(_data_array_disconnected_bit)) == 0)
         data_disconnect(g_hs_syntax_data);
     hs_runtime_dispose_from_old_map();
     object_lists_dispose_from_old_map();
@@ -2362,16 +2353,16 @@ void hs_node_gc(void)
         long thread_index;
         while ((thread_index = hs_thread_iterator_next(&iterator)) != -1) {
             hs_thread *thread = datum_get<hs_thread>(tls_hs_thread_deterministic_data(), thread_index);
-            if (thread->type == _hs_thread_type_console)
+            if (thread->type == _hs_thread_type_runtime_evaluate)
                 hs_thread_delete(thread_index, true);
         }
     }
 
     s_data_array *array = g_hs_syntax_data;
-    if ((array->flags & 2) == 0) {
+    if ((array->flags & FLAG(_data_array_disconnected_bit)) == 0) {
         for (long index = ::data_next_index(array, -1); index != -1; index = inl_data_next_index(array, index)) {
             hs_syntax_node *datum = (hs_syntax_node *)(array->data + (index & 0xffff) * sizeof(hs_syntax_node));
-            if ((datum->flags & 8) == 0)
+            if ((datum->flags & FLAG(_hs_syntax_node_permanent_bit)) == 0)
                 ::datum_delete(array, index);
         }
     }

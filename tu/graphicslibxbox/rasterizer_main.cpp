@@ -1,4 +1,5 @@
 // graphicslibxbox/rasterizer_main.obj: from the records 0x131060 0x148518 0x149370 0x151d98 0x17bf18 0x189790 0x1a8500 0x1a9558 0x4470d0 0x447140 0x447330 0x4474f0 0x4477b0 0x447848 0x4478c8 0x447988 0x447a60 0x447a68 0x447ac0 0x44f870 0x4506b0 0x450768 0x450858 0x4512c8 0x452dd8 0x453060 0x453178 0x453400 0x4541c0 0x4542e0 0x454350 0x458f50 0x4606a8 0x709fa8 0x70a068 0x70c8f0
+#include "rasterizer/rasterizer_vertex_buffer.h"
 #include "memory/tls_data_arrays.h"
 #include "memory/runtime_state_allocation.h"
 #include "game/game_allegiance_data.h"
@@ -49,7 +50,7 @@
 #include "rasterizer/xenon/rasterizer_buffer_resource_types.h"
 #include "gpu_particle/particle_block_queue_types.h"
 #include "gpu_particle/queued_gpu_buffer.h"
-#include "effects/effect_render_globals.h"
+#include "rasterizer/rasterizer_game_states.h"
 #include "rasterizer/rasterizer_hue_saturation.h"
 #include "rasterizer/lens_flare_entry_types.h"
 #include "rasterizer/lens_flare_globals_types.h"
@@ -142,10 +143,6 @@ struct _D3DLOCKED_BOX {
     long SlicePitch;
     void *pBits;
 };
-enum memory_stage {
-    _memory_stage_initial = 0,
-    _memory_stage_game_initialize,
-};
 enum {
     k_rasterizer_main_decltype_color = 0x1a2286,
     k_rasterizer_main_decltype_color_float = 0x1a23a6,
@@ -162,14 +159,14 @@ enum {
     k_rasterizer_main_resource_texture = 3,
     k_rasterizer_main_resource_volume_texture = 17,
 };
-// @address 0x1201f1c g_effect_render_globals
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x1201f1c g_rasterizer_game_states
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x75a248 ?render_globals@c_rasterizer@@2Us_rasterizer_render_globals@@A
 // @address 0x258e8 k_observer_default_aspect_ratio
 // @address 0x83f590 g_rasterizer_last_rectangles
 // @address 0x5beb98 D3DQuery_Release
-// @address 0x120201c g_screenshot_hue_saturation
-// @address 0x1201fd4 g_rasterizer_implicit_geometry_data
+// @address 0x120201c g_hue_saturation_control_in_gamestate
+// @address 0x1201fd4 g_rasterizer_implicit_geometry_globals
 // @address 0x4674c8 rasterizer_main_pack_grid_vertex_state
 // @address 0x5b9668 D3DDevice_CreateVertexDeclaration
 // @address 0x5bacd8 D3DVolumeTexture_LockBox
@@ -177,14 +174,14 @@ enum {
 // @address 0x886e9c g_rasterizer_main_atmosphere_state
 rasterizer_main_pair g_rasterizer_main_atmosphere_state;
 // @address 0x5be388 D3DDevice_UnsetAll
-// @address 0x96bb08 g_thread_should_exit
+// @address 0x96bb08 g_exit_thread_signal
 // @address 0x8e676c ?m_initialized@c_render_surfaces_interface@@0_NA
 bool c_render_surfaces_interface::m_initialized;
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
 // @address 0x5b9f90 D3DDevice_BlockUntilIdle
 // @address 0x5bd7b8 D3DResource_Release
-// @address 0x45dca8 ?rasterizer_main_get_video_mode@@YAPAUXVIDEO_MODE@@XZ
+// @address 0x45dca8 ?rasterizer_get_is_widescreen@@YAPAUXVIDEO_MODE@@XZ
 // @address 0x45e638 ?dispose_from_old_structure_bsp@c_rasterizer@@SAXK@Z
 // @address 0x45e640 ?cleanup_d3d_states@c_rasterizer@@SAX_N@Z
 // @address 0x47f270 ?create_pixel_shader@c_d3d_resource_allocator@@SAJPBKPAPAUD3DPixelShader@@@Z
@@ -199,7 +196,7 @@ bool g_rasterizer_video_mode_needs_init = true;
 XVIDEO_MODE g_rasterizer_video_mode;
 }
 
-XVIDEO_MODE *rasterizer_main_get_video_mode(void)
+XVIDEO_MODE *rasterizer_get_is_widescreen(void)
 {
     if (g_rasterizer_video_mode_needs_init) {
         XMemSet(&g_rasterizer_video_mode, 0, sizeof(XVIDEO_MODE));
@@ -211,12 +208,12 @@ XVIDEO_MODE *rasterizer_main_get_video_mode(void)
 
 
 // @address 0x233de8 ?initialize_for_new_structure_bsp@c_rasterizer@@SAXK@Z
-void c_rasterizer::initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
+void c_rasterizer::initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
 {
 }
 
 
-void c_rasterizer::dispose_from_old_structure_bsp(unsigned long structure_bsp_mask)
+void c_rasterizer::dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask)
 {
     cleanup_d3d_states(true);
 }
@@ -230,25 +227,25 @@ void c_rasterizer::cleanup_d3d_states(bool block_until_idle)
 }
 
 
-// @address 0x7dbfc4 ?g_effect_render_globals_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_render_globals@@YAXPAX@Z@@A
+// @address 0x7dbfc4 ?g_rasterizer_game_states_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_game_states_allocator@@YAXPAX@Z@@A
 // @address 0x7201a8 ??__Eg_effect_render_globals_allocator@@YAXXZ
 // @address 0x722b20 ??__Fg_effect_render_globals_allocator@@YAXXZ
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_render_globals> g_effect_render_globals_allocator;
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_rasterizer_game_states_allocator> g_rasterizer_game_states_allocator;
 
-// @address 0x45e698 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_render_globals@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x45e698 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_game_states_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_render_globals>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits)
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_rasterizer_game_states_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    int member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_effect_render_globals, 0, 0);
-    unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
-    void *address = g_restricted_address[3] + offset;
+    int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_rasterizer_game_states_allocator, 0, 0);
+    unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+    void *address = g_restricted_address[k_game_state_shared_region] + offset;
     int owner = get_current_thread_index();
     m_thread_id = owner;
     m_member_index = member_index;
-    g_effect_render_globals = static_cast<s_effect_render_globals *>(address);
-    return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
+    g_rasterizer_game_states = static_cast<s_rasterizer_game_states *>(address);
+    return g_restricted_address[k_game_state_shared_region] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 
@@ -281,7 +278,7 @@ void rasterizer_main_initialize_render_thread_wake()
 bool rasterizer_main_render_busy()
 {
     const unsigned int generation = __atomic_load_n(&g_render_generation, __ATOMIC_ACQUIRE);
-    return (generation & 1u) || g_restricted_regions[3].has_unclaimed_mirror() ||
+    return (generation & 1u) || g_restricted_regions[k_game_state_shared_region].has_unclaimed_mirror() ||
         __atomic_load_n(&g_render_generation, __ATOMIC_ACQUIRE) != generation;
 }
 
@@ -345,35 +342,35 @@ static void rasterizer_main_wait_for_render_thread_work(unsigned int generation,
 
 static bool rasterizer_main_try_render_frame(c_restricted_memory &region, const c_interlocked_long &should_exit)
 {
-    if (!restricted_region_try_and_lock_primary(2))
+    if (!restricted_region_try_and_lock_primary(k_game_state_render_region))
         return false;
 
     bool rendered = false;
-    if (restricted_region_try_and_lock_primary(4)) {
+    if (restricted_region_try_and_lock_primary(k_global_render_data_region)) {
         if (g_render_thread_enabled.peek() == 1 && should_exit.peek() != 1) {
 #if !defined(_XBOX) || defined(__clang__)
             __atomic_add_fetch(&g_render_generation, 1u, __ATOMIC_ACQ_REL);
 #endif
             char *mirror = static_cast<char *>(region.try_and_lock_mirror());
-            g_restricted_address[3] = mirror;
+            g_restricted_address[k_game_state_shared_region] = mirror;
             if (mirror) {
 #if defined(_XBOX) && !defined(__clang__)
                 rasterizer_main_signal_mirror_claimed();
 #endif
                 g_rasterizer_device_reset_flag.set(0);
-                tag_resources_lock_render_access();
+                tag_resources_lock_render();
                 c_rasterizer::rasterizer_device_acquire_thread();
                 process_published_game_state(true);
                 c_rasterizer::cleanup_d3d_states(false);
                 s_resource_access_cookie *cookie = tag_resources_unlock_render_access();
                 c_rasterizer::rasterizer_device_release_thread();
-                c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
+                c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
                 if (manager->m_cache_file_resource_gestalt_index != -1) {
-                    c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_resource_cache.m_render_access.m_resource_thread_access_lock;
+                    c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_threaded_tag_resource_cache.m_resource_thread_access_lock;
                     lock->release_access_cache((c_tag_resource_cache_file_access_cache *)cookie);
                 }
-                if (restricted_region_mirror_locked_for_current_thread(3)) {
-                    g_restricted_address[3] = 0;
+                if (restricted_region_mirror_locked_for_current_thread(k_game_state_shared_region)) {
+                    g_restricted_address[k_game_state_shared_region] = 0;
                     region.unlock_mirror();
                 }
                 rendered = true;
@@ -384,17 +381,17 @@ static bool rasterizer_main_try_render_frame(c_restricted_memory &region, const 
                 SetEvent(g_render_complete_event);
 #endif
         }
-        restricted_region_unlock_primary(4);
+        restricted_region_unlock_primary(k_global_render_data_region);
     }
-    restricted_region_unlock_primary(2);
+    restricted_region_unlock_primary(k_game_state_render_region);
     return rendered;
 }
 
-// @address 0x1b84b0 rasterizer_main_render_thread
-extern "C" bool rasterizer_main_render_thread()
+// @address 0x1b84b0 render_thread_loop
+extern "C" bool render_thread_loop()
 {
-    const c_interlocked_long &should_exit = g_thread_should_exit[get_current_thread_index()];
-    c_restricted_memory &region = g_restricted_regions[3];
+    const c_interlocked_long &should_exit = g_exit_thread_signal[get_current_thread_index()];
+    c_restricted_memory &region = g_restricted_regions[k_game_state_shared_region];
     for (;;) {
         const unsigned int generation = __atomic_load_n(&g_render_thread_wake_generation, __ATOMIC_ACQUIRE);
         if (should_exit.peek() == 1)
@@ -402,8 +399,8 @@ extern "C" bool rasterizer_main_render_thread()
 
         const long render_thread_state = g_render_thread_enabled.peek();
         unsigned long timeout = 66;
-        if (render_thread_state == 1) {
-            font_cache_update();
+        if (render_thread_state == _render_thread_mode_enabled) {
+            font_idle();
             if (region.has_available_mirror()) {
                 g_rasterizer_device_reset_flag.set(1);
                 const bool rendered = rasterizer_main_try_render_frame(region, should_exit);
@@ -413,8 +410,8 @@ extern "C" bool rasterizer_main_render_thread()
                 timeout = 5;
             }
         }
-        else if (render_thread_state == 2) {
-            font_cache_update();
+        else if (render_thread_state == _render_thread_mode_loading_screen) {
+            font_idle();
             timeout = 16;
         }
 
@@ -422,35 +419,35 @@ extern "C" bool rasterizer_main_render_thread()
     }
 }
 
-// @address 0x1b9538 ?dispose@c_rasterizer@@SAXXZ
-void c_rasterizer::dispose()
+// @address 0x1b9538 ?main_loop_body_single_threaded@@YAXXZ
+void main_loop_body_single_threaded()
 {
     main_loop_body();
     if (!g_main_gamestate_timing_data->publishing_flags_empty()) {
-        font_cache_update();
-        main_time_update_sync_milliseconds();
-        c_restricted_memory *region = &g_restricted_regions[3];
+        font_idle();
+        main_time_mark_publishing_start_time();
+        c_restricted_memory *region = &g_restricted_regions[k_game_state_shared_region];
         if (region->mirror_contents()) {
             main_render_update_last_milliseconds();
-            restricted_region_unlock_primary(3);
+            restricted_region_unlock_primary(k_game_state_shared_region);
             void *mirror = region->lock_mirror();
-            g_restricted_address[3] = (char *)mirror;
+            g_restricted_address[k_game_state_shared_region] = (char *)mirror;
             if (mirror != 0) {
-                tag_resources_lock_render_access();
+                tag_resources_lock_render();
                 process_published_game_state(true);
-                cleanup_d3d_states(false);
+                c_rasterizer::cleanup_d3d_states(false);
                 s_resource_access_cookie *cookie = tag_resources_unlock_render_access();
-                c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
+                c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
                 if (manager->m_cache_file_resource_gestalt_index != -1) {
-                    c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_resource_cache.m_render_access.m_resource_thread_access_lock;
+                    c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_threaded_tag_resource_cache.m_resource_thread_access_lock;
                     lock->release_access_cache((c_tag_resource_cache_file_access_cache *)cookie);
                 }
-                if (restricted_region_mirror_locked_for_current_thread(3)) {
-                    g_restricted_address[3] = 0;
+                if (restricted_region_mirror_locked_for_current_thread(k_game_state_shared_region)) {
+                    g_restricted_address[k_game_state_shared_region] = 0;
                     region->unlock_mirror();
                 }
             }
-            restricted_region_lock_primary(3);
+            restricted_region_lock_primary(k_game_state_shared_region);
             g_main_gamestate_timing_data->reset();
             main_render_purge_pending_messages();
         }
@@ -467,7 +464,7 @@ void c_rasterizer::get_display_pixel_bounds(union rectangle2d * bounds)
 {
     bounds->y0 = 0;
     bounds->x0 = 0;
-    XVIDEO_MODE *mode = rasterizer_main_get_video_mode();
+    XVIDEO_MODE *mode = rasterizer_get_is_widescreen();
     bounds->x1 = (short)mode->dwDisplayWidth;
     bounds->y1 = (short)mode->dwDisplayHeight;
     bounds->x1 = bounds->x1 > 8 ? bounds->x1 : 8;
@@ -480,7 +477,7 @@ void c_rasterizer::get_display_pixel_bounds(union rectangle2d * bounds)
 // (1280x720: the same value, k_widescreen_aspect_ratio).
 static float rasterizer_main_get_display_aspect_ratio(void)
 {
-    const XVIDEO_MODE *mode = rasterizer_main_get_video_mode();
+    const XVIDEO_MODE *mode = rasterizer_get_is_widescreen();
     if (mode->dwDisplayWidth == 0 || mode->dwDisplayHeight == 0)
         return k_widescreen_aspect_ratio;
     const float aspect_ratio = (float)mode->dwDisplayWidth / (float)mode->dwDisplayHeight;
@@ -499,22 +496,22 @@ void c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(union rectangle
 void rasterizer_get_view_title_safe_pixel_bounds(rectangle2d *bounds, bool full_width_split)
 {
     float fraction = 0.05f;
-    if (rasterizer_main_get_video_mode()->fIsHiDef == 0) fraction = k_real_three_fortieths_storage;
+    if (rasterizer_get_is_widescreen()->fIsHiDef == 0) fraction = k_real_three_fortieths_storage;
     float complement = 1.0f - fraction;
-    float width = (float)(short)c_rasterizer::render_globals.width;
-    float height = (float)(short)c_rasterizer::render_globals.height;
+    float width = (float)(short)c_rasterizer::render_globals.k_render_resolution_x;
+    float height = (float)(short)c_rasterizer::render_globals.k_render_resolution_y;
 #if !defined(_XBOX) || defined(__clang__)
     // PC: the HUD, the closed captions and the split-screen views were made for 16:9 displays. On a wider one (21:9,
     // 32:9) the title-safe area is that of the centred 16:9 frame, so the HUD keeps its proportions (chud lays out
-    // between these bounds: chud_initialize_draw_state) and stays in view, while the 3D view fills the screen (Hor+). A
+    // between these bounds: chud_draw_begin) and stays in view, while the 3D view fills the screen (Hor+). A
     // narrower display (16:10, 4:3) takes the full-width 16:9 band: the widescreen HUD layouts are all laid out for 16:9,
-    // those chud_get_layout_index picks for displays narrower than about 1.54 (aspect ratio squared under 64:27: 4:3)
+    // those chud_get_current_resolution picks for displays narrower than about 1.54 (aspect ratio squared under 64:27: 4:3)
     // included, as a 16:9 picture the 360 letterboxes (one player's: 1138x640). 16:9 displays (the 360's, and 1280x720
     // ... 3840x2160) are unchanged.
     const float display_aspect_ratio = rasterizer_main_get_display_aspect_ratio();
     float x_offset = 0.0f;
     float y_offset = 0.0f;
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0 && display_aspect_ratio != k_widescreen_aspect_ratio)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0 && display_aspect_ratio != k_widescreen_aspect_ratio)
     {
         if (display_aspect_ratio > k_widescreen_aspect_ratio && !full_width_split)
         {
@@ -541,12 +538,12 @@ void rasterizer_get_view_title_safe_pixel_bounds(rectangle2d *bounds, bool full_
 #endif
 }
 
-// @address 0x1593e0 rasterizer_main_get_video_aspect_ratio
-float rasterizer_main_get_video_aspect_ratio(void)
+// @address 0x1593e0 rasterizer_get_aspect_ratio
+float rasterizer_get_aspect_ratio(void)
 {
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0) {
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0) {
 #if !defined(_XBOX) || defined(__clang__)
-        // PC: the display's (render_camera_compute_projection_parameters fits each view's aspect to it: at a custom
+        // PC: the display's (render_camera_build_view_parameters fits each view's aspect to it: at a custom
         // resolution the display is the render size, so the views keep their own aspect, Hor+ on 21:9)
         return rasterizer_main_get_display_aspect_ratio();
 #else
@@ -571,9 +568,9 @@ c_rasterizer::e_surface c_rasterizer::g_depth_stencil_surface;
 // @address 0x8e66f8 ?g_color_surfaces@c_rasterizer@@0PAW4e_surface@1@A
 c_rasterizer::e_surface c_rasterizer::g_color_surfaces[4];
 // @address 0x75a270 ?g_LDR_render_mode@c_rasterizer@@2W4e_render_mode@1@A
-c_rasterizer::e_render_mode c_rasterizer::g_LDR_render_mode = (c_rasterizer::e_render_mode)3;
+c_rasterizer::e_render_mode c_rasterizer::g_LDR_render_mode = c_rasterizer::_render_mode_xRGB;
 // @address 0x75a274 ?g_HDR_render_mode@c_rasterizer@@2W4e_render_mode@1@A
-c_rasterizer::e_render_mode c_rasterizer::g_HDR_render_mode = (c_rasterizer::e_render_mode)2;
+c_rasterizer::e_render_mode c_rasterizer::g_HDR_render_mode = c_rasterizer::_render_mode_gamma2;
 // @address 0x8e6708 ?g_HDR_alpha_blend@c_rasterizer@@2_NA
 bool c_rasterizer::g_HDR_alpha_blend;
 // @address 0x8e670c ?g_screen_resolution@c_rasterizer@@2W4e_screen_resolution@1@A
@@ -605,18 +602,18 @@ __asm__(
     "\"?m_use_floating_point_z_buffer@c_rasterizer@@0_NA\"\n");
 #endif
 
-// @address 0x18bf90 ?rasterizer_main_setup_hdr_render_targets@@YAX_N0@Z
-void rasterizer_main_setup_hdr_render_targets(bool use_second_target, bool hdr_alpha_blend)
+// @address 0x18bf90 ?rasterizer_setup_targets_static_lighting_alpha_blend@@YAX_N0@Z
+void rasterizer_setup_targets_static_lighting_alpha_blend(bool render_to_HDR_target, bool hdr_alpha_blend)
 {
     c_rasterizer::g_HDR_alpha_blend = hdr_alpha_blend;
     c_rasterizer::set_render_target(0, c_rasterizer::_surface_accum_LDR);
     int flags[2];
-    flags[0] = c_rasterizer::g_LDR_render_mode == 2 && !c_rasterizer::g_HDR_alpha_blend;
+    flags[0] = c_rasterizer::g_LDR_render_mode == c_rasterizer::_render_mode_gamma2 && !c_rasterizer::g_HDR_alpha_blend;
     flags[1] = 0;
-    if (use_second_target) {
+    if (render_to_HDR_target) {
         c_rasterizer::g_HDR_alpha_blend = hdr_alpha_blend;
         c_rasterizer::set_render_target(1, c_rasterizer::_surface_accum_HDR);
-        flags[1] = c_rasterizer::g_HDR_render_mode == 2 && !c_rasterizer::g_HDR_alpha_blend;
+        flags[1] = c_rasterizer::g_HDR_render_mode == c_rasterizer::_render_mode_gamma2 && !c_rasterizer::g_HDR_alpha_blend;
     } else {
         c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
     }
@@ -627,39 +624,39 @@ void rasterizer_main_setup_hdr_render_targets(bool use_second_target, bool hdr_a
 }
 
 
-// @address 0x1995b8 rasterizer_main_get_display_and_render_bounds
-void rasterizer_main_get_display_and_render_bounds(rectangle2d *display_bounds, rectangle2d *title_safe_bounds,
-    rectangle2d *render_bounds, rectangle2d *render_title_safe_bounds)
+// @address 0x1995b8 interface_get_current_display_settings
+void interface_get_current_display_settings(rectangle2d *out_render_bounds, rectangle2d *out_render_title_safe_bounds,
+    rectangle2d *out_display_bounds, rectangle2d *out_display_title_safe_bounds)
 {
-    if (display_bounds) {
-        long width = c_rasterizer::render_globals.width;
-        long height = c_rasterizer::render_globals.height;
-        display_bounds->y0 = 0;
-        display_bounds->x0 = 0;
-        display_bounds->x1 = (short)width;
-        display_bounds->y1 = (short)height;
+    if (out_render_bounds) {
+        long width = c_rasterizer::render_globals.k_render_resolution_x;
+        long height = c_rasterizer::render_globals.k_render_resolution_y;
+        out_render_bounds->y0 = 0;
+        out_render_bounds->x0 = 0;
+        out_render_bounds->x1 = (short)width;
+        out_render_bounds->y1 = (short)height;
     }
-    if (title_safe_bounds)
-        ::c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(title_safe_bounds);
-    if (render_bounds) {
-        int wide = rasterizer_main_get_video_mode()->fIsWideScreen;
-        render_bounds->y0 = 0;
+    if (out_render_title_safe_bounds)
+        ::c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(out_render_title_safe_bounds);
+    if (out_display_bounds) {
+        int wide = rasterizer_get_is_widescreen()->fIsWideScreen;
+        out_display_bounds->y0 = 0;
         if (wide) {
-            render_bounds->x0 = 0;
-            render_bounds->x1 = (short)c_rasterizer::render_globals.width;
-            render_bounds->y1 = (short)c_rasterizer::render_globals.height;
+            out_display_bounds->x0 = 0;
+            out_display_bounds->x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+            out_display_bounds->y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
         } else {
-            render_bounds->x0 = 0;
-            render_bounds->x1 = 640;
-            render_bounds->y1 = 480;
+            out_display_bounds->x0 = 0;
+            out_display_bounds->x1 = 640;
+            out_display_bounds->y1 = 480;
         }
     }
-    if (render_title_safe_bounds) {
-        if (rasterizer_main_get_video_mode()->fIsWideScreen) {
-            ::c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(render_title_safe_bounds);
+    if (out_display_title_safe_bounds) {
+        if (rasterizer_get_is_widescreen()->fIsWideScreen) {
+            ::c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(out_display_title_safe_bounds);
         } else {
             short x0, y0, x1, y1;
-            if (rasterizer_main_get_video_mode()->fIsHiDef) {
+            if (rasterizer_get_is_widescreen()->fIsHiDef) {
                 x0 = 32;
                 y0 = 24;
                 x1 = 608;
@@ -670,10 +667,10 @@ void rasterizer_main_get_display_and_render_bounds(rectangle2d *display_bounds, 
                 x1 = 592;
                 y1 = 444;
             }
-            render_title_safe_bounds->y1 = y1;
-            render_title_safe_bounds->x1 = x1;
-            render_title_safe_bounds->y0 = y0;
-            render_title_safe_bounds->x0 = x0;
+            out_display_title_safe_bounds->y1 = y1;
+            out_display_title_safe_bounds->x1 = x1;
+            out_display_title_safe_bounds->y0 = y0;
+            out_display_title_safe_bounds->x0 = x0;
         }
     }
 }
@@ -730,13 +727,13 @@ static __forceinline void clear_all(s_occlusion_pool *table) {
 static __forceinline void occlusion_dispose() {
  for(long i=0;i<4;i++) {
   for(long j=0;j<256;j++) {
-   D3DQuery **resource=&g_occlusion_query_globals.pools[i].data[j].value.device_query;
+   D3DQuery **resource=&g_occlusion_query_globals.occlusion_queries[i].data[j].value.d3d_occlusion_query;
    if(*resource) {
     D3DQuery_Release(*resource);
     *resource=0;
    }
   }
-  clear_all(&g_occlusion_query_globals.pools[i]);
+  clear_all(&g_occlusion_query_globals.occlusion_queries[i]);
  }
 }
 // @address 0x45dd18 ?cleanup_before_device_reset@c_rasterizer@@SA_NXZ
@@ -791,160 +788,161 @@ void rasterizer_main_compute_surface_overlaps(void)
 }
 
 extern "C" {
-// @address 0x758d20 k_render_surface_group_descriptions
+// @address 0x758d20 g_surface_group_descriptions
 #if !defined(_XBOX) || defined(__clang__)
 // PC: logical render targets map to independent host VRAM images without 10 MB EDRAM tile packing or tail-packed RAM pools.
 // Only genuine shared logical-target families share `base`:
-//   display (1):     1, 20, 59..66, 67
-//   scene depth (3): 3, 4, 5, 6, 7, 8
-//   LDR accum (13):  13, 15, 17, 18
-//   HDR accum (14):  14, 16
-// Texture alias chains only connect surfaces that resolve into one header and sample through another: {8->3, 15/17/18->13, 16->14, 54->53}.
-s_surface_group_description k_render_surface_group_descriptions[68] = {
-    { 0x00000000, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0, 0xFFFFFFFF, 0, 0 },
-    { 0x00000021, 0, 1.0f, 1.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 1.0f, 0x28280136, 0, 0, 0, 1, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 1, 512.0f, 512.0f, 0x2D200196, 0, 0, 0, 512.0f, 512.0f, 0x2D200196, 0, 0, 0, 2, 0xFFFFFFFF, 0, 0 },
-    { 0x00000007, 1, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 3, 0xFFFFFFFF, 0, 0 },
-    { 0x00000021, 1, 2.0f, 2.0f, 0x1A220197, 0, 0, 2, 2.0f, 2.0f, 0x1A220197, 0, 0, 0, 3, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 1, 576.0f, 320.0f, 0x1A220197, 0, 0, 2, 576.0f, 320.0f, 0x1A220197, 0, 0, 0, 3, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 1, 432.0f, 320.0f, 0x1A220197, 0, 0, 2, 432.0f, 320.0f, 0x1A220197, 0, 0, 0, 3, 0xFFFFFFFF, 0, 0 },
-    { 0x00000021, 1, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 3, 0xFFFFFFFF, 0, 0 },
-    { 0x00000017, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 3, 0xFFFFFFFF, 3, 0 },
-    { 0x00000001, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 9, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 10, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 11, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 1.0f, 1.0f, 0x1A20AB55, 0, 0, 0, 1.0f, 1.0f, 0x1A20015A, 0, 0, 0, 12, 0xFFFFFFFF, 0, 0 },
-    { 0x0000000F, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 13, 0xFFFFFFFF, 0, 0 },
-    { 0x0000000F, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 14, 0xFFFFFFFF, 0, 0 },
-    { 0x00000029, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 13, 0xFFFFFFFF, 13, 0 },
-    { 0x00000029, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 14, 0xFFFFFFFF, 14, 0 },
-    { 0x00000007, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 13, 0xFFFFFFFF, 13, 0 },
-    { 0x00000007, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 13, 0xFFFFFFFF, 13, 0 },
-    { 0x00000007, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 19, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 1.0f, 1.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 1.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 4.0f, 4.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 4.0f, 0x1A22AB5D, 0, 0, 0, 21, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 4.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 22, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 8.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 8.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 23, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 5.33333349f, 8.0f, 0x1A22AB60, 0, 0, 0, 5.33333349f, 8.0f, 0x1A22AB5D, 0, 0, 0, 24, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 16.0f, 16.0f, 0x18280186, 0, 0, 0, 16.0f, 16.0f, 0x18280186, 0, 0, 0, 25, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 4.0f, 4.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 4.0f, 0x1A22AB5D, 0, 0, 0, 26, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 4.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 27, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 8.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 8.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 28, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 5.33333349f, 8.0f, 0x1A22AB60, 0, 0, 0, 5.33333349f, 8.0f, 0x1A22AB5D, 0, 0, 0, 29, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 4.0f, 4.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 4.0f, 0x1A22AB5D, 0, 0, 0, 30, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 4.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 31, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 8.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 8.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 32, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 5.33333349f, 8.0f, 0x1A22AB60, 0, 0, 0, 5.33333349f, 8.0f, 0x1A22AB5D, 0, 0, 0, 33, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 16.0f, 16.0f, 0x1A22AB60, 0, 0, 0, 16.0f, 16.0f, 0x1A22AB5D, 0, 0, 0, 34, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 16.0f, 32.0f, 0x1A22AB60, 0, 0, 0, 16.0f, 32.0f, 0x1A22AB5D, 0, 0, 0, 35, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 32.0f, 32.0f, 0x1A22AB60, 0, 0, 0, 32.0f, 32.0f, 0x1A22AB5D, 0, 0, 0, 36, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 21.333334f, 32.0f, 0x1A22AB60, 0, 0, 0, 21.333334f, 32.0f, 0x1A22AB5D, 0, 0, 0, 37, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 64.0f, 64.0f, 0x1A22AB60, 0, 0, 0, 64.0f, 64.0f, 0x1A22AB5D, 0, 0, 0, 38, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 64.0f, 128.0f, 0x1A22AB60, 0, 0, 0, 64.0f, 128.0f, 0x1A22AB5D, 0, 0, 0, 39, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 128.0f, 128.0f, 0x1A22AB60, 0, 0, 0, 128.0f, 128.0f, 0x1A22AB5D, 0, 0, 0, 40, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 85.3333359f, 128.0f, 0x1A22AB60, 0, 0, 0, 85.3333359f, 128.0f, 0x1A22AB5D, 0, 0, 0, 41, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 42, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 43, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 44, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 45, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 46, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 47, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 48, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 49, 0xFFFFFFFF, 0, 0 },
-    { 0x00000021, 0, 2.0f, 2.0f, 0x18280186, 0, 1, 0, 2.0f, 2.0f, 0x18280186, 0, 1, 0, 50, 0xFFFFFFFF, 0, 0 },
-    { 0x00000021, 0, 4.0f, 4.0f, 0x18280186, 0, 1, 0, 4.0f, 4.0f, 0x18280186, 0, 1, 0, 51, 0xFFFFFFFF, 0, 0 },
-    { 0x00000021, 0, 2.0f, 2.0f, 0x2D20AB8D, 0, 0, 2, 2.0f, 2.0f, 0x2D200199, 0, 0, 0xFFFFFFFB, 52, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 1, 320.0f, 192.0f, 0x1A220197, 0, 0, 0, 320.0f, 192.0f, 0x1A220197, 0, 0, 0, 53, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 320.0f, 192.0f, 0x18280186, 0, 0, 0, 320.0f, 192.0f, 0x18280186, 0, 0, 0, 54, 0xFFFFFFFF, 53, 0 },
-    { 0x00000000, 0, 288.0f, 160.0f, 0x2D22AB9F, 0, 1, 0, 288.0f, 160.0f, 0x2D20014A, 0, 1, 0, 55, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 800.0f, 800.0f, 0x2D20AB8D, 0, 0, 0, 800.0f, 800.0f, 0x2D22AB9F, 0, 0, 0, 56, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 800.0f, 800.0f, 0x18280186, 0, 0, 0, 800.0f, 800.0f, 0x18280186, 0, 0, 0, 57, 0xFFFFFFFF, 0, 0 },
-    { 0x00000021, 0, 2.0f, 2.0f, 0x1A2201BF, 0, 0, 0, 2.0f, 2.0f, 0x1A2001B6, 0, 0, 0, 58, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 1.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 1.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 1.33333325f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.33333325f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 1.33333325f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.33333325f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 },
-    { 0x00000021, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1, 0xFFFFFFFF, 0, 0 },
+//   display:     display, fullscreen_blur, the split-screen ones, cortana_effect
+//   scene depth: every depth_stencil one
+//   LDR accum:   accum_LDR, post_LDR, albedo, albedo_debug
+//   HDR accum:   accum_HDR, post_HDR
+// Texture alias chains only connect surfaces that resolve into one header and sample through another: depth_stencil_fill to
+// depth_stencil, the LDR family to accum_LDR, post_HDR to accum_HDR, depth_camera_stencil to depth_camera_depth.
+s_surface_group_description g_surface_group_descriptions[c_rasterizer::k_number_of_surfaces] = {
+    { 0x00000000, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0, 0xFFFFFFFF, 0, 0 }, // none
+    { 0x00000021, 0, 1.0f, 1.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 1.0f, 0x28280136, 0, 0, 0, 1, 0xFFFFFFFF, 0, 0 }, // display
+    { 0x00000000, 1, 512.0f, 512.0f, 0x2D200196, 0, 0, 0, 512.0f, 512.0f, 0x2D200196, 0, 0, 0, 2, 0xFFFFFFFF, 0, 0 }, // shadow_1
+    { 0x00000007, 1, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 3, 0xFFFFFFFF, 0, 0 }, // depth_stencil
+    { 0x00000021, 1, 2.0f, 2.0f, 0x1A220197, 0, 0, 2, 2.0f, 2.0f, 0x1A220197, 0, 0, 0, 3, 0xFFFFFFFF, 0, 0 }, // depth_stencil_multisample
+    { 0x00000000, 1, 576.0f, 320.0f, 0x1A220197, 0, 0, 2, 576.0f, 320.0f, 0x1A220197, 0, 0, 0, 3, 0xFFFFFFFF, 0, 0 }, // depth_stencil_tron_edram
+    { 0x00000000, 1, 432.0f, 320.0f, 0x1A220197, 0, 0, 2, 432.0f, 320.0f, 0x1A220197, 0, 0, 0, 3, 0xFFFFFFFF, 0, 0 }, // depth_stencil_tron_edram_8x3
+    { 0x00000021, 1, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 3, 0xFFFFFFFF, 0, 0 }, // depth_stencil_post
+    { 0x00000017, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 3, 0xFFFFFFFF, 3, 0 }, // depth_stencil_fill
+    { 0x00000001, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 9, 0xFFFFFFFF, 0, 0 }, // screenshot_composite_16f
+    { 0x00000001, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 10, 0xFFFFFFFF, 0, 0 }, // screenshot_composite_8bit
+    { 0x00000001, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 11, 0xFFFFFFFF, 0, 0 }, // screenshot_display
+    { 0x00000001, 0, 1.0f, 1.0f, 0x1A20AB55, 0, 0, 0, 1.0f, 1.0f, 0x1A20015A, 0, 0, 0, 12, 0xFFFFFFFF, 0, 0 }, // screenshot_composite_16i
+    { 0x0000000F, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 13, 0xFFFFFFFF, 0, 0 }, // accum_LDR
+    { 0x0000000F, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 14, 0xFFFFFFFF, 0, 0 }, // accum_HDR
+    { 0x00000029, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 13, 0xFFFFFFFF, 13, 0 }, // post_LDR
+    { 0x00000029, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 14, 0xFFFFFFFF, 14, 0 }, // post_HDR
+    { 0x00000007, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 13, 0xFFFFFFFF, 13, 0 }, // albedo
+    { 0x00000007, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 13, 0xFFFFFFFF, 13, 0 }, // albedo_debug
+    { 0x00000007, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 19, 0xFFFFFFFF, 0, 0 }, // normal
+    { 0x00000001, 0, 1.0f, 1.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 1.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 }, // fullscreen_blur
+    { 0x00000001, 0, 4.0f, 4.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 4.0f, 0x1A22AB5D, 0, 0, 0, 21, 0xFFFFFFFF, 0, 0 }, // aux_bloom
+    { 0x00000001, 0, 4.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 22, 0xFFFFFFFF, 0, 0 }, // aux_bloom_half_height
+    { 0x00000001, 0, 8.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 8.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 23, 0xFFFFFFFF, 0, 0 }, // aux_bloom_half_size
+    { 0x00000001, 0, 5.33333349f, 8.0f, 0x1A22AB60, 0, 0, 0, 5.33333349f, 8.0f, 0x1A22AB5D, 0, 0, 0, 24, 0xFFFFFFFF, 0, 0 }, // aux_bloom_8_x_3_half_height
+    { 0x00000001, 0, 16.0f, 16.0f, 0x18280186, 0, 0, 0, 16.0f, 16.0f, 0x18280186, 0, 0, 0, 25, 0xFFFFFFFF, 0, 0 }, // aux_chud_overlay
+    { 0x00000001, 0, 4.0f, 4.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 4.0f, 0x1A22AB5D, 0, 0, 0, 26, 0xFFFFFFFF, 0, 0 }, // aux_star
+    { 0x00000001, 0, 4.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 27, 0xFFFFFFFF, 0, 0 }, // aux_star_half_height
+    { 0x00000001, 0, 8.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 8.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 28, 0xFFFFFFFF, 0, 0 }, // aux_star_half_size
+    { 0x00000001, 0, 5.33333349f, 8.0f, 0x1A22AB60, 0, 0, 0, 5.33333349f, 8.0f, 0x1A22AB5D, 0, 0, 0, 29, 0xFFFFFFFF, 0, 0 }, // aux_star_8_x_3_half_height
+    { 0x00000001, 0, 4.0f, 4.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 4.0f, 0x1A22AB5D, 0, 0, 0, 30, 0xFFFFFFFF, 0, 0 }, // aux_small
+    { 0x00000001, 0, 4.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 31, 0xFFFFFFFF, 0, 0 }, // aux_small_half_height
+    { 0x00000001, 0, 8.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 8.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 32, 0xFFFFFFFF, 0, 0 }, // aux_small_half_size
+    { 0x00000001, 0, 5.33333349f, 8.0f, 0x1A22AB60, 0, 0, 0, 5.33333349f, 8.0f, 0x1A22AB5D, 0, 0, 0, 33, 0xFFFFFFFF, 0, 0 }, // aux_small_8_x_3_half_height
+    { 0x00000001, 0, 16.0f, 16.0f, 0x1A22AB60, 0, 0, 0, 16.0f, 16.0f, 0x1A22AB5D, 0, 0, 0, 34, 0xFFFFFFFF, 0, 0 }, // aux_tiny
+    { 0x00000001, 0, 16.0f, 32.0f, 0x1A22AB60, 0, 0, 0, 16.0f, 32.0f, 0x1A22AB5D, 0, 0, 0, 35, 0xFFFFFFFF, 0, 0 }, // aux_tiny_half_height
+    { 0x00000001, 0, 32.0f, 32.0f, 0x1A22AB60, 0, 0, 0, 32.0f, 32.0f, 0x1A22AB5D, 0, 0, 0, 36, 0xFFFFFFFF, 0, 0 }, // aux_tiny_half_size
+    { 0x00000001, 0, 21.333334f, 32.0f, 0x1A22AB60, 0, 0, 0, 21.333334f, 32.0f, 0x1A22AB5D, 0, 0, 0, 37, 0xFFFFFFFF, 0, 0 }, // aux_tiny_8_x_3_half_height
+    { 0x00000001, 0, 64.0f, 64.0f, 0x1A22AB60, 0, 0, 0, 64.0f, 64.0f, 0x1A22AB5D, 0, 0, 0, 38, 0xFFFFFFFF, 0, 0 }, // aux_mini
+    { 0x00000001, 0, 64.0f, 128.0f, 0x1A22AB60, 0, 0, 0, 64.0f, 128.0f, 0x1A22AB5D, 0, 0, 0, 39, 0xFFFFFFFF, 0, 0 }, // aux_mini_half_height
+    { 0x00000001, 0, 128.0f, 128.0f, 0x1A22AB60, 0, 0, 0, 128.0f, 128.0f, 0x1A22AB5D, 0, 0, 0, 40, 0xFFFFFFFF, 0, 0 }, // aux_mini_half_size
+    { 0x00000001, 0, 85.3333359f, 128.0f, 0x1A22AB60, 0, 0, 0, 85.3333359f, 128.0f, 0x1A22AB5D, 0, 0, 0, 41, 0xFFFFFFFF, 0, 0 }, // aux_mini_8_x_3_half_height
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 42, 0xFFFFFFFF, 0, 0 }, // aux_exposure_0
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 43, 0xFFFFFFFF, 0, 0 }, // aux_exposure_1
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 44, 0xFFFFFFFF, 0, 0 }, // aux_exposure_2
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 45, 0xFFFFFFFF, 0, 0 }, // aux_exposure_3
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 46, 0xFFFFFFFF, 0, 0 }, // aux_exposure_4
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 47, 0xFFFFFFFF, 0, 0 }, // aux_exposure_5
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 48, 0xFFFFFFFF, 0, 0 }, // aux_exposure_6
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 49, 0xFFFFFFFF, 0, 0 }, // aux_exposure_7
+    { 0x00000021, 0, 2.0f, 2.0f, 0x18280186, 0, 1, 0, 2.0f, 2.0f, 0x18280186, 0, 1, 0, 50, 0xFFFFFFFF, 0, 0 }, // aux_depth_of_field_high_rez
+    { 0x00000021, 0, 4.0f, 4.0f, 0x18280186, 0, 1, 0, 4.0f, 4.0f, 0x18280186, 0, 1, 0, 51, 0xFFFFFFFF, 0, 0 }, // aux_depth_of_field
+    { 0x00000021, 0, 2.0f, 2.0f, 0x2D20AB8D, 0, 0, 2, 2.0f, 2.0f, 0x2D200199, 0, 0, 0xFFFFFFFB, 52, 0xFFFFFFFF, 0, 0 }, // distortion
+    { 0x00000000, 1, 320.0f, 192.0f, 0x1A220197, 0, 0, 0, 320.0f, 192.0f, 0x1A220197, 0, 0, 0, 53, 0xFFFFFFFF, 0, 0 }, // depth_camera_depth
+    { 0x00000000, 0, 320.0f, 192.0f, 0x18280186, 0, 0, 0, 320.0f, 192.0f, 0x18280186, 0, 0, 0, 54, 0xFFFFFFFF, 53, 0 }, // depth_camera_stencil
+    { 0x00000000, 0, 288.0f, 160.0f, 0x2D22AB9F, 0, 1, 0, 288.0f, 160.0f, 0x2D20014A, 0, 1, 0, 55, 0xFFFFFFFF, 0, 0 }, // depth_camera
+    { 0x00000000, 0, 800.0f, 800.0f, 0x2D20AB8D, 0, 0, 0, 800.0f, 800.0f, 0x2D22AB9F, 0, 0, 0, 56, 0xFFFFFFFF, 0, 0 }, // aux_water_interaction_height
+    { 0x00000000, 0, 800.0f, 800.0f, 0x18280186, 0, 0, 0, 800.0f, 800.0f, 0x18280186, 0, 0, 0, 57, 0xFFFFFFFF, 0, 0 }, // aux_water_interaction_slope
+    { 0x00000021, 0, 2.0f, 2.0f, 0x1A2201BF, 0, 0, 0, 2.0f, 2.0f, 0x1A2001B6, 0, 0, 0, 58, 0xFFFFFFFF, 0, 0 }, // chud_turbulence
+    { 0x00000001, 0, 1.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 }, // splitscreen_half_height_0
+    { 0x00000001, 0, 1.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 }, // splitscreen_half_height_1
+    { 0x00000001, 0, 1.33333325f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.33333325f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 }, // splitscreen_8_x_3_half_height_0
+    { 0x00000001, 0, 1.33333325f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.33333325f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 }, // splitscreen_8_x_3_half_height_1
+    { 0x00000001, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 }, // splitscreen_half_size_0
+    { 0x00000001, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 }, // splitscreen_half_size_1
+    { 0x00000001, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 }, // splitscreen_half_size_2
+    { 0x00000001, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1, 0xFFFFFFFF, 0, 0 }, // splitscreen_half_size_3
+    { 0x00000021, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1, 0xFFFFFFFF, 0, 0 }, // cortana_effect
 };
 #else
-s_surface_group_description k_render_surface_group_descriptions[68] = {
-    { 0x00000000, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0, 0xFFFFFFFF, 0, 0 },
-    { 0x00000021, 0, 1.0f, 1.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 1.0f, 0x28280136, 0, 0, 0, 1216, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 1, 512.0f, 512.0f, 0x2D200196, 0, 0, 0, 512.0f, 512.0f, 0x2D200196, 0, 0, 0, 1824, 3088, 0, 0 },
-    { 0x00000007, 1, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 0, 0, 0, 0 },
-    { 0x00000021, 1, 2.0f, 2.0f, 0x1A220197, 0, 0, 2, 2.0f, 2.0f, 0x1A220197, 0, 0, 0, 0, 0, 2, 0 },
-    { 0x00000000, 1, 576.0f, 320.0f, 0x1A220197, 0, 0, 2, 576.0f, 320.0f, 0x1A220197, 0, 0, 0, 0, 0, 2, 0 },
-    { 0x00000000, 1, 432.0f, 320.0f, 0x1A220197, 0, 0, 2, 432.0f, 320.0f, 0x1A220197, 0, 0, 0, 0, 0, 2, 0 },
-    { 0x00000021, 1, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 0, 0, 3, 0 },
-    { 0x00000017, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 0, 0, 3, 0 },
-    { 0x00000001, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 0, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 0, 0xFFFFFFFF, 9, 0 },
-    { 0x00000001, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1216, 0xFFFFFFFF, 3, 0 },
-    { 0x00000001, 0, 1.0f, 1.0f, 0x1A20AB55, 0, 0, 0, 1.0f, 1.0f, 0x1A20015A, 0, 0, 0, 0, 0xFFFFFFFF, 9, 0 },
-    { 0x0000000F, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 608, 0xFFFFFFFF, 9, 0 },
-    { 0x0000004F, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 1216, 0xFFFFFFFF, 9, 0 },
-    { 0x00000029, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0, 0xFFFFFFFF, 13, 0 },
-    { 0x00000029, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 720, 0xFFFFFFFF, 14, 0 },
-    { 0x00000007, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 608, 0xFFFFFFFF, 13, 0 },
-    { 0x00000007, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 608, 0xFFFFFFFF, 13, 0 },
-    { 0x00000007, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1216, 0xFFFFFFFF, 14, 0 },
-    { 0x00000001, 0, 1.0f, 1.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 1.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 13, 0 },
-    { 0x00000001, 0, 4.0f, 4.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 4.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 4.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 21, 0 },
-    { 0x00000001, 0, 8.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 8.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 21, 0 },
-    { 0x00000001, 0, 5.33333349f, 8.0f, 0x1A22AB60, 0, 0, 0, 5.33333349f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 21, 0 },
-    { 0x00000001, 0, 16.0f, 16.0f, 0x18280186, 0, 0, 0, 16.0f, 16.0f, 0x18280186, 0, 0, 0, 1824, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 4.0f, 4.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 4.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 4.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 26, 0 },
-    { 0x00000001, 0, 8.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 8.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 26, 0 },
-    { 0x00000001, 0, 5.33333349f, 8.0f, 0x1A22AB60, 0, 0, 0, 5.33333349f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 26, 0 },
-    { 0x00000001, 0, 4.0f, 4.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 4.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 4.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 30, 0 },
-    { 0x00000001, 0, 8.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 8.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 30, 0 },
-    { 0x00000001, 0, 5.33333349f, 8.0f, 0x1A22AB60, 0, 0, 0, 5.33333349f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 30, 0 },
-    { 0x00000001, 0, 16.0f, 16.0f, 0x1A22AB60, 0, 0, 0, 16.0f, 16.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 16.0f, 32.0f, 0x1A22AB60, 0, 0, 0, 16.0f, 32.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 34, 0 },
-    { 0x00000001, 0, 32.0f, 32.0f, 0x1A22AB60, 0, 0, 0, 32.0f, 32.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 34, 0 },
-    { 0x00000001, 0, 21.333334f, 32.0f, 0x1A22AB60, 0, 0, 0, 21.333334f, 32.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 34, 0 },
-    { 0x00000001, 0, 64.0f, 64.0f, 0x1A22AB60, 0, 0, 0, 64.0f, 64.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000001, 0, 64.0f, 128.0f, 0x1A22AB60, 0, 0, 0, 64.0f, 128.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 38, 0 },
-    { 0x00000001, 0, 128.0f, 128.0f, 0x1A22AB60, 0, 0, 0, 128.0f, 128.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 38, 0 },
-    { 0x00000001, 0, 85.3333359f, 128.0f, 0x1A22AB60, 0, 0, 0, 85.3333359f, 128.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 38, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000021, 0, 2.0f, 2.0f, 0x18280186, 0, 1, 0, 2.0f, 2.0f, 0x18280186, 0, 1, 0, 608, 0xFFFFFFFF, 14, 0 },
-    { 0x00000021, 0, 4.0f, 4.0f, 0x18280186, 0, 1, 0, 4.0f, 4.0f, 0x18280186, 0, 1, 0, 608, 0xFFFFFFFF, 14, 0 },
-    { 0x00000021, 0, 2.0f, 2.0f, 0x2D20AB8D, 0, 0, 2, 2.0f, 2.0f, 0x2D200199, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 1, 320.0f, 192.0f, 0x1A220197, 0, 0, 0, 320.0f, 192.0f, 0x1A220197, 0, 0, 0, 1824, 0xFFFFFFFF, 2, 0 },
-    { 0x00000000, 0, 320.0f, 192.0f, 0x18280186, 0, 0, 0, 320.0f, 192.0f, 0x18280186, 0, 0, 0, 0, 0, 2, 0 },
-    { 0x00000000, 0, 288.0f, 160.0f, 0x2D22AB9F, 0, 1, 0, 288.0f, 160.0f, 0x2D20014A, 0, 1, 0, 1824, 0xFFFFFFFF, 21, 0 },
-    { 0x00000000, 0, 800.0f, 800.0f, 0x2D20AB8D, 0, 0, 0, 800.0f, 800.0f, 0x2D22AB9F, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000000, 0, 800.0f, 800.0f, 0x18280186, 0, 0, 0, 800.0f, 800.0f, 0x18280186, 0, 0, 0, 608, 0xFFFFFFFF, 56, 0 },
-    { 0x00000021, 0, 2.0f, 2.0f, 0x1A2201BF, 0, 0, 0, 2.0f, 2.0f, 0x1A2001B6, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 },
-    { 0x00000041, 0, 1.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 3, 0 },
-    { 0x00000041, 0, 1.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 13, 0 },
-    { 0x00000041, 0, 1.33333325f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.33333325f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 3, 0 },
-    { 0x00000041, 0, 1.33333325f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.33333325f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 13, 0 },
-    { 0x00000041, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 3, 0 },
-    { 0x00000041, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 13, 0 },
-    { 0x00000041, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 14, 0 },
-    { 0x00000041, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 56, 0 },
-    { 0x00000021, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1216, 0xFFFFFFFF, 14, 0 },
+s_surface_group_description g_surface_group_descriptions[c_rasterizer::k_number_of_surfaces] = {
+    { 0x00000000, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0, 0xFFFFFFFF, 0, 0 }, // none
+    { 0x00000021, 0, 1.0f, 1.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 1.0f, 0x28280136, 0, 0, 0, 1216, 0xFFFFFFFF, 0, 0 }, // display
+    { 0x00000000, 1, 512.0f, 512.0f, 0x2D200196, 0, 0, 0, 512.0f, 512.0f, 0x2D200196, 0, 0, 0, 1824, 3088, 0, 0 }, // shadow_1
+    { 0x00000007, 1, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 0, 0, 0, 0 }, // depth_stencil
+    { 0x00000021, 1, 2.0f, 2.0f, 0x1A220197, 0, 0, 2, 2.0f, 2.0f, 0x1A220197, 0, 0, 0, 0, 0, 2, 0 }, // depth_stencil_multisample
+    { 0x00000000, 1, 576.0f, 320.0f, 0x1A220197, 0, 0, 2, 576.0f, 320.0f, 0x1A220197, 0, 0, 0, 0, 0, 2, 0 }, // depth_stencil_tron_edram
+    { 0x00000000, 1, 432.0f, 320.0f, 0x1A220197, 0, 0, 2, 432.0f, 320.0f, 0x1A220197, 0, 0, 0, 0, 0, 2, 0 }, // depth_stencil_tron_edram_8x3
+    { 0x00000021, 1, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 1.0f, 1.0f, 0x1A220197, 0, 0, 0, 0, 0, 3, 0 }, // depth_stencil_post
+    { 0x00000017, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 0, 0, 3, 0 }, // depth_stencil_fill
+    { 0x00000001, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 0, 0xFFFFFFFF, 0, 0 }, // screenshot_composite_16f
+    { 0x00000001, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 0, 0xFFFFFFFF, 9, 0 }, // screenshot_composite_8bit
+    { 0x00000001, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1.0f, 1.0f, 0x18280186, 0, 0, 0, 1216, 0xFFFFFFFF, 3, 0 }, // screenshot_display
+    { 0x00000001, 0, 1.0f, 1.0f, 0x1A20AB55, 0, 0, 0, 1.0f, 1.0f, 0x1A20015A, 0, 0, 0, 0, 0xFFFFFFFF, 9, 0 }, // screenshot_composite_16i
+    { 0x0000000F, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 608, 0xFFFFFFFF, 9, 0 }, // accum_LDR
+    { 0x0000004F, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 1216, 0xFFFFFFFF, 9, 0 }, // accum_HDR
+    { 0x00000029, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0, 0xFFFFFFFF, 13, 0 }, // post_LDR
+    { 0x00000029, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 720, 0xFFFFFFFF, 14, 0 }, // post_HDR
+    { 0x00000007, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 608, 0xFFFFFFFF, 13, 0 }, // albedo
+    { 0x00000007, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 1.0f, 1.0f, 0x18280186, 0, 1, 0, 608, 0xFFFFFFFF, 13, 0 }, // albedo_debug
+    { 0x00000007, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1216, 0xFFFFFFFF, 14, 0 }, // normal
+    { 0x00000001, 0, 1.0f, 1.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 1.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 13, 0 }, // fullscreen_blur
+    { 0x00000001, 0, 4.0f, 4.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 4.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_bloom
+    { 0x00000001, 0, 4.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 21, 0 }, // aux_bloom_half_height
+    { 0x00000001, 0, 8.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 8.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 21, 0 }, // aux_bloom_half_size
+    { 0x00000001, 0, 5.33333349f, 8.0f, 0x1A22AB60, 0, 0, 0, 5.33333349f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 21, 0 }, // aux_bloom_8_x_3_half_height
+    { 0x00000001, 0, 16.0f, 16.0f, 0x18280186, 0, 0, 0, 16.0f, 16.0f, 0x18280186, 0, 0, 0, 1824, 0xFFFFFFFF, 0, 0 }, // aux_chud_overlay
+    { 0x00000001, 0, 4.0f, 4.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 4.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_star
+    { 0x00000001, 0, 4.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 26, 0 }, // aux_star_half_height
+    { 0x00000001, 0, 8.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 8.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 26, 0 }, // aux_star_half_size
+    { 0x00000001, 0, 5.33333349f, 8.0f, 0x1A22AB60, 0, 0, 0, 5.33333349f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 26, 0 }, // aux_star_8_x_3_half_height
+    { 0x00000001, 0, 4.0f, 4.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 4.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_small
+    { 0x00000001, 0, 4.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 4.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 30, 0 }, // aux_small_half_height
+    { 0x00000001, 0, 8.0f, 8.0f, 0x1A22AB60, 0, 0, 0, 8.0f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 30, 0 }, // aux_small_half_size
+    { 0x00000001, 0, 5.33333349f, 8.0f, 0x1A22AB60, 0, 0, 0, 5.33333349f, 8.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 30, 0 }, // aux_small_8_x_3_half_height
+    { 0x00000001, 0, 16.0f, 16.0f, 0x1A22AB60, 0, 0, 0, 16.0f, 16.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_tiny
+    { 0x00000001, 0, 16.0f, 32.0f, 0x1A22AB60, 0, 0, 0, 16.0f, 32.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 34, 0 }, // aux_tiny_half_height
+    { 0x00000001, 0, 32.0f, 32.0f, 0x1A22AB60, 0, 0, 0, 32.0f, 32.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 34, 0 }, // aux_tiny_half_size
+    { 0x00000001, 0, 21.333334f, 32.0f, 0x1A22AB60, 0, 0, 0, 21.333334f, 32.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 34, 0 }, // aux_tiny_8_x_3_half_height
+    { 0x00000001, 0, 64.0f, 64.0f, 0x1A22AB60, 0, 0, 0, 64.0f, 64.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_mini
+    { 0x00000001, 0, 64.0f, 128.0f, 0x1A22AB60, 0, 0, 0, 64.0f, 128.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 38, 0 }, // aux_mini_half_height
+    { 0x00000001, 0, 128.0f, 128.0f, 0x1A22AB60, 0, 0, 0, 128.0f, 128.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 38, 0 }, // aux_mini_half_size
+    { 0x00000001, 0, 85.3333359f, 128.0f, 0x1A22AB60, 0, 0, 0, 85.3333359f, 128.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 38, 0 }, // aux_mini_8_x_3_half_height
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_exposure_0
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_exposure_1
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_exposure_2
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_exposure_3
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_exposure_4
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_exposure_5
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_exposure_6
+    { 0x00000000, 0, 1.0f, 1.0f, 0x1A22AB60, 0, 0, 0, 1.0f, 1.0f, 0x1A22AB5D, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_exposure_7
+    { 0x00000021, 0, 2.0f, 2.0f, 0x18280186, 0, 1, 0, 2.0f, 2.0f, 0x18280186, 0, 1, 0, 608, 0xFFFFFFFF, 14, 0 }, // aux_depth_of_field_high_rez
+    { 0x00000021, 0, 4.0f, 4.0f, 0x18280186, 0, 1, 0, 4.0f, 4.0f, 0x18280186, 0, 1, 0, 608, 0xFFFFFFFF, 14, 0 }, // aux_depth_of_field
+    { 0x00000021, 0, 2.0f, 2.0f, 0x2D20AB8D, 0, 0, 2, 2.0f, 2.0f, 0x2D200199, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 0, 0 }, // distortion
+    { 0x00000000, 1, 320.0f, 192.0f, 0x1A220197, 0, 0, 0, 320.0f, 192.0f, 0x1A220197, 0, 0, 0, 1824, 0xFFFFFFFF, 2, 0 }, // depth_camera_depth
+    { 0x00000000, 0, 320.0f, 192.0f, 0x18280186, 0, 0, 0, 320.0f, 192.0f, 0x18280186, 0, 0, 0, 0, 0, 2, 0 }, // depth_camera_stencil
+    { 0x00000000, 0, 288.0f, 160.0f, 0x2D22AB9F, 0, 1, 0, 288.0f, 160.0f, 0x2D20014A, 0, 1, 0, 1824, 0xFFFFFFFF, 21, 0 }, // depth_camera
+    { 0x00000000, 0, 800.0f, 800.0f, 0x2D20AB8D, 0, 0, 0, 800.0f, 800.0f, 0x2D22AB9F, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // aux_water_interaction_height
+    { 0x00000000, 0, 800.0f, 800.0f, 0x18280186, 0, 0, 0, 800.0f, 800.0f, 0x18280186, 0, 0, 0, 608, 0xFFFFFFFF, 56, 0 }, // aux_water_interaction_slope
+    { 0x00000021, 0, 2.0f, 2.0f, 0x1A2201BF, 0, 0, 0, 2.0f, 2.0f, 0x1A2001B6, 0, 0, 0, 608, 0xFFFFFFFF, 0, 0 }, // chud_turbulence
+    { 0x00000041, 0, 1.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 3, 0 }, // splitscreen_half_height_0
+    { 0x00000041, 0, 1.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 13, 0 }, // splitscreen_half_height_1
+    { 0x00000041, 0, 1.33333325f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.33333325f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 3, 0 }, // splitscreen_8_x_3_half_height_0
+    { 0x00000041, 0, 1.33333325f, 2.0f, 0x1A2201BF, 5, 0, 0, 1.33333325f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 13, 0 }, // splitscreen_8_x_3_half_height_1
+    { 0x00000041, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 3, 0 }, // splitscreen_half_size_0
+    { 0x00000041, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 13, 0 }, // splitscreen_half_size_1
+    { 0x00000041, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 14, 0 }, // splitscreen_half_size_2
+    { 0x00000041, 0, 2.0f, 2.0f, 0x1A2201BF, 5, 0, 0, 2.0f, 2.0f, 0x282801B6, 0, 0, 0xFFFFFFFB, 1216, 0xFFFFFFFF, 56, 0 }, // splitscreen_half_size_3
+    { 0x00000021, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1216, 0xFFFFFFFF, 14, 0 }, // cortana_effect
 };
 #endif
 // @address 0x84790c g_rasterizer_resolved_surface_mask
 unsigned long g_rasterizer_resolved_surface_mask[7];
-// @address 0x83d74c g_rasterizer_stencil_mode
+// @address 0x83d74c c_rasterizer::g_current_stencil_mode
 // match: 0x5b9390: SDK header adoption is blocked by this unit's current types/API arguments: '_D3DLOCKED_BOX' : 'struct' type redefinition.
 // match: 0x178c10: SDK header adoption is blocked by this unit's current types/API arguments: '_D3DLOCKED_BOX' : 'struct' type redefinition.
 // match: 0x15ce88: SDK header adoption is blocked by this unit's current types/API arguments: '_D3DLOCKED_BOX' : 'struct' type redefinition.
@@ -956,8 +954,8 @@ static __forceinline long rasterizer_main_initialize_surfaces()
     for (long index = 0; index < 7; index++)
         g_rasterizer_resolved_surface_mask[index] = 0;
     long result = 0;
-    for (long surface = 0; surface < 68; surface++) {
-        long status = g_rasterizer_surface_groups[surface].create(k_render_surface_group_descriptions[surface], (c_rasterizer::e_surface)surface, 0);
+    for (long surface = 0; surface < c_rasterizer::k_number_of_surfaces; surface++) {
+        long status = g_rasterizer_surface_groups[surface].create(g_surface_group_descriptions[surface], (c_rasterizer::e_surface)surface, 0);
         if (status < 0)
             result = status;
     }
@@ -977,11 +975,11 @@ bool c_rasterizer::initialize_after_device_creation_or_reset()
     success = c_vertex_declaration_table::initialize_vertex_declarations() & success;
     g_current_alpha_blend_mode = _alpha_blend_opaque;
     D3DDevice_SetRenderState_AlphaBlendEnable(c_rasterizer::get_device(), 0);
-    g_current_z_buffer_mode = _z_buffer_mode_read_only;
+    g_current_z_buffer_mode = _z_buffer_mode_read;
     g_rasterizer_current_z_buffer_floating_point = !m_use_floating_point_z_buffer;
     set_z_buffer_mode(_z_buffer_mode_off);
     g_depth_stencil_surface = _surface_none;
-    g_rasterizer_stencil_mode = (e_stencil_mode)NONE;
+    c_rasterizer::g_current_stencil_mode = (e_stencil_mode)NONE;
     set_stencil_mode(_stencil_mode_off);
     g_color_surfaces[0] = _surface_none;
     g_color_surfaces[1] = _surface_none;
@@ -989,11 +987,11 @@ bool c_rasterizer::initialize_after_device_creation_or_reset()
     g_color_surfaces[3] = _surface_none;
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
     for (long sampler = 0; sampler < NUMBEROF(g_samplers); sampler++) {
-        g_samplers[sampler].address_mode = 1;
-        g_samplers[sampler].filter_mode = 1;
+        g_samplers[sampler].address_mode = _sampler_address_clamp;
+        g_samplers[sampler].filter_mode = _sampler_filter_point;
         c_rasterizer::set_sampler_address_mode(
             sampler, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
-        c_rasterizer::set_sampler_filter_mode(sampler, c_rasterizer::_sampler_filter_mode_trilinear);
+        c_rasterizer::set_sampler_filter_mode(sampler, c_rasterizer::_sampler_filter_trilinear);
     }
     c_dynamic_render_targets::initialize();
     rasterizer_occlusion_initialize();
@@ -1023,37 +1021,37 @@ extern "C" void rasterizer_main_recreate_surfaces_for_resize(void)
 
 extern "C" {
 // @address 0x858a50 g_lens_flare_globals
-// @address 0x1152620 g_render_postprocess_color_tweaking
+// @address 0x1152620 c_hue_saturation_control::x_exposed_to_hs
 }
 
 static __forceinline void rasterizer_main_lens_flares_reset()
 {
-    g_lens_flare_globals.entry_count = 0;
-    memset(g_lens_flare_globals.buckets, 0, sizeof(g_lens_flare_globals.buckets));
-    memset(g_lens_flare_globals.links, 0xffff, sizeof(g_lens_flare_globals.links));
+    g_lens_flare_globals.total_count = 0;
+    memset(g_lens_flare_globals.hash_entry_count, 0, sizeof(g_lens_flare_globals.hash_entry_count));
+    memset(g_lens_flare_globals.original_hash_entry, 0xffff, sizeof(g_lens_flare_globals.original_hash_entry));
 }
 
 static __forceinline void rasterizer_main_reset_color_tweaking()
 {
-    g_render_postprocess_color_tweaking.hue_shift = 0.0f;
-    g_render_postprocess_color_tweaking.saturation = 1.0f;
-    g_render_postprocess_color_tweaking.color_filter.red = 1.0f;
-    g_render_postprocess_color_tweaking.color_filter.green = 1.0f;
-    g_render_postprocess_color_tweaking.color_filter.blue = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_hue = 0.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_saturation = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_filter_red = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_filter_green = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_filter_blue = 1.0f;
 }
 
 static __forceinline void rasterizer_main_profile_initialize_for_new_map()
 {
-    s_effect_render_globals *globals = g_effect_render_globals;
+    s_rasterizer_game_states *globals = g_rasterizer_game_states;
     if (globals) {
-        globals->render_unknown0 = true;
-        globals->camera_relative = true;
-        globals->patchy_fog = true;
-        globals->first_person_hidden = true;
-        globals->enabled = false;
+        globals->motion_blur_enabled = true;
+        globals->atmosphere_fog_enabled = true;
+        globals->patchy_fog_enabled = true;
+        globals->weather_enabled = true;
+        globals->cinematic_motion_blur = false;
     }
-    if (g_screenshot_hue_saturation)
-        *g_screenshot_hue_saturation = g_default_hue_saturation_parameters;
+    if (g_hue_saturation_control_in_gamestate)
+        *g_hue_saturation_control_in_gamestate = c_hue_saturation_control::x_default;
 }
 
 // @address 0x45e4a0 ?initialize_for_new_map@c_rasterizer@@SAXXZ
@@ -1075,7 +1073,7 @@ void c_rasterizer::dispose_from_old_map()
         rasterizer_main_lens_flares_reset();
         c_atmosphere_fog_interface::disable_atmosphere();
         rasterizer_main_reset_color_tweaking();
-        ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->count = 0;
+        ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->implicit_object_count = 0;
     }
 }
 
@@ -1530,7 +1528,7 @@ void rasterizer_main_create_atlas_texture(char *base_address, long index, D3DTex
 {
     rasterizer_main_texture_definition *definition = &k_rasterizer_texture_definitions[index];
     c_d3d_resource_allocator::create_texture(definition->width, definition->height, 1, 0, (_D3DFORMAT)0x4900002, 2, out_texture, 0,
-        (unsigned char *)base_address + (definition->offset_high << 8) + definition->offset_low, 1);
+        (unsigned char *)base_address + (definition->offset_high << 8) + definition->offset_low, FLAG(_d3d_resource_alias_source_data_bit));
 }
 
 static __forceinline rasterizer_main_line_vertex *rasterizer_main_add_line_vertex(rasterizer_main_line_vertex *vertex,
@@ -1688,7 +1686,7 @@ extern "C" void rasterizer_main_initialize_loading_camera_curves(real_point2d **
 
 
 // @address 0x858480 g_rasterizer_shared_shader_cache
-rasterizer_main_shader_cache g_rasterizer_shared_shader_cache;
+s_rasterizer_global_shader_globals g_rasterizer_shared_shader_cache;
 // @address 0x8e6888 g_rasterizer_shared_shaders_initialized
 unsigned char g_rasterizer_shared_shaders_initialized;
 extern "C" {
@@ -2423,11 +2421,11 @@ unsigned long k_rasterizer_pixel_shader_9[102] = {
 }
 
 // 0x447848
-// @address 0x45e420 rasterizer_main_dispose_shared_shaders
+// @address 0x45e420 ?dispose@c_rasterizer@@SAXXZ
 
-void rasterizer_main_dispose_shared_shaders(void)
+void c_rasterizer::dispose()
 {
-    rasterizer_text_dispose();
+    rasterizer_text_cache_dispose();
     for (int i = 0; i < k_rasterizer_shared_shader_count; i++) {
         if (g_rasterizer_shared_shader_cache.pixel_shaders[i]) {
             D3DResource_Release(g_rasterizer_shared_shader_cache.pixel_shaders[i]);
@@ -2440,15 +2438,15 @@ void rasterizer_main_dispose_shared_shaders(void)
             g_rasterizer_shared_shader_cache.vertex_shaders[i] = 0;
         }
     }
-    c_rasterizer::cleanup_d3d_states(true);
+    cleanup_d3d_states(true);
 }
 
-// @address 0x46fd60 rasterizer_main_initialize_shared_shaders
-void rasterizer_main_initialize_shared_shaders(void)
+// @address 0x46fd60 rasterizer_initialize_global_shaders
+void rasterizer_initialize_global_shaders(void)
 {
-    rasterizer_main_shader_cache *shader_cache = &g_rasterizer_shared_shader_cache;
-    // TU2 (12070) adds shared shaders 8 and 9: explicit shader index -2/-3 in rasterizer_draw_dynamic_screen_quad, which
-    // c_gui_bitmap_widget_render asks for to draw a matchmaking lobby's rank badges and player bitmaps.
+    s_rasterizer_global_shader_globals *shader_cache = &g_rasterizer_shared_shader_cache;
+    // TU2 (12070) adds shared shaders 8 and 9: explicit shader index -2/-3 in rasterizer_psuedo_dynamic_screen_quad_draw, which
+    // render_bitmap asks for to draw a matchmaking lobby's rank badges and player bitmaps.
     for (long i = 0; i < k_rasterizer_shared_shader_count; i++) {
         {
             const DWORD *pixel_shader_functions[k_rasterizer_shared_shader_count] = {
@@ -2489,19 +2487,19 @@ void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long
     unsigned long total = 0;
     for (unsigned long i = 0; i < 11; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
-        total += entry->size();
-        largest = RASTERIZER_MAIN_MAX(largest, entry->size());
+        total += entry->get_size();
+        largest = RASTERIZER_MAIN_MAX(largest, entry->get_size());
     }
     unsigned long stride = ((total + largest - 1) / largest) * largest;
     unsigned long offset = 0;
     for (unsigned long i = 0; i < 11; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
-        entry->owner = owner;
-        entry->layout(stride, offset);
-        offset += entry->size();
+        entry->m_gpu_buffer = owner;
+        entry->initialize_layout(stride, offset);
+        offset += entry->get_size();
         real_point2d size;
-        size.x = (float)entry->stride;
-        size.y = (float)entry->offset;
+        size.x = (float)entry->m_stride;
+        size.y = (float)entry->m_offset;
         table->bounds[i].size = size;
     }
     unsigned long padding = stride - offset;
@@ -2510,18 +2508,18 @@ void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long
     switch (padding) {
     case sizeof(real_point3d):
         padding_type = k_rasterizer_main_decltype_float3;
-        padding_kind = 2;
+        padding_kind = _rasterizer_vertex_format_real_vector3d;
         break;
     case sizeof(real_point2d):
         padding_type = k_rasterizer_main_decltype_float2;
-        padding_kind = 1;
+        padding_kind = _rasterizer_vertex_format_real_vector2d;
         break;
     case sizeof(float):
         padding_type = k_rasterizer_main_decltype_float1;
-        padding_kind = 0;
+        padding_kind = _rasterizer_vertex_format_real;
         break;
     case 0:
-        padding_kind = 18;
+        padding_kind = k_number_of_rasterizer_vertex_formats;
         padding_type = k_rasterizer_main_decltype_unused;
         break;
     default:
@@ -2529,19 +2527,19 @@ void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long
         __assume(0);
     }
 
-    rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[16];
-    vertex_declaration->index = 16;
+    rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[c_rasterizer_vertex_buffer::_vertex_buffer_declaration_particle_storage];
+    vertex_declaration->declaration_index = c_rasterizer_vertex_buffer::_vertex_buffer_declaration_particle_storage;
     for (unsigned long i = 0; i < 11; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];
-        register_mapping->attribute = (signed char)entry->semantic;
-        register_mapping->format = entry->kind();
-        register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->semantic];
-        register_mapping->usage_index = (unsigned char)entry->usage_index;
+        register_mapping->attribute = (signed char)entry->m_decl_usage;
+        register_mapping->format = entry->get_vertex_format();
+        register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
+        register_mapping->usage_index = (unsigned char)entry->m_decl_usage_index;
     }
     long count = 11;
     if (padding != 0) {
-        vertex_declaration->register_mappings[11].attribute = 0;
+        vertex_declaration->register_mappings[11].attribute = _rasterizer_vertex_attribute_position;
         vertex_declaration->register_mappings[11].format = padding_kind;
         vertex_declaration->register_mappings[11].usage = 0;
         vertex_declaration->register_mappings[11].usage_index = 15;
@@ -2557,11 +2555,11 @@ void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long
             s_gpu_storage_interface *entry = table->entries[i];
             s_declaration_element *element = &end[i];
             element->Stream = 1;
-            element->Offset = (unsigned short)(entry->size() * entry->offset);
-            element->Type = entry->declaration_type();
+            element->Offset = (unsigned short)(entry->get_size() * entry->m_offset);
+            element->Type = entry->get_d3d_type();
             element->Method = 0;
-            element->Usage = (unsigned char)k_vertex_semantic_usages[entry->semantic];
-            element->UsageIndex = (unsigned char)entry->usage_index;
+            element->Usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
+            element->UsageIndex = (unsigned char)entry->m_decl_usage_index;
         }
         long element_count = 11;
         if (padding != 0) {
@@ -2613,24 +2611,24 @@ void rasterizer_main_fill_glow_texture(void *context, unsigned char *pixels, lon
 void c_rasterizer::initialize()
 {
     rasterizer_text_cache_initialize();
-    g_rasterizer_implicit_geometry_data = g_rasterizer_implicit_geometry_data_allocator.reserve_memory(
-        "rasterizer", "implicit geometry data", sizeof(s_implicit_geometry_globals), 0);
-    memset(g_rasterizer_implicit_geometry_data, 0, sizeof(s_implicit_geometry_globals));
+    g_rasterizer_implicit_geometry_globals = g_rasterizer_implicit_geometry_data_allocator.reserve_memory(
+        "rasterizer", "implicit geometry data", sizeof(s_rasterizer_implicit_geometry_globals), 0);
+    memset(g_rasterizer_implicit_geometry_globals, 0, sizeof(s_rasterizer_implicit_geometry_globals));
     initialize_circle_strip();
     rasterizer_main_initialize_loading_resources(&g_main_render_loading_globals.loading);
     rasterizer_main_initialize_loading_camera_curves((real_point2d **)&g_main_render_loading_globals.camera_curves);
     g_main_render_loading_globals.initialized = 0;
     g_main_render_loading_globals.owner_thread = -1;
-    rasterizer_main_initialize_shared_shaders();
+    rasterizer_initialize_global_shaders();
 }
 
 // @address 0x161e08 ?begin@c_rasterizer@@SAXTrectangle2d@@0@Z
-void c_rasterizer::begin(rectangle2d rectangle, rectangle2d rectangle2)
+void c_rasterizer::begin(rectangle2d viewport_bounds, rectangle2d scissor_rect)
 {
-    c_rasterizer::set_viewport(rectangle, 0.0f, 1.0f);
-    g_rasterizer_last_rectangles.viewport = rectangle;
-    c_rasterizer::set_scissor_rect(&rectangle2);
-    g_rasterizer_last_rectangles.scissor = rectangle2;
+    c_rasterizer::set_viewport(viewport_bounds, 0.0f, 1.0f);
+    g_rasterizer_last_rectangles.viewport = viewport_bounds;
+    c_rasterizer::set_scissor_rect(&scissor_rect);
+    g_rasterizer_last_rectangles.scissor = scissor_rect;
 }
 static __forceinline long rasterizer_main_noise_random(unsigned long *seed)
 {
@@ -2830,32 +2828,32 @@ void rasterizer_main_initialize_loading_resources(s_rasterizer_main_noise_contex
 extern "C" {
 // @address 0x8e6719 g_rasterizer_main_initialized
 bool g_rasterizer_main_initialized;
-// @address 0x7dff68 g_light_volume_gpu_buffer
-// @address 0x7df1f4 g_particle_gpu_vertex_buffer
-// @address 0x7df3d8 g_contrail_gpu_vertex_buffer
-// @address 0x7dfd54 g_contrail_frame_vertex_buffer
-// @address 0x7dffb0 g_light_volume_gpu_target_table
-// @address 0x7dbfd0 g_director_camera_scripted_allocator
+// @address 0x7dff68 c_beam_gpu::x_overall_storage
+// @address 0x7df1f4 c_particle_emitter_gpu::x_overall_storage
+// @address 0x7df3d8 c_contrail_gpu::x_overall_storage
+// @address 0x7dfd54 c_light_volume_gpu::x_overall_storage
+// @address 0x7dffb0 g_beam_gpu_target_table
+// @address 0x7dbfd0 g_hue_saturation_control_allocator
 }
 
 
 static __forceinline void rasterizer_main_initialize_gpu_buffers()
 {
-    rasterizer_main_initialize_target_table(&c_particle_emitter_gpu::x_layout, 10, &g_particle_gpu_vertex_buffer);
-    rasterizer_main_initialize_target_table(&c_particle_emitter_gpu::x_layout, 3, &g_particle_gpu_vertex_buffer);
+    rasterizer_main_initialize_target_table(&c_particle_emitter_gpu::x_layout, 10, &c_particle_emitter_gpu::x_overall_storage);
+    rasterizer_main_initialize_target_table(&c_particle_emitter_gpu::x_layout, 3, &c_particle_emitter_gpu::x_overall_storage);
     for (long index = 0; index < 2; index++) {
-        particle_block_queue_frame *frame = &g_particle_block_queue_system.frames[index];
+        particle_block_queue_frame *frame = &c_particle_emitter_gpu::x_queued_buffer_system.frames[index];
         rasterizer_main_initialize_target_table(frame, 10, &frame->first);
         particle_block_add_vertex_declaration(&frame->address_group, 10, &frame->second);
     }
-    contrail_gpu_initialize_targets(&c_contrail_gpu::x_layout, 11, &g_contrail_gpu_vertex_buffer);
+    contrail_gpu_initialize_targets(&c_contrail_gpu::x_layout, 11, &c_contrail_gpu::x_overall_storage);
     for (long index = 0; index < 2; index++) {
         s_queued_gpu_buffer<c_contrail_gpu::s_layout, 128> *frame = &c_contrail_gpu::x_queued_buffer_system.frames[index];
         contrail_gpu_initialize_targets(frame, 11, &frame->first);
         particle_block_add_vertex_declaration(&frame->address_group, 11, &frame->second);
     }
-    contrail_gpu_initialize_frame_targets(&c_light_volume_gpu::x_layout, 12, &g_contrail_frame_vertex_buffer);
-    light_volume_gpu_initialize_targets(g_light_volume_gpu_target_table, 21, &g_light_volume_gpu_buffer);
+    light_volume_gpu_initialize_targets(&c_light_volume_gpu::x_layout, 12, &c_light_volume_gpu::x_overall_storage);
+    beam_gpu_initialize_targets(g_beam_gpu_target_table, 21, &c_beam_gpu::x_overall_storage);
     g_dynamic_render_targets = data_new("dynamic render targets", 6, sizeof(s_dynamic_render_target), 0, &g_runtime_state_allocation);
 }
 
@@ -2875,16 +2873,16 @@ static __forceinline void rasterizer_main_initialize_memory()
 
 static __forceinline void rasterizer_main_initialize_profile_storage()
 {
-    g_effect_render_globals = static_cast<s_effect_render_globals *>(g_effect_render_globals_allocator.reserve_memory(
+    g_rasterizer_game_states = static_cast<s_rasterizer_game_states *>(g_rasterizer_game_states_allocator.reserve_memory(
         "rasterizer game states", 0, 0x208, 0));
-    g_effect_render_globals->render_unknown0 = true;
-    g_effect_render_globals->camera_relative = true;
-    g_effect_render_globals->patchy_fog = true;
-    g_effect_render_globals->first_person_hidden = true;
-    g_effect_render_globals->enabled = false;
-    g_screenshot_hue_saturation = static_cast<s_render_postprocess_color_tweaking *>(
-        g_director_camera_scripted_allocator.reserve_memory("hue saturation control", 0, 20, 0));
-    *g_screenshot_hue_saturation = g_default_hue_saturation_parameters;
+    g_rasterizer_game_states->motion_blur_enabled = true;
+    g_rasterizer_game_states->atmosphere_fog_enabled = true;
+    g_rasterizer_game_states->patchy_fog_enabled = true;
+    g_rasterizer_game_states->weather_enabled = true;
+    g_rasterizer_game_states->cinematic_motion_blur = false;
+    g_hue_saturation_control_in_gamestate = static_cast<c_hue_saturation_control *>(
+        g_hue_saturation_control_allocator.reserve_memory("hue saturation control", 0, 20, 0));
+    *g_hue_saturation_control_in_gamestate = c_hue_saturation_control::x_default;
 }
 
 // @address 0x45e0c8 ?shell_initialize@c_rasterizer@@SAX_N0@Z
@@ -2913,6 +2911,6 @@ c_rasterizer::s_sampler c_rasterizer::g_samplers[26];
 extern "C" {
 // @address 0x8e670b g_rasterizer_current_z_buffer_floating_point
 unsigned char g_rasterizer_current_z_buffer_floating_point;
-// @address 0x8e672c g_rasterizer_depth_bias
-float g_rasterizer_depth_bias;
+// @address 0x8e672c g_zero
+float g_zero;
 }

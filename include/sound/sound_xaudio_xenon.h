@@ -13,7 +13,7 @@ struct platform_sound_listener_properties
     real_point3d position;
     real_vector3d forward;
     real_vector3d up;
-    real_vector3d velocity;
+    real_vector3d translational_velocity;
     long reverb_count;
     const s_platform_sound_listener_reverb *reverbs;
 };
@@ -21,7 +21,7 @@ struct platform_sound_listener_properties
 typedef char platform_sound_listener_properties_size[
     (sizeof(void *) != 4 || sizeof(platform_sound_listener_properties) == 0x38) ? 1 : -1];
 typedef char platform_sound_listener_properties_velocity_offset[
-    (offsetof(platform_sound_listener_properties, velocity) == 0x24) ? 1 : -1];
+    (offsetof(platform_sound_listener_properties, translational_velocity) == 0x24) ? 1 : -1];
 typedef char platform_sound_listener_properties_reverbs_offset[
     (sizeof(void *) != 4 || offsetof(platform_sound_listener_properties, reverbs) == 0x34) ? 1 : -1];
 
@@ -33,8 +33,8 @@ struct s_sound_preferences;
 
 extern "C" void sound_xaudio_xenon_set_global_gain(float value);
 extern "C" void sound_xaudio_xenon_noop_callback(void);
-extern "C" void sound_xaudio_xenon_update_reverb_levels(float p0);
-extern "C" bool sound_xaudio_xenon_initialize(const s_sound_preferences *preferences);
+extern "C" void sound_classes_update(float seconds_elapsed);
+extern "C" bool platform_sound_initialize(const s_sound_preferences *preferences);
 
 class c_xenon_audio_dsp_manager;
 class c_xenon_audio_output_manager;
@@ -45,8 +45,6 @@ struct XAUDIOVOICEPACKETCALLBACK;
 void platform_sound_xaudio_xenon_source_callback(const XAUDIOVOICEPACKETCALLBACK *callback);
 
 extern "C" bool sound_xaudio_xenon_run_source_update_loop(void);
-extern "C" void sound_xaudio_xenon_compute_biquad_coefficients(
-    float *coefficients, float a_zero, float a_one, float a_two, float b_zero, float b_one, float b_two);
 extern "C" void sound_xaudio_xenon_initialize_voice_routing(c_xenon_audio_output_manager *, c_xenon_audio_reverb_manager *, c_xenon_audio_dsp_manager *);
 extern "C" void sound_xaudio_xenon_initialize_dsp_manager(c_xenon_audio_dsp_manager *dsp_manager);
 

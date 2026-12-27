@@ -22,10 +22,9 @@ struct recorded_animation_throttle_payload
     real_vector2d throttle;
 };
 struct direction_playback_controller { short yaw, pitch; };
-struct animation_playback_controller { direction_playback_controller pair[3]; };
-struct s_recorded_delta;
-struct s_recorded_short_delta;
-struct s_unit_control;
+struct animation_playback_controller { direction_playback_controller facing_control, aiming_control, looking_control; };
+struct vector_char_difference_data;
+struct vector_short_difference_data;
 struct unit_control_data;
 
 extern "C" {
@@ -34,13 +33,13 @@ typedef void (*recorded_animation_apply_function)(animation_playback_controller 
 extern recorded_animation_apply_function k_recorded_animation_apply_functions[];
 }
 
-extern "C" void recorded_animation_initialize_event_stream(s_unit_control *out,
-    unit_control_data *unit_control, const char **stream, unsigned char version);
-extern "C" bool recorded_animation_apply_event_stream(animation_playback_controller *controller,
+extern "C" void recorded_animation_initialize_event_stream(animation_playback_controller *animation_state,
+    unit_control_data *unit_control, const char **playback_stream, unsigned char unit_control_version);
+extern "C" bool recorded_animation_apply_event_stream(animation_playback_controller *animation_state,
     unit_control_data *control, long *ticks, const char **playback_stream);
-extern "C" void apply_vector_char_difference(animation_playback_controller *controller, unit_control_data *control, 
-    const animation_event_header *event, s_recorded_delta **stream);
-extern "C" void apply_vector_short_difference(animation_playback_controller *controller, unit_control_data *control, 
-    const animation_event_header *event, s_recorded_short_delta **stream);
+extern "C" void apply_vector_char_difference(animation_playback_controller *animation_state, unit_control_data *control, 
+    const animation_event_header *header, vector_char_difference_data **playback_stream);
+extern "C" void apply_vector_short_difference(animation_playback_controller *animation_state, unit_control_data *control, 
+    const animation_event_header *header, vector_short_difference_data **playback_stream);
 
 #endif // CUTSCENE_RECORDED_ANIMATION_PLAYBACK_H

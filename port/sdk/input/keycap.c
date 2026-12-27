@@ -1,6 +1,6 @@
 // The keycap pack (keycap.h): `count` u16, `strikes` u16, the strikes' line heights (one byte each), `count` 12-byte
 // labels, padding to 4, then for each strike and key a u32 offset of its record. Records are native
-// s_font_cache_character_metrics followed by packed ARGB4444 pixels (port/tools/keycaps/pack_keycaps.py).
+// s_font_character followed by packed ARGB4444 pixels (port/tools/keycaps/pack_keycaps.py).
 #include "keycap.h"
 
 #include "keycaps_pack.h"

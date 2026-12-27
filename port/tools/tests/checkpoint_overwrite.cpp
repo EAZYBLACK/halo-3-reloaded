@@ -6,21 +6,21 @@
 #include <cstring>
 
 #define PD_EVENT(...) ((void)0)
+#define FLAG(bit) (1 << (bit))
 enum e_controller_index { player };
 struct game_options {};
 struct game_player_options {};
-struct s_game_state_header {
-    struct { int digest; } scenario;
+struct game_state_header {
+    int gamestate_hash;
     int checkpoint;
 };
-using game_state_header = s_game_state_header;
 constexpr long k_game_state_file_size = sizeof(game_state_header);
 game_state_header live, disk, cache, staging;
 struct {
-    game_state_header *game_state_buffer = &live;
-    game_state_header headers[1];
-    int index = 0;
-    bool active = true, loaded_from_persistent_storage = false;
+    game_state_header *base_address = &live;
+    game_state_header saved_game_header[1];
+    int current_saved_game_index = 0;
+    bool saved_game_valid = true, loaded_from_persistent_storage = false;
 } game_state_globals;
 struct {
     void *async_save_address = nullptr, *load_buffer_address = nullptr;
@@ -29,20 +29,25 @@ struct {
     int storage_mode = 2, file_handles[1] = {};
     bool slot_valid[1] = {true}, memory_save_valid = true;
 } g_game_state_async_file_state;
-struct { bool reset_map, reset_map_parameter, shutdown_requested; } main_globals;
+struct { bool reset_map, reset_map_random_seed, save_map_and_exit; } main_globals;
 struct {
-    bool game_change_in_progress, game_unload_pending;
-    int status, game_change_timer;
-    game_options options;
+    bool map_change_pending, map_change_pending_unload;
+    int game_loaded_status, map_change_timer;
+    game_options pending_game_options;
 } main_game_globals;
 struct { game_options options; } game;
-struct { bool m_initial_player_update; } watcher;
+struct { bool m_game_revert_occurred; } watcher;
 struct { decltype(::watcher) *watcher; } simulation = {&watcher};
-struct { struct { int get_mode() { return 0; } } film; } g_saved_film_timer_globals;
+struct { struct { int get_film_state() { return 0; } } saved_film; } saved_film_manager_globals;
 bool g_checkpoint_protected, g_resume_menu_pending;
 bool g_game_state_checkpoint_autosave_armed, g_game_state_autosave_rollback_pending;
-int g_main_save_map_enabled = 1, g_game_state_load_listener;
+int g_main_save_map_enabled = 1, g_game_state_loading_optional_cache_callback;
 enum { GUIDE_TOAST_NOTICE };
+enum { _async_category_saved_games = 8, _async_priority_blocking_generic = 9 };
+enum { _saved_film_open_for_read, _saved_film_open_for_write };
+enum { _optional_cache_user_game_state_loading, _optional_cache_user_cant_fail_blocking };
+enum { _game_state_revert_by_scripting_bit, _game_state_revert_keep_playing_cinematic_outros_bit };
+enum { _rebuild_players_bit = 2, _disable_campaign_metagame_bit = 10 };
 enum Fault { none, missing, incompatible, mismatch, short_read, mixed_pair, bad_digest,
              no_memory, post_load_mismatch, write_error };
 Fault fault;
@@ -66,49 +71,49 @@ void simulation_campaign_state_host_reload_end() {
 auto tls_game_globals() { return &game; }
 auto simulation_globals_get() { return &simulation; }
 bool game_state_is_local_saveable_campaign(const game_options *) { return true; }
-bool game_is_cooperative() { return false; }
-bool game_in_progress() { return true; }
+bool game_is_playback() { return false; }
+bool game_in_progress_inline() { return true; }
 bool main_save_map_should_write_state() { return true; }
 void game_finish() { ++finishes; }
-void main_menu_launch() { ++menus; main_game_globals.game_change_in_progress = true; }
+void main_menu_launch() { ++menus; main_game_globals.map_change_pending = true; }
 void main_game_change_immediate(game_options *);
 void guide_toast_post(int, const char *, const char *, const char *, const char *) { ++notices; }
-void saved_film_dispose() {}
-void saved_film_notify_game_state_load() {}
+void saved_film_manager_close() {}
+void saved_film_manager_notify_gamestate_load() {}
 void players_update_for_checkpoint() {}
 void game_state_wait_for_async_save(void *) {}
 void saved_game_files_wait_for_async_autosave(int) {}
 void saved_game_files_delete_campaign_session_saved_game_state(const game_options *) { ++deletes; }
-void game_state_lock_and_halt_render_thread(int) { ++locks; }
-void game_state_unlock_and_resume_render_thread(int) { --locks; }
-void game_state_prepare_for_load(long) {}
-void game_state_call_before_load_procs() {}
-void game_state_handle_after_load(long) { ++restores; }
+void game_state_call_before_save_procs(int) { ++locks; }
+void game_state_call_after_save_procs(int) { --locks; }
+void game_state_call_before_load_procs(long) {}
+void restricted_region_handle_gamestate_load() {}
+void game_state_call_after_load_procs(long) { ++restores; }
 void game_state_save() { cache = live; }
 auto game_state_current_header() { return &live; }
 bool game_state_header_valid(game_state_header *) { return fault != incompatible; }
-bool game_state_saved_game_matches_session(const game_state_header *) { return fault != mismatch; }
-bool game_state_prepare_game_from_header(game_state_header *, bool, bool, bool *changed) {
+bool game_state_header_matches_current_network_session_settings(const game_state_header *) { return fault != mismatch; }
+bool game_state_header_prepare_to_load(game_state_header *, bool, bool, bool *changed) {
     if (changed) *changed = changed_map;
     return true;
 }
 bool game_state_header_matches(game_state_header *, game_state_header *) {
     return fault != post_load_mismatch || restores == 0;
 }
-bool game_state_verify_hash(game_state_header *state, bool) {
+bool game_state_security_verify_signature_internal(game_state_header *state, bool) {
     assert(state && state != &live);
     return fault != bad_digest;
 }
-void *game_state_procs_try_and_get_slot(int, int, long, int *) { return lend_slot ? &staging : nullptr; }
-void game_state_call_after_load_procs(int, void *buffer) { assert(buffer == &staging); ++releases; }
-bool saved_game_files_get_game_state_options(e_controller_index, game_state_header *out, long) {
+void *_optional_cache_try_to_allocate(int, int, long, int *) { return lend_slot ? &staging : nullptr; }
+void _optional_cache_free(int, void *buffer) { assert(buffer == &staging); ++releases; }
+bool saved_game_files_get_saved_game_state_header_blocking(e_controller_index, game_state_header *out, long) {
     *out = disk;
     return fault != missing;
 }
 bool saved_game_files_get_saved_game_state_header(e_controller_index, game_state_header *out, long) {
     assert(out != &live);
     *out = disk;
-    if (fault == mixed_pair) ++out->scenario.digest;
+    if (fault == mixed_pair) ++out->gamestate_hash;
     return fault != short_read;
 }
 struct c_synchronized_long {
@@ -121,9 +126,9 @@ void async_read_position(int, void *out, long size, int, int, int, c_synchronize
     memcpy(out, &cache, size);
     bytes->value = size - (fault == short_read);
 }
-void async_block_until_done(c_synchronized_long *, int, int, int, int, int) {}
+void internal_async_yield_until_done(c_synchronized_long *, int, int, int, int, int) {}
 int simple_yield_function;
-void main_set_idle_recursion(int) { assert(false); }
+void main_loop_pregame_disable(int) { assert(false); }
 bool saved_game_files_try_write_checkpoint(const game_state_header *header, const void *buffer, long) {
     assert(locks == 1 && header == buffer);
     assert(reloading && actor_checkpoint == -1);
@@ -144,9 +149,9 @@ void game_state_move_solo_save_to_player(game_player_options *) { assert(false);
 void main_game_change_immediate(game_options *) { game_state_try_and_load_from_persistent_storage(player); }
 
 void start(Fault problem, bool slot) {
-    live = {{0}, 0};
-    disk = {{1}, 1};
-    cache = {{2}, 2};
+    live = {0, 0};
+    disk = {1, 1};
+    cache = {2, 2};
     game_state_globals = {};
     g_game_state_async_file_state = {};
     main_globals = {};
@@ -159,9 +164,9 @@ void start(Fault problem, bool slot) {
 }
 
 void quit() {
-    main_globals.shutdown_requested = true;
+    main_globals.save_map_and_exit = true;
     main_save_map_and_exit_private();
-    assert(finishes == 1 && !main_globals.shutdown_requested && !main_globals.reset_map && locks == 0);
+    assert(finishes == 1 && !main_globals.save_map_and_exit && !main_globals.reset_map && locks == 0);
 }
 
 int main() {
@@ -186,9 +191,9 @@ int main() {
             for (Fault problem : failures) {
                 if (slot && problem == no_memory) continue;
                 start(problem, slot);
-                main_game_globals.game_change_in_progress = true;
+                main_game_globals.map_change_pending = true;
                 process_map_change();
-                assert(main_game_globals.game_change_in_progress && !g_resume_menu_pending);
+                assert(main_game_globals.map_change_pending && !g_resume_menu_pending);
                 assert(menus == 1 && notices == 1 && !restores && live.checkpoint == 0);
                 assert(!game_state_should_autosave_checkpoint() && !g_game_state_checkpoint_autosave_armed);
                 game_state_delete_campaign_session_autosave(&game.options);
@@ -204,12 +209,12 @@ int main() {
             assert(!writes && disk.checkpoint == 1 && notices == 1);
         }
         start(none, slot);
-        main_game_globals.game_change_in_progress = true;
+        main_game_globals.map_change_pending = true;
         process_map_change();
-        assert(!main_game_globals.game_change_in_progress && !g_resume_menu_pending);
+        assert(!main_game_globals.map_change_pending && !g_resume_menu_pending);
         assert(game_state_globals.loaded_from_persistent_storage && live.checkpoint == 1 && !menus);
         assert(game_state_should_autosave_checkpoint() && releases == slot);
-        cache = {{2}, 2};
+        cache = {2, 2};
         live.checkpoint = 3;
         quit();
         assert(writes == 1 && disk.checkpoint == 2 && notices == 0 && releases == 2 * slot);
@@ -219,7 +224,7 @@ int main() {
     quit();
     assert(!writes && notices == 1);
     start(none, true);
-    game_state_globals.active = false;
+    game_state_globals.saved_game_valid = false;
     quit();
     assert(!writes && notices == 1);
     start(write_error, true);

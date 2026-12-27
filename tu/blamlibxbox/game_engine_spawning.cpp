@@ -8,8 +8,8 @@
 #include "objects/object_iterator.h"
 // @address 0x28c9d0 ?game_engine_should_spawn_player@@YA_NJ@Z
 // @address 0x28cb58 ?game_engine_limited_lives_active@@YA_NXZ
-// @address 0x28cd70 game_engine_compare_spawn_scores
-// @address 0x28cd98 game_engine_get_spawn_object_location
+// @address 0x28cd70 spawn_order_compare_proc
+// @address 0x28cd98 game_engine_spawning_get_spawn_location_for_biped
 #include "objects/object_header.h"
 #include "units/unit_types.h"
 #include "game/player_types.h"
@@ -53,6 +53,7 @@
 #include "memory/datum_index.h"
 #include "memory/datum_storage_access.h"
 #include "physics/character_physics_shape_types.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 
 extern "C" {
 }
@@ -76,7 +77,7 @@ static __forceinline bool game_engine_spawning_object_can_be_used_by_team(s_mult
 {
   long team_designator = multiplayer->team_designator;
   bool team_match;
-  if (team_designator == 8 || engine_team == 8 || team_designator == engine_team)
+  if (team_designator == _multiplayer_team_designator_neutral || engine_team == _multiplayer_team_designator_neutral || team_designator == engine_team)
     team_match = true;
   else
     team_match = false;
@@ -90,25 +91,25 @@ static __forceinline long game_engine_spawning_engine_team_for_player(unsigned l
   if (engine)
     team = engine->get_player_team_designator(player_index);
   else
-    team = 8;
+    team = _multiplayer_team_designator_neutral;
   return team;
 }
 
 static __forceinline c_game_variant *game_engine_spawning_get_variant(game_options *options)
 {
   // match: 0x28cb58: retain the original volatile mode read across game_engine_has_teams.
-  return static_cast<volatile game_options *>(options)->game_mode == 2 ? &options->game_variant : 0;
+  return static_cast<volatile game_options *>(options)->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
 }
 
 static __forceinline long game_engine_spawning_seconds_to_ticks(long seconds)
 {
-    return seconds * tls_game_time_globals()->ticks_per_second;
+    return seconds * tls_game_time_globals()->tick_rate;
 }
 
 static __forceinline void game_engine_spawning_initialize_event(long type,long index,s_game_engine_event_data *event) {
- event->type=type; event->event=index;
- event->identifier=-1; event->flags=-1; event->cause_player_index=-1; event->cause_team_index=-1;
- event->effect_player_index=-1; event->effect_team_index=-1; event->data=0; event->data_word=-1;
+ event->event_type=type; event->event=index;
+ event->event_identifier=-1; event->audience_player_index=-1; event->cause_player_index=-1; event->cause_team_index=-1;
+ event->effect_player_index=-1; event->effect_team_index=-1; event->event_quantity=0; event->territory_index=-1;
 }
 
 
@@ -116,7 +117,7 @@ static __forceinline const phys_shape *game_engine_spawning_unit_shape(const bip
 {
   if (definition->physics.pills.count)
     return (const phys_shape *)&((const s_character_physics_pill *)definition->physics.pills.address)->shape;
-  else if (!(definition->physics.flags & 1))
+  else if (!(definition->physics.flags & FLAG(s_character_physics_definition::_centered_at_origin_bit)))
 #ifdef HALO3_64BIT
     return (const phys_shape *)&((const s_character_physics_dead_sphere *)definition->physics.spheres.address)->transform;
 #else
@@ -130,28 +131,28 @@ static __forceinline const phys_shape *game_engine_spawning_unit_shape(const bip
 #endif
 }
 
-// @address 0x28c2c8 ?game_engine_unit_can_spawn_at_location_unobstructed@@YA_NJPBTreal_point3d@@_N@Z
-bool game_engine_unit_can_spawn_at_location_unobstructed(long unit_definition_index, const real_point3d *location, bool)
+// @address 0x28c2c8 ?game_engine_biped_can_spawn_at_location_unobstructed@@YA_NJPBTreal_point3d@@_N@Z
+bool game_engine_biped_can_spawn_at_location_unobstructed(long biped_definition_index, const real_point3d *location, bool)
 {
   bool result = false;
-  if (unit_definition_index != -1) {
-    if (tls_game_globals()->options.game_mode == 1) {
+  if (biped_definition_index != -1) {
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign) {
       result = true;
     } else {
       s_location scenario_location;
       real_point3d test_point;
       scenario_location_from_point(&scenario_location, location);
-      biped_definition *definition = (biped_definition *)global_tag_instances[datum_index_to_absolute_index(unit_definition_index)].definition;
+      biped_definition *definition = (biped_definition *)global_tag_instances[datum_index_to_absolute_index(biped_definition_index)].definition;
       const phys_shape *shape = game_engine_spawning_unit_shape(definition);
 
       real_matrix4x3 matrix;
       matrix4x3_identity(&matrix);
       matrix.position = *location;
       matrix.position.z += 0.2f;
-      if (!havok_world_shape_collides(shape, -1, &matrix, _havok_group_biped)) {
+      if (!havok_world_shape_collides(shape, -1, &matrix, _havok_group_bipeds)) {
         test_point = *location;
-        test_point.z += definition->physics.height_standing * 0.5f;
-        s_collision_test_flags flags = k_placement_test_collision_flags;
+        test_point.z += definition->physics.collision_height_standing * 0.5f;
+        s_collision_test_flags flags = _collision_test_fix_position_flags;
         if (!collision_test_point(flags, &test_point, -1, -1, 0))
           result = true;
       }
@@ -172,13 +173,13 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
 
   long best = -1;
   player_datum *player = (player_datum *)tls_player_data()->data + (player_index & 0xffff);
-  bool flag = ((player->flags >> 3) & 1) != 0;
+  bool flag = ((player->flags >> _player_initial_spawn_bit) & 1) != 0;
   unsigned char first_spawn = (unsigned char)flag;
   long match_flags = first_spawn ? 4 : 2;
   long initial_count;
   {
   long count = 256;
-  game_engine_find_available_spawn_location_objects(player_index, 64, match_flags, indices, &count);
+  game_engine_find_available_spawn_location_objects(player_index, _object_mask_player_spawn_location, match_flags, indices, &count);
   initial_count = count;
   }
   bool do_second_pass = true;
@@ -188,14 +189,14 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
     long first_count = initial_count;
     long *remaining_indices = &indices[first_count];
     long remaining_count = 256 - first_count;
-    game_engine_find_available_spawn_location_objects(player_index, 64, 2, remaining_indices, &remaining_count);
+    game_engine_find_available_spawn_location_objects(player_index, _object_mask_player_spawn_location, 2, remaining_indices, &remaining_count);
     total = remaining_count + first_count;
   } else {
     total = initial_count;
   }
   if (total == 0) {
     long count = 256;
-    game_engine_find_available_spawn_location_objects(player_index, 64, 0, indices, &count);
+    game_engine_find_available_spawn_location_objects(player_index, _object_mask_player_spawn_location, 0, indices, &count);
     total = count;
   }
   if (total >= 1u) {
@@ -203,13 +204,13 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
       game_engine_spawn_influencers_build_collection_for_player(player_index, &collection);
       for (long i = 0; i < total; i++) {
         long object_index = indices[i];
-        s_object_header *header = object_header_get(object_index);
+        object_header_datum *header = object_header_get(object_index);
         s_multiplayer_object_properties *multiplayer =
-            (s_multiplayer_object_properties *)((char *)header->datum + header->datum->multiplayer_properties.offset);
-        const bool &unbounded = multiplayer->object_type == _multiplayer_object_type_spawn_point && (_rotl(multiplayer->flags.get_unsafe(), 31) & 1) != 0;
+            (s_multiplayer_object_properties *)((char *)header->datum + header->datum->multiplayer.offset);
+        const bool &unbounded = multiplayer->type == _player_spawn_location && (_rotl(multiplayer->flags.get_unsafe(), 32 - _valid_initial_player_spawn_bit) & 1) != 0;
         object_get_origin(object_index, &origin);
-        scores[i] = game_engine_spawn_influencer_compute_score(&origin, flag, unbounded,
-          multiplayer->initial_spawn_weight, multiplayer->spawn_weight_adjustment, &collection);
+        scores[i] = game_engine_calculate_cumulative_spawn_location_weight(&origin, flag, unbounded,
+          multiplayer->respawn_weight, multiplayer->respawn_weight_randomness, &collection);
         order[i] = i;
       }
     } else {
@@ -218,7 +219,7 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
   }
   if (best == -1 && total > 0) {
     if (total >= 2u)
-      templated_sort<long>::qsort(order, total, game_engine_compare_spawn_scores, scores);
+      templated_sort<long>::qsort(order, total, spawn_order_compare_proc, scores);
     long count;
     player_find_player_character_unit_and_variant_info(player_index, &count, 0);
     long unit_definition_index = count;
@@ -229,8 +230,8 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
       long object_index = indices[order[i]];
       bool valid;
       if (unit_definition_index != -1 && object_index != -1) {
-        game_engine_get_spawn_object_location(object_index, unit_definition_index, &origin);
-        valid = game_engine_unit_can_spawn_at_location_unobstructed(unit_definition_index, &origin, false);
+        game_engine_spawning_get_spawn_location_for_biped(object_index, unit_definition_index, &origin);
+        valid = game_engine_biped_can_spawn_at_location_unobstructed(unit_definition_index, &origin, false);
       } else {
         valid = false;
       }
@@ -243,7 +244,7 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
     }
   }
   if (best != -1)
-    player->respawn_counter = player->respawn_counter + 1;
+    player->spawn_count = player->spawn_count + 1;
   return best;
 }
 
@@ -254,12 +255,12 @@ static __forceinline void game_engine_spawning_add_starting_weapon(long unit_ind
   {
     object_placement_data placement;
     object_placement_data_new(&placement, definition_index, -1, 0);
-    placement.model_variant_index = 0;
+    placement.variant_name = 0;
     long weapon_index = object_new(&placement);
     if (weapon_index != -1)
     {
       if (!unit_has_weapon_definition_index(unit_index, object_get(weapon_index)->definition_index))
-        unit_add_weapon_to_inventory(unit_index, weapon_index, _weapon_addition_method_silent);
+        unit_add_weapon_to_inventory(unit_index, weapon_index, _unit_add_weapon_silently);
       else
         object_delete(weapon_index);
     }
@@ -269,7 +270,7 @@ static __forceinline void game_engine_spawning_add_starting_weapon(long unit_ind
 // @address 0x28c6e0 ?game_engine_add_starting_equipment@@YAXJ@Z
 void game_engine_add_starting_equipment(long unit_index)
 {
-  unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 0x2003);
+  unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
   unsigned char maximum_grenade_counts[4];
   unsigned char initial_grenade_counts[4];
   memset(initial_grenade_counts, 0, sizeof(initial_grenade_counts));
@@ -280,34 +281,34 @@ void game_engine_add_starting_equipment(long unit_index)
   if (multiplayer_globals && multiplayer_globals->runtime.count > 0)
   {
     s_multiplayer_runtime_globals_definition *runtime = (s_multiplayer_runtime_globals_definition *)multiplayer_globals->runtime.address;
-    maximum_grenade_counts[0] = (unsigned char)runtime->maximum_fragmentation_grenades;
-    maximum_grenade_counts[1] = (unsigned char)runtime->maximum_plasma_grenades;
+    maximum_grenade_counts[0] = (unsigned char)runtime->maximum_frag_grenade_count;
+    maximum_grenade_counts[1] = (unsigned char)runtime->maximum_plasma_grenade_count;
   }
-  unit_datum *player_unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+  unit_datum *player_unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
   long player_index = -1;
   if (player_unit)
     player_index = player_unit->unit.player_index;
   player_datum *player = &((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(player_index)];
-  const c_player_trait_weapons *weapons = player->traits.get_weapons_traits();
+  const c_player_trait_weapons *weapons = player->player_traits.get_weapons_traits();
   long weapon_definition_indices[2];
-  const long &primary_weapon_index = weapons->m_initial_primary_weapon;
+  const long &primary_weapon_index = weapons->m_initial_primary_weapon_absolute_index;
   weapon_definition_indices[0] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(
-    (short)primary_weapon_index, _weapon_set_primary);
-  if (weapons->m_initial_primary_weapon != -1 && weapon_definition_indices[0] == -1)
-    weapon_definition_indices[0] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(-1, _weapon_set_primary);
-  const long &secondary_weapon_index = weapons->m_initial_secondary_weapon;
+    (short)primary_weapon_index, _unit_weapon_set_primary);
+  if (weapons->m_initial_primary_weapon_absolute_index != -1 && weapon_definition_indices[0] == -1)
+    weapon_definition_indices[0] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(-1, _unit_weapon_set_primary);
+  const long &secondary_weapon_index = weapons->m_initial_secondary_weapon_absolute_index;
   weapon_definition_indices[1] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(
-    (short)secondary_weapon_index, _weapon_set_secondary);
-  if (weapons->m_initial_secondary_weapon != -1 && weapon_definition_indices[1] == -1)
-    weapon_definition_indices[1] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(-1, _weapon_set_secondary);
+    (short)secondary_weapon_index, _unit_weapon_set_secondary);
+  if (weapons->m_initial_secondary_weapon_absolute_index != -1 && weapon_definition_indices[1] == -1)
+    weapon_definition_indices[1] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(-1, _unit_weapon_set_secondary);
   for (unsigned long index = 0; index < 2; index++)
     game_engine_spawning_add_starting_weapon(unit_index, weapon_definition_indices[index]);
   scenario *map = global_scenario;
-  s_scenario_starting_profile *profile = map->starting_profiles.count > 0 ? (s_scenario_starting_profile *)map->starting_profiles.address : 0;
-  if (profile && weapons->m_grenade_count != 2)
+  scenario_starting_profile *profile = map->starting_profiles.count > 0 ? (scenario_starting_profile *)map->starting_profiles.address : 0;
+  if (profile && weapons->m_initial_grenade_count_setting.get() != _grenade_count_0)
   {
     for (long index = 0; index < 4; index++)
-      initial_grenade_counts[index] = profile->grenade_counts[index];
+      initial_grenade_counts[index] = profile->starting_grenade_counts[index];
   }
   for (long index = 0; index < 4; index++)
     unit->unit.grenade_counts[index] = initial_grenade_counts[index] > maximum_grenade_counts[index]
@@ -321,7 +322,7 @@ void game_engine_add_starting_equipment(long unit_index)
       break;
     }
   }
-  simulation_action_object_update(unit_index, 0x4000000);
+  simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_grenade_counts_bit));
 }
 
 bool game_engine_should_spawn_player(long player_index) {
@@ -337,16 +338,16 @@ bool game_engine_should_spawn_player(long player_index) {
         player->respawn_timer == game_engine_spawning_seconds_to_ticks(1))
     {
      s_game_engine_event_data event;
-     game_engine_spawning_initialize_event(0,20,&event);
-     event.cause_player_index=player_index; event.flags=player_index;
+     game_engine_spawning_initialize_event(_game_engine_event_type_general,_game_engine_general_event_respawn_tick,&event);
+     event.cause_player_index=player_index; event.audience_player_index=player_index;
      game_engine_send_event(&event);
     } else if(player->respawn_timer==1) {
      s_game_engine_event_data event;
-     game_engine_spawning_initialize_event(0,21,&event);
-     event.cause_player_index=player_index; event.flags=player_index;
+     game_engine_spawning_initialize_event(_game_engine_event_type_general,_game_engine_general_event_respawn_final_tick,&event);
+     event.cause_player_index=player_index; event.audience_player_index=player_index;
      game_engine_send_event(&event);
     }
-    game_engine_player_set_respawn_timer(player_index,player->respawn_timer-1);
+    game_engine_player_set_spawn_timer(player_index,player->respawn_timer-1);
    }
    should_spawn=player->respawn_timer<=0;
   }
@@ -367,14 +368,14 @@ bool game_engine_limited_lives_active(void)
 
 // @address 0x28cbf0 ?game_engine_find_available_spawn_location_objects@@YAXJKKPAJ0@Z
 void game_engine_find_available_spawn_location_objects(
-    long player_index, unsigned long team_player_index, unsigned long match_flags, long *object_indices, long *count)
+    long player_index, unsigned long object_type_mask, unsigned long iterator_match_flags, long *object_indices, long *in_out_count)
 {
-  long capacity = *count;
+  long capacity = *in_out_count;
   long player_unit[2];
   long found = 0;
   ::player_find_player_character_unit_and_variant_info(player_index, (long *)(player_unit), (long *)(0));
   c_spawning_object_iterator iterator;
-  iterator.begin(64, 0, match_flags);
+  iterator.begin(_object_mask_player_spawn_location, 0, iterator_match_flags);
   long *output = object_indices;
   if (capacity > 0)
   {
@@ -384,16 +385,16 @@ void game_engine_find_available_spawn_location_objects(
         break;
       long object_index = iterator.get_index();
       s_data_array *headers = tls_object_header_data();
-      if (object_index != -1 && (object_index & 0xffff) < headers->first_unallocated)
+      if (object_index != -1 && (object_index & 0xffff) < headers->count)
       {
         object_header_datum *header = (object_header_datum *)(headers->data + headers->size * (object_index & 0xffff));
-        if (header->identifier != 0 && header->identifier == (object_index >> 16) && (1 << header->object_type) != 0)
+        if (header->identifier != 0 && header->identifier == (object_index >> 16) && (1 << header->type) != 0)
         {
           object_datum *datum = header->datum;
-          if (datum && datum->multiplayer_properties.offset != -1)
+          if (datum && datum->multiplayer.offset != -1)
           {
             s_multiplayer_object_properties *multiplayer =
-                (s_multiplayer_object_properties *)((char *)datum + datum->multiplayer_properties.offset);
+                (s_multiplayer_object_properties *)((char *)datum + datum->multiplayer.offset);
             if (multiplayer)
             {
               long engine_team = game_engine_spawning_engine_team_for_player(player_index);
@@ -408,25 +409,25 @@ void game_engine_find_available_spawn_location_objects(
       }
     } while (found < capacity);
   }
-  *count = found;
+  *in_out_count = found;
 }
 
-bool game_engine_compare_spawn_scores(long index_a, long index_b, const void *context)
+bool spawn_order_compare_proc(long index_a, long index_b, const void *context)
 {
   const float *weights = (const float *)context;
   return weights[index_a] < weights[index_b];
 }
 
-extern "C" void game_engine_get_spawn_object_location(long object_index, long unit_definition_index, real_point3d *location)
+extern "C" void game_engine_spawning_get_spawn_location_for_biped(long spawn_object_index, long biped_definition_index, real_point3d *out_origin)
 {
-  biped_definition *definition = (biped_definition *)global_tag_instances[datum_index_to_absolute_index(unit_definition_index)].definition;
+  biped_definition *definition = (biped_definition *)global_tag_instances[datum_index_to_absolute_index(biped_definition_index)].definition;
   real_vector3d forward;
   real_vector3d up;
-  multiplayer_get_spawn_object_position_and_facing_vectors(object_index, location, &forward, &up);
-  if (definition->physics.flags & 1) {
-    float offset = definition->physics.radius;
-    location->x += up.i * offset;
-    location->y += up.j * offset;
-    location->z += up.k * offset;
+  multiplayer_get_spawn_object_position_and_facing_vectors(spawn_object_index, out_origin, &forward, &up);
+  if (definition->physics.flags & FLAG(s_character_physics_definition::_centered_at_origin_bit)) {
+    float offset = definition->physics.collision_radius;
+    out_origin->x += up.i * offset;
+    out_origin->y += up.j * offset;
+    out_origin->z += up.k * offset;
   }
 }

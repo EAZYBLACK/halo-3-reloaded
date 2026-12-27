@@ -24,13 +24,13 @@
 #include "interface/gui_screens/start_menu/panes/game_multiplayer/start_menu_game_multiplayer.h"
 #include "interface/gui_screens/start_menu/panes/game_saved_film/start_menu_game_saved_film_externs.h"
 #include "saved_games/saved_film_globals.h"
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x970410 saved_film_manager_globals
 #include "saved_games/saved_film.h"
 #include "game/game.h"
 #include "interface/gui_screens/saved_film/gui_screen_saved_film_control_pad.h"
 
 #include "saved_games/saved_film_playback.h"
-// @address 0x8e4a18 g_saved_film_playback
+// @address 0x8e4a18 g_screenshots_uploader
 #include "interface/ui_allocation_marker_types.h"
 #include "interface/user_interface_allocation.h"
 #include "interface/game_tag_parser.h"
@@ -40,7 +40,7 @@
 void c_start_menu_game_saved_film::initialize()
 {
     c_gui_screen_widget::initialize();
-    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_lobby_privacy));
+    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_xml_ui_screen_party_privacy));
 }
 
 void c_start_menu_game_saved_film::initialize_datasource()
@@ -53,19 +53,19 @@ void c_start_menu_game_saved_film::initialize_datasource()
     c_gui_data **child_slot = m_datasource;
     do
     {
-        if ((*child_slot)->get_name() == _start_menu_string_start_menu_game_items)
+        if ((*child_slot)->get_name() == _string_id_gui__sidebar_items)
         {
             c_gui_data *matched_widget = m_datasource[child_index];
             if (matched_widget)
             {
                 matched_widget->clear_disabled_elements();
                 if (network_life_cycle_squad_local_peer_is_leader())
-                    matched_widget->set_disabled_element(_start_menu_string_name, _start_menu_string_leave_game);
+                    matched_widget->set_disabled_element(_string_id_global__name, _string_id_global__leave_game);
                 else
-                    matched_widget->set_disabled_element(_start_menu_string_name, _start_menu_string_leave_film);
+                    matched_widget->set_disabled_element(_string_id_global__name, _string_id_gui__leave_film);
                 if (!network_life_cycle_squad_local_peer_is_leader())
-                    matched_widget->set_disabled_element(_start_menu_string_name, _start_menu_string_lobby_privacy);
-                matched_widget->set_disabled_element(_start_menu_string_name, _start_menu_string_lobby_privacy);
+                    matched_widget->set_disabled_element(_string_id_global__name, _string_id_gui_dialog__in_game_change_network_privacy);
+                matched_widget->set_disabled_element(_string_id_global__name, _string_id_gui_dialog__in_game_change_network_privacy);
             }
             return;
         }
@@ -79,66 +79,66 @@ void c_start_menu_game_saved_film::update(unsigned long current_milliseconds)
     c_start_menu_pane_screen_widget::update(current_milliseconds);
     unsigned char game_paused;
     if (game_time_globals->initialized)
-        game_paused = (game_time_globals->flags >> 2) & 1;
+        game_paused = (game_time_globals->paused_flags >> _game_time_pause_ui) & 1;
     else
         game_paused = 0;
     bool show_widget;
-    if (!game_paused && g_saved_film_timer_globals.playback_speed != 0.0f)
+    if (!game_paused && saved_film_manager_globals.playback_game_speed != 0.0f)
         show_widget = false;
     else
         show_widget = true;
-    c_gui_widget *film_widget = get_child_widget(_gui_group_widget, _start_menu_string_pause);
+    c_gui_widget *film_widget = get_child_widget(_gui_group, _string_id_global__pause);
     if (film_widget)
         film_widget->set_visible(show_widget);
 }
 
-bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_message *incoming_message)
+bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
-    bool handled = c_start_menu_game_multiplayer::handle_leave_game_response(this, incoming_message);
+    bool handled = c_start_menu_game_multiplayer::handle_leave_game_response(this, dialog_result_message);
     if (!handled)
     {
-        switch (incoming_message->get_dialog_name())
+        switch (dialog_result_message->get_dialog_name())
         {
-        case _film_control_exit_dialog:
-            if (incoming_message->get_dialog_result() == 0)
+        case _string_id_gui_dialog__in_game_exit_film_playback:
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             {
-                game_saved_film_start_timer();
+                saved_film_manager_request_end_film();
                 close_start_menu();
             }
             break;
-        case _film_control_upload_exit_dialog:
-            if (incoming_message->get_dialog_result() == 0)
+        case _string_id_gui_dialog__screenshot_uploading_end_session:
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             {
-                saved_film_reset_playback_upload(g_saved_film_playback);
-                game_saved_film_start_timer();
+                screenshots_uploader_end_screenshot_upload(g_screenshots_uploader);
+                saved_film_manager_request_end_film();
                 close_start_menu();
             }
             handled = true;
             break;
-        case _start_menu_string_lobby_privacy:
+        case _string_id_gui_dialog__in_game_change_network_privacy:
         {
             int advertisement = user_interface_networking_get_session_advertisement();
-            int advertisement_choice = incoming_message->get_dialog_result();
-            if ((unsigned int)advertisement_choice >= 1)
+            int advertisement_choice = dialog_result_message->get_dialog_result();
+            if ((unsigned int)advertisement_choice >= _gui_dialog_choice_second)
             {
-                if ((unsigned int)advertisement_choice != 1)
+                if ((unsigned int)advertisement_choice != _gui_dialog_choice_second)
                 {
                     if ((unsigned int)advertisement_choice < 3)
                     {
-                        user_interface_networking_set_session_advertisement(2);
+                        user_interface_networking_set_session_advertisement(_network_advertise_xbox_live_invite_only);
                         handled = true;
                         break;
                     }
                 }
                 else
                 {
-                    user_interface_networking_set_session_advertisement(1);
+                    user_interface_networking_set_session_advertisement(_network_advertise_xbox_live_friends_only);
                     handled = true;
                     break;
                 }
             }
             else
-                advertisement = 0;
+                advertisement = _network_advertise_xbox_live_public;
             user_interface_networking_set_session_advertisement(advertisement);
             handled = true;
             break;
@@ -149,11 +149,11 @@ bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_me
     if (!handled)
     {
         result = false;
-        if (incoming_message->get_dialog_name() == _start_menu_string_device_selection)
+        if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save)
         {
-            if (incoming_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
                 content_catalogue_display_device_selection_guide_interface(
-                    (e_controller_index)incoming_message->get_controller());
+                    (e_controller_index)dialog_result_message->get_controller());
             return true;
         }
     }
@@ -162,37 +162,37 @@ bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_me
     return result;
 }
 
-bool c_start_menu_game_saved_film::handle_list_item_chosen(const c_controller_input_message *input, long list_name,
-    c_gui_list_item_widget *chosen, c_gui_data *source)
+bool c_start_menu_game_saved_film::handle_list_item_chosen(const c_controller_input_message *message, long list_name,
+    c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
  bool handled=false;
  switch(list_name) {
- case _start_menu_string_start_menu_items:
+ case _string_id_gui__sidebar:
   long action=-1;
-  handled=source->get_string_id_value(chosen->get_element_handle(), _start_menu_string_name, &action);
+  handled=datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &action);
   if(handled) {
    switch(action) {
-   case _start_menu_string_leave_game:start_menu_game_multiplayer_handle_leave_game(this,input->get_controller());break;
-   case _start_menu_string_lobby_privacy: {
+   case _string_id_global__leave_game:start_menu_game_multiplayer_handle_leave_game_choice(this,message->get_controller());break;
+   case _string_id_gui_dialog__in_game_change_network_privacy: {
     c_load_dialog_screen_message *load=0;void *memory=::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
     if (memory)
-        load = new (memory) c_load_dialog_screen_message((e_controller_index)input->get_controller(),
-            get_render_window(), get_name(), _start_menu_string_lobby_privacy, get_name());
+        load = new (memory) c_load_dialog_screen_message((e_controller_index)message->get_controller(),
+            get_render_window(), get_name(), _string_id_gui_dialog__in_game_change_network_privacy, get_name());
     if(load){load->set_parent_screen_index(get_screen_index());::user_interface_messaging_post((c_message const *)load);}
     handled=true;break;
    }
-   case _start_menu_string_leave_film:
-    if(g_saved_film_playback->state) {
+   case _string_id_gui__leave_film:
+    if(g_screenshots_uploader->m_screenshots_uploader_task) {
      c_load_dialog_screen_message *load=0;void *memory=::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
      if (memory)
-         load = new (memory) c_load_dialog_screen_message((e_controller_index)input->get_controller(),
-             get_render_window(), get_name(), _film_control_upload_exit_dialog, get_name());
-     if(load){m_exit_controller=input->get_controller();::user_interface_messaging_post((c_message const *)load);}
+         load = new (memory) c_load_dialog_screen_message((e_controller_index)message->get_controller(),
+             get_render_window(), get_name(), _string_id_gui_dialog__screenshot_uploading_end_session, get_name());
+     if(load){m_controller_index=message->get_controller();::user_interface_messaging_post((c_message const *)load);}
     }else{
      c_load_dialog_screen_message *load=0;void *memory=::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
      if (memory)
-         load = new (memory) c_load_dialog_screen_message((e_controller_index)input->get_controller(),
-             get_render_window(), get_name(), _film_control_exit_dialog, get_name());
+         load = new (memory) c_load_dialog_screen_message((e_controller_index)message->get_controller(),
+             get_render_window(), get_name(), _string_id_gui_dialog__in_game_exit_film_playback, get_name());
      if(load){load->set_parent_screen_index(get_screen_index());::user_interface_messaging_post((c_message const *)load);}
     }
     break;
@@ -201,6 +201,6 @@ bool c_start_menu_game_saved_film::handle_list_item_chosen(const c_controller_in
   break;
  }
  if(!handled)handled=c_start_menu_pane_screen_widget::handle_list_item_chosen(
-     (const c_controller_input_message *)input,list_name,(c_gui_list_item_widget *)chosen,(c_gui_data *)source);
+     (const c_controller_input_message *)message,list_name,(c_gui_list_item_widget *)list_item_widget,(c_gui_data *)datasource);
  return handled;
 }

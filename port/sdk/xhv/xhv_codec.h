@@ -4,7 +4,7 @@
 // engine for at most 10 of them a poll (a 100-byte buffer), its voice queue keeps 16 a player and clears itself when
 // full, and voice_queue_received_packet drops anything that is not 10 bytes. The codec is sized for that channel:
 // narrowband speech (8 kHz) in frames of 20 ms, each frame two packets, 100 packets (1000 bytes) a second -- about
-// the share of the game's voice bandwidth (stream_voice_shared_desired_bps, 12288 bit/s) one talker gets.
+// the share of the game's voice bandwidth (stream_synchronous_non_joining_host_upstream_bandwidth_bps, 12288 bit/s) one talker gets.
 //
 // The coder is an algebraic CELP (the family of ITU-T G.729, written here from the textbook structure, with its own
 // tables): a 10th-order LPC envelope as line spectral frequencies (MA-predicted, scalar quantized), four 5 ms

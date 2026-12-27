@@ -10,7 +10,8 @@ enum e_physics_model_constraint_type
     _physics_model_constraint_type_stiff_spring = 3,
     _physics_model_constraint_type_ball_and_socket = 4,
     _physics_model_constraint_type_prismatic = 5,
-    k_physics_model_constraint_type_count = 6
+    _physics_model_constraint_type_powered_chain = 6,
+    k_physics_model_constraint_type_count = 7
 };
 
 #endif

@@ -9,14 +9,14 @@ struct path_collision_result
 {
     bool collision;
     real_point3d point;
-    c_sector_ref sector;
+    c_sector_ref sector_ref;
     long link_index;
     float t;
-    // Latched by pathfinding_test_vector_with_flags on first entering a sector
+    // Latched by pathfinding_test_ray2d on first entering a sector
     // whose normal is not flat-up (0x10 clear): whether that happened, and the
     // ray distance at entry (FLT_MAX when the whole walk stays on flat floor).
-    bool entered_non_floor_sector;
-    float non_floor_sector_t;
+    bool step_collision;
+    float step_t;
 };
 
 typedef char path_collision_result_size[(sizeof(path_collision_result) == 0x24) ? 1 : -1];
@@ -24,7 +24,7 @@ typedef char path_collision_result_size[(sizeof(path_collision_result) == 0x24) 
 struct path_error_info;
 extern "C" bool pathfinding_test_vector(const real_point3d *, c_sector_ref, c_sector_ref,
     const real_vector3d *, float, const path_error_info *, path_collision_result *);
-bool pathfinding_test_line(const real_point3d *point, c_sector_ref sector_ref, const real_point3d *point2, c_sector_ref sector_ref2,
+bool pathfinding_test_line(const real_point3d *start, c_sector_ref start_sector, const real_point3d *end_point, c_sector_ref end_sector,
     const path_error_info *error_info, path_collision_result *result);
 
 struct obstacles;

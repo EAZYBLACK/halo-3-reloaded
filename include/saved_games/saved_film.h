@@ -7,88 +7,87 @@
 
 // Functions defined in tu/blamlibxbox/saved_film.cpp.
 
-long saved_film_get_current_tick(void);
-void saved_film_notify_game_state_load(void);
+long saved_film_manager_get_ticks_remaining(void);
+void saved_film_manager_notify_gamestate_load(void);
 
 enum e_map_memory_configuration;
 class c_async_double_buffer;
-struct s_film_replay_metadata;
-struct s_saved_film_playback;
-struct s_saved_film_slot_globals;
+struct s_simulation_camera_update;
+struct c_screenshots_uploader;
+class c_saved_film_scratch_memory;
 
-extern "C" long saved_film_play(void);
+extern "C" long global_preferences_get_xbox_live_private_privacy_setting(void);
 extern "C" void saved_film_delete_crash_reports(void);
-extern "C" void saved_film_initialize(void);
-extern "C" bool saved_film_can_load(long controller_index, const char *name);
-extern "C" bool saved_film_set_playback_game_speed(float speed);
-extern "C" void saved_film_set_pending_seek(int mode);
-extern "C" void saved_film_handle_save_with_profile_name(long controller_index);
-extern "C" void saved_film_handle_resume_without_save(void);
-int saved_film_get_target_tick(void);
-extern "C" bool saved_film_try_and_get_game_state(void);
-extern "C" bool saved_film_can_skip(int mode);
-extern "C" void saved_film_reset_playback_state(void);
-extern "C" unsigned long saved_film_is_update_pending(void);
-extern "C" void saved_film_reset_playback_upload(s_saved_film_playback *playback);
-extern "C" long *saved_film_try_and_get_slot(s_saved_film_slot_globals *globals, long index);
-extern "C" bool saved_film_test_slot_available(void);
-extern "C" void saved_film_update_state_checkpoint(void);
-extern "C" int saved_film_find_seek_entry(int mode);
-extern "C" void saved_film_reset_work_globals(void);
-extern "C" void saved_film_handle_start_recording(void);
-extern "C" bool saved_film_reset_cameras_to_authored(void);
-extern "C" void saved_film_initialize_timer(void);
-extern "C" void saved_film_update_playback_download(s_saved_film_playback *unused);
-extern "C" void saved_film_set_player_remap(bool value);
-extern "C" void saved_film_handle_game_state_load();
-extern "C" void saved_film_update(void);
-extern "C" bool saved_film_load_game_state(long index);
+extern "C" void saved_film_manager_initialize(void);
+extern "C" bool saved_film_manager_film_valid(long controller_index, const char *film_name);
+extern "C" bool saved_film_manager_set_playback_game_speed(float game_speed);
+extern "C" void saved_film_manager_request_revert(int desired_revert_type);
+extern "C" void saved_film_manager_commit_snippet_autoname(long controller_index);
+extern "C" void saved_film_manager_delete_current_snippet(void);
+int saved_film_manager_get_snippet_start_tick(void);
+extern "C" bool saved_film_manager_load_pending_gamestate_to_compressor(void);
+extern "C" bool saved_film_manager_can_revert(int desired_revert_type);
+extern "C" void saved_film_manager_clear_playback_state(void);
+extern "C" unsigned long saved_film_manager_has_pending_global_state_change(void);
+extern "C" void screenshots_uploader_end_screenshot_upload(c_screenshots_uploader *playback);
+extern "C" bool saved_film_history_ready_for_revert_or_reset(void);
+extern "C" void saved_film_history_notify_initial_gamestate_loaded(void);
+extern "C" int saved_film_history_get_target_record_index_by_revert_type(int revert_type);
+extern "C" void saved_film_history_initialize_internal(void);
+extern "C" void saved_film_manager_start_recording_snippet(void);
+extern "C" bool saved_film_snippet_preview_start(void);
+extern "C" void saved_film_manager_end_film_internal(void);
+extern "C" void screenshots_uploader_update(c_screenshots_uploader *unused);
+extern "C" void saved_film_manager_set_reproduction_enabled(bool reproduction_enabled);
+extern "C" void saved_film_manager_load_pending_gamestate();
+extern "C" void saved_film_manager_update(void);
+extern "C" bool saved_film_history_revert_internal(long target_record_index);
 
 class c_saved_film;
-struct s_saved_film_work_entry;
+struct s_saved_film_history_archive_record;
 struct simulation_update;
 
-extern "C" int saved_film_get_marker_count(const s_saved_film_work_entry *entries);
-extern "C" bool saved_film_try_and_get_timer_elapsed(float *elapsed_seconds);
-extern "C" unsigned char saved_film_set_playback_limit(int limit, unsigned char flag);
-extern "C" bool saved_film_has_pending_seek(void);
-bool saved_film_can_control_playback(void);
-extern "C" wchar_t *saved_film_get_map_display_name(wchar_t *destination, long size);
-extern "C" bool saved_film_initialize_from_name(long controller_index, const char *name);
-extern "C" void saved_film_update_playback_screen(s_saved_film_playback *playback);
-extern "C" bool saved_film_update_storage_bytes(c_saved_film *film, const void *data, long size);
-extern "C" bool saved_film_initialize_from_file(c_saved_film *film, const char *file_path, long controller_index, bool ignore_version);
-extern "C" void saved_film_initialize_history_storage(e_map_memory_configuration configuration);
-void saved_film_close(void);
-extern "C" void saved_film_new_playback(e_map_memory_configuration configuration);
-extern "C" void saved_film_dispose_playback(void);
-extern "C" s_saved_film_work_entry *saved_film_new_work_entry(s_saved_film_work_entry *entries, bool flag);
-extern "C" int saved_film_find_next_work_entry(s_saved_film_work_entry *entries, int threshold);
-extern "C" int saved_film_find_evictable_work_entry(s_saved_film_work_entry *entries);
-extern "C" void saved_film_reset_overlapped_task(void);
-extern "C" void saved_film_handle_pending_screen_update(void);
-extern "C" void saved_film_update_recording(const simulation_update *update);
-extern "C" void saved_film_render_load_screen(s_saved_film_playback *playback, long unused);
-extern "C" unsigned char saved_film_update_buffer_padding(void);
-extern "C" unsigned char saved_film_try_and_get_verified_game_state(c_saved_film *film, long *chunk_type, void *buffer,
-	long max_size, long *out_size, long *out_extra);
-extern "C" bool saved_film_try_and_get_update_header(long *output);
-extern "C" void saved_film_handle_keyboard_save(e_controller_index controller_index);
+extern "C" int saved_film_history_record_manager_chapter_count(const s_saved_film_history_archive_record *entries);
+extern "C" bool saved_film_manager_film_is_ended(float *out_seconds_ago);
+extern "C" unsigned char saved_film_manager_rewind_and_seek_to_film_tick(int film_tick, unsigned char seek_and_stop);
+extern "C" bool saved_film_manager_revert_desired(void);
+bool saved_film_manager_can_set_playback_control(void);
+extern "C" wchar_t *levels_get_active_session_map_name(wchar_t *map_name_buffer, long maximum_characters);
+extern "C" bool saved_film_manager_open_film_for_reading(long controller_index, const char *film_name);
+extern "C" void screenshots_uploader_end_progress_spinner(c_screenshots_uploader *playback);
+extern "C" bool saved_film_write_data(c_saved_film *film, const void *data, long data_size);
+extern "C" bool saved_film_open_for_read(c_saved_film *film, const char *filename, long controller_index, bool disable_version_check);
+extern "C" void saved_film_manager_memory_initialize(e_map_memory_configuration memory_configuration);
+void saved_film_manager_memory_dispose(void);
+extern "C" void screenshots_uploader_memory_initialize(e_map_memory_configuration memory_configuration);
+extern "C" void screenshots_uploader_memory_dispose(void);
+extern "C" s_saved_film_history_archive_record *saved_film_history_record_manager_get_new_working_record(s_saved_film_history_archive_record *entries, bool chapter);
+extern "C" int saved_film_history_record_manager_get_closest_record_greater_than_tick(s_saved_film_history_archive_record *entries, int film_tick);
+extern "C" int saved_film_history_record_manager_evict_oldest_local_record(s_saved_film_history_archive_record *entries);
+extern "C" void saved_film_snippet_dispose_virtual_keyboard_task(void);
+extern "C" void dispose_progress_spinner_if_active(void);
+extern "C" void saved_film_manager_write_simulation_update(const simulation_update *update);
+extern "C" void screenshots_uploader_start_progress_spinner(c_screenshots_uploader *playback, long unused);
+extern "C" unsigned char saved_film_snippet_pad_camera_file_for_write_completion(void);
+extern "C" unsigned char saved_film_read_gamestate(c_saved_film *film, long *update, void *compressed_game_state_buffer_out,
+	long buffer_size, long *compressed_game_state_size_out, long *update_number_out);
+extern "C" bool saved_film_manager_read_update(long *update_out);
+extern "C" void saved_film_manager_commit_snippet_keyboard(e_controller_index controller_index);
 
 struct game_options;
 class c_physical_memory_allocation;
 template<long> class c_static_wchar_string;
 
-extern "C" bool saved_film_can_record(const game_options *options);
-extern "C" void saved_film_get_unique_name(long controller_index, c_static_wchar_string<16> *out_name);
-extern "C" void saved_film_get_default_description(long controller_index, c_static_wchar_string<128> *out_description);
+extern "C" bool saved_film_manager_should_record_film(const game_options *options);
+extern "C" void saved_film_snippet_build_auto_name(long controller_index, c_static_wchar_string<16> *snippet_name_out);
+extern "C" void saved_film_snippet_build_auto_description(long controller_index, c_static_wchar_string<128> *snippet_description_out);
 extern c_physical_memory_allocation g_saved_film_memory_allocator;
 
 class c_allocation_base;
 #include "bink/bink_sdk.h"
 
-extern "C" s_saved_film_playback *g_saved_film_playback;
-extern "C" void saved_film_get_player_views(void *out);
+extern "C" c_screenshots_uploader *g_screenshots_uploader;
+extern "C" void saved_film_manager_get_director_state(void *director_state_out);
 
-extern "C" void saved_film_reset_active_playback(void);
+extern "C" void screenshots_uploader_dispose_from_old_map(void);
 #endif // SAVED_GAMES_SAVED_FILM_H

@@ -5,6 +5,6 @@
 
 struct s_scenario_lightmap_bsp_data;
 
-s_scenario_lightmap_bsp_data *scenario_lightmap_find_bsp(long handle, long identifier);
+s_scenario_lightmap_bsp_data *scenario_lightmap_find_bsp(long scenario_lightmap_index, long bsp_reference_index);
 
 #endif // SCENARIO_SCENARIO_LIGHTMAP_DEFINITIONS_H

@@ -11,6 +11,15 @@ struct s_online_lsp_registered_server
     long ip_address;
 };
 
+// values of s_online_lsp_globals::current_state, s_online_lsp_globals::desired_state
+enum e_online_lsp_state
+{
+    _online_lsp_state_none = 0,
+    _online_lsp_state_searching,
+    _online_lsp_state_search_succeeded,
+    _online_lsp_state_search_failed
+};
+
 struct s_online_lsp_globals
 {
     c_lsp_search_task *search_task;
@@ -31,8 +40,8 @@ void reset_immediate();
 
 inline void online_lsp_deactivate()
 {
-    g_online_lsp_globals.desired_state = 0;
-    if (g_online_lsp_globals.current_state == 2 || g_online_lsp_globals.current_state == 3)
+    g_online_lsp_globals.desired_state = _online_lsp_state_none;
+    if (g_online_lsp_globals.current_state == _online_lsp_state_search_succeeded || g_online_lsp_globals.current_state == _online_lsp_state_search_failed)
         reset_immediate();
 }
 void online_lsp_update(void);

@@ -178,7 +178,7 @@ extern "C" void phys_batch_agent_process(phys_batch_agent_track &pair_agent_trac
                         phys_narrow_agent_process_input flipped_input;
                         phys_narrow_agent_process_input *in = &input;
                         int is_flipped = 0;
-                        if (dispatcher->get_narrow_agent_symmetric(h->m_agent_type) == 2)
+                        if (dispatcher->get_narrow_agent_symmetric(h->m_agent_type) == phys_narrow_agent::NARROW_AGENT_ASYMMETRIC_FLIPPED)
                         {
                             is_flipped = 1;
                             in = &flipped_input;

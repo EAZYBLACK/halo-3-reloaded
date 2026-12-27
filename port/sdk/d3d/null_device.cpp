@@ -814,7 +814,7 @@ s_window g_window;
 // D3D::ClearSurface 0x821695c8; the resolve source and destination, D3DDevice_Resolve 0x82177e7c) only while every
 // bound surface is the bracket's own in its slot, or none. With any other surface bound it sends window offset 0 and
 // the surface's own scissor, unpredicated, so every tile renders, clears and resolves that surface whole. Halo 3
-// renders its lightmap shadow maps that way inside the UI shell's bracket (render_occlusions_setup_depth_target binds
+// renders its lightmap shadow maps that way inside the UI shell's bracket (rasterizer_setup_targets_shadow_generate binds
 // the 512x512 shadow depth, surface 2) and the shadow_apply pass of each tile reads the whole map; moved into the
 // window, each tile drew and resolved only its own 160 rows of the map, and shadow_apply read the other rows from
 // whatever was resolved there before (another object's map, an earlier tile's): square shadow cut-outs on the lobby
@@ -3584,7 +3584,7 @@ void WINAPI D3DDevice_SynchronizeToPresentationInterval(D3DDevice *pDevice)
     // every blank would show each tick twice: the scripted cameras (camera_scripting.cpp mode 3/5, the main menu's
     // camera_set_animation_relative) and every object move only on ticks, so every other frame repeats the last, and
     // effects that compare a frame with the previous one alternate (c_screen_postprocess::postprocess_player_view's
-    // motion blur: last_world_to_view == world_to_view, no blur; then a whole tick of motion, blur). HALO3_FRAME_BLANKS
+    // motion blur: last_view_matrix == world_to_view, no blur; then a whole tick of motion, blur). HALO3_FRAME_BLANKS
     // (port_vk_frame_blanks, default 2) is the least number of blanks a frame takes; 1 shows frames at the display's rate.
     // Above HALO3_FPS=30 the blanks come at the frame rate and the default is 1: the game draws the frames between two
     // ticks interpolated (its render-side interpolation), so no frame repeats the last.
@@ -3645,7 +3645,7 @@ void WINAPI D3DDevice_Swap(D3DDevice *pDevice, D3DBaseTexture *pFrontBuffer, CON
 }
 
 // The rate of the vertical blanks above, for the game's frame clock (main_time_update divides the blanks a frame took
-// by it; on the console that is the display's refresh rate, rasterizer_get_refresh_rate). A port extension: the game
+// by it; on the console that is the display's refresh rate, main_time_get_vblank_rate). A port extension: the game
 // calls it only in its PC build (port/GAME-CHANGES.md section M).
 extern "C" unsigned long port_d3d_vertical_blank_rate(void)
 {

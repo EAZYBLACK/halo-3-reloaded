@@ -35,14 +35,14 @@
 
 void c_replication_event_manager_view::reset()
 {
-    c_packet_record *packet = m_packet_records;
-    m_packet_records = 0;
+    c_packet_record *packet = m_packet_list;
+    m_packet_list = 0;
     if (packet)
     {
         do
         {
             c_packet_record *next_packet = packet->m_next;
-            c_event_record *event_record = packet->m_events;
+            c_event_record *event_record = packet->m_event_list;
             if (event_record)
             {
                 do
@@ -57,7 +57,7 @@ void c_replication_event_manager_view::reset()
                     }
                     c_rockall_heap *heap = network_shared_memory_globals.heap;
                     heap->m_rockall_front_end->Delete(event_record, -1);
-                    heap->m_allocation_count--;
+                    heap->m_extant_allocation_count--;
 
                     event_record = next_event;
                 } while (event_record);
@@ -70,13 +70,13 @@ void c_replication_event_manager_view::reset()
             }
             c_rockall_heap *heap = network_shared_memory_globals.heap;
             heap->m_rockall_front_end->Delete(packet, -1);
-            heap->m_allocation_count--;
+            heap->m_extant_allocation_count--;
 
             packet = next_packet;
         } while (packet);
     }
 
-    c_replication_outgoing_event *event = m_manager->m_outgoing_events;
+    c_replication_outgoing_event *event = m_event_manager->m_outgoing_event_list;
     if (event)
     {
         do
@@ -86,7 +86,7 @@ void c_replication_event_manager_view::reset()
             if ((event->m_outgoing_mask & bit) != 0)
             {
                 unsigned long mask = event->m_outgoing_mask & ~bit;
-                c_replication_event_manager *manager = m_manager;
+                c_replication_event_manager *manager = m_event_manager;
                 event->m_outgoing_mask = mask;
                 if (mask == 0)
                 {
@@ -99,7 +99,7 @@ void c_replication_event_manager_view::reset()
     }
 
     m_events_pending = 0;
-    m_events_delivered = 0;
+    m_events_sent = 0;
     m_events_in_transit = 0;
 }
 
@@ -114,31 +114,31 @@ long c_replication_event_manager_view::terminator_required_bits() const
 }
 
 // match: 0x430a38: __restrict hoists the requests word load above the fmuls; without it c2 reloads 4(r29) after the multiply
-long c_replication_event_manager_view::build_outgoing_requests(const void *data, long maximum_requests, s_replication_outgoing_request *__restrict requests)
+long c_replication_event_manager_view::build_outgoing_requests(const void *telemetry_data, long maximum_number_of_requests, s_replication_outgoing_request *__restrict requests)
 {
     long request_count = 0;
     long view_bit = 1 << m_view_index;
-    c_replication_outgoing_event *event = m_manager->m_outgoing_events;
+    c_replication_outgoing_event *event = m_event_manager->m_outgoing_event_list;
     if (event != 0)
     {
         s_replication_outgoing_request *request = requests;
         do
         {
             c_replication_outgoing_event *next_event = event->m_next;
-            if (request_count >= maximum_requests)
+            if (request_count >= maximum_number_of_requests)
                 break;
             if ((event->m_outgoing_mask & view_bit) != 0 && (event->m_pending_acknowledgement_mask & view_bit) == 0)
             {
-                if (event->m_cancel_timer != -1 && network_time_since(event->m_creation_time) >= event->m_cancel_timer)
+                if (event->m_cancel_timer_milliseconds != -1 && network_time_since(event->m_timestamp) >= event->m_cancel_timer_milliseconds)
                 {
                     m_events_pending = m_events_pending - 1;
-                    m_manager->retire_outgoing_event(m_view_index, event, false);
+                    m_event_manager->retire_outgoing_event(m_view_index, event, false);
                 }
                 else
                 {
                     float priority;
-                    c_replication_event_manager *manager = m_manager;
-                    long size_in_bits = manager->m_client->calculate_requirements(event, data, &priority);
+                    c_replication_event_manager *manager = m_event_manager;
+                    long size_in_bits = manager->m_client->calculate_requirements(event, telemetry_data, &priority);
                     if (size_in_bits != -1)
                     {
                         long total_bits = size_in_bits + 7;
@@ -153,19 +153,19 @@ long c_replication_event_manager_view::build_outgoing_requests(const void *data,
                         }
                         out_request->event = event;
                         out_request->request_type = -1;
-                        out_request->size_in_bits = total_bits;
+                        out_request->minimum_bits_required = total_bits;
                         out_request->client_index = m_client_index;
-                        out_request->priority = (long)(priority * 65536.0f);
+                        out_request->fixed_point_priority = (long)(priority * 65536.0f);
 #ifdef ITEMS_SHOT_DELIVERY_TRACE_H
                         shot_delivery::attempt(event);
 #endif
                     }
                     else
                     {
-                        if (network_time_since(event->m_creation_time) >=
-                                g_network_configuration.event_timeout &&
-                            event->m_cancel_timer == -1)
-                            event->m_cancel_timer = 0;
+                        if (network_time_since(event->m_timestamp) >=
+                                g_network_configuration.replication_event_maximum_blocked_time &&
+                            event->m_cancel_timer_milliseconds == -1)
+                            event->m_cancel_timer_milliseconds = 0;
                     }
                 }
             }
@@ -176,59 +176,59 @@ long c_replication_event_manager_view::build_outgoing_requests(const void *data,
 }
 
 void c_replication_event_manager_view::write_to_packet(
-    LONG_PTR event_index, long priority, const void *data, long sequence_number, c_bitstream *stream, long reserved_bits)
+    LONG_PTR request_identifier, long request_type, const void *telemetry_data, long packet_sequence_number, c_bitstream *packet, long must_leave_space_bits)
 {
     c_packet_record *packet_record = 0;
-    if (m_packet_records && m_packet_records->m_sequence_number == sequence_number)
-        packet_record = m_packet_records;
-    if (!m_client_disabled && !packet_record)
+    if (m_packet_list && m_packet_list->m_packet_sequence_number == packet_sequence_number)
+        packet_record = m_packet_list;
+    if (!m_fatal_error && !packet_record)
     {
         void *storage = network_shared_memory_globals.heap->allocate(sizeof(c_packet_record));
         packet_record = storage ? new (storage) c_packet_record : 0;
         if (packet_record)
         {
-            packet_record->m_next = m_packet_records;
-            m_packet_records = packet_record;
-            ++m_packet_count;
-            packet_record->m_events = 0;
-            packet_record->m_sequence_number = sequence_number;
+            packet_record->m_next = m_packet_list;
+            m_packet_list = packet_record;
+            ++m_packet_list_length;
+            packet_record->m_event_list = 0;
+            packet_record->m_packet_sequence_number = packet_sequence_number;
         }
         else
         {
-            m_client_disabled = true;
+            m_fatal_error = true;
         }
     }
-    if (!m_client_disabled && packet_record)
+    if (!m_fatal_error && packet_record)
     {
-        c_replication_outgoing_event *event = (c_replication_outgoing_event *)event_index;
+        c_replication_outgoing_event *event = (c_replication_outgoing_event *)request_identifier;
         c_event_record *event_record = (c_event_record *)network_shared_memory_globals.heap->allocate(sizeof(c_event_record));
         if (event_record)
         {
             event_record->m_event = 0;
             event_record->m_next = 0;
-            stream->push_position();
-            stream->write_bool("event-exists", true);
-            stream->write_integer("event-type", event->m_type, 6);
+            packet->push_position();
+            packet->write_bool("event-exists", true);
+            packet->write_integer("event-type", event->m_type, 6);
             for (long index = 0; index < 2; ++index)
             {
                 long entity_index = event->get_entity_reference(index);
-                stream->write_bool("entity-reference-exists", entity_index != -1);
+                packet->write_bool("entity-reference-exists", entity_index != -1);
                 if (entity_index != -1)
                 {
-                    stream->write_value_internal((unsigned long)entity_index & 0x3ff, 10);
-                    stream->write_value_internal((unsigned long)entity_index >> 28, 4);
+                    packet->write_value_internal((unsigned long)entity_index & 0x3ff, 10);
+                    packet->write_value_internal((unsigned long)entity_index >> 28, 4);
                 }
             }
-            if (event->m_payload_size > 0)
+            if (event->m_payload_data_size > 0)
             {
-                m_manager->m_client->c_simulation_event_handler::write_outgoing_event(
-                    event->m_type, event->m_payload_size, event->m_payload_data, stream);
+                m_event_manager->m_client->c_simulation_event_handler::write_outgoing_event(
+                    event->m_type, event->m_payload_data_size, event->m_payload_data, packet);
             }
-            if (stream->get_space_left_in_bits() >= reserved_bits)
+            if (packet->get_space_left_in_bits() >= must_leave_space_bits)
             {
-                stream->pop_position(false);
-                event_record->m_next = packet_record->m_events;
-                packet_record->m_events = event_record;
+                packet->pop_position(false);
+                event_record->m_next = packet_record->m_event_list;
+                packet_record->m_event_list = event_record;
                 event_record->m_event = event;
                 --m_events_pending;
                 ++m_events_in_transit;
@@ -239,7 +239,7 @@ void c_replication_event_manager_view::write_to_packet(
             }
             else
             {
-                stream->pop_position(true);
+                packet->pop_position(true);
 #ifdef ITEMS_SHOT_DELIVERY_TRACE_H
                 shot_delivery::write(event, event->get_entity_reference(0), false);
 #endif
@@ -248,36 +248,36 @@ void c_replication_event_manager_view::write_to_packet(
         }
         else
         {
-            m_client_disabled = true;
+            m_fatal_error = true;
         }
     }
 }
 
-void c_replication_event_manager_view::write_terminator_to_packet(long packet_index, c_bitstream *stream)
+void c_replication_event_manager_view::write_terminator_to_packet(long packet_sequence_number, c_bitstream *packet)
 {
-    stream->write_bool("event-exists", false);
+    packet->write_bool("event-exists", false);
 }
 
 e_network_read_result c_replication_event_manager_view::read_from_packet(
-    long packet_index,
+    long packet_sequence_number,
     c_bitstream *packet,
     long maximum_number_of_requests,
     s_replication_incoming_request *requests,
-    long *number_of_requests)
+    long *out_number_of_requests)
 {
-    long result = 0;
+    long result = _network_read_result_ok;
     long count = 0;
 
-    if (m_client_disabled)
+    if (m_fatal_error)
     {
-        result = 2;
+        result = _network_read_result_discard;
     }
 
-    while (result == 0 && packet->read_bool("event-exists"))
+    while (result == _network_read_result_ok && packet->read_bool("event-exists"))
     {
         if (count >= maximum_number_of_requests)
         {
-            result = 3;
+            result = _network_read_result_corrupt;
             break;
         }
 
@@ -300,9 +300,9 @@ e_network_read_result c_replication_event_manager_view::read_from_packet(
                 }
             }
 
-            result = m_manager->m_client->c_simulation_event_handler::read_incoming_event(
+            result = m_event_manager->m_client->c_simulation_event_handler::read_incoming_event(
                 event_type, entity_reference_indices, 1, &block_count, blocks, packet);
-            if (result == 0)
+            if (result == _network_read_result_ok)
             {
                 s_replication_incoming_request *request = &requests[count];
                 count++;
@@ -318,18 +318,18 @@ e_network_read_result c_replication_event_manager_view::read_from_packet(
         }
         else
         {
-            result = 3;
+            result = _network_read_result_corrupt;
         }
     }
 
-    *number_of_requests = count;
+    *out_number_of_requests = count;
     return (e_network_read_result)result;
 }
 
 __forceinline void c_replication_event_manager::process_incoming_event(long event_type,
-    const long *entity_references, long block_count, s_replication_allocation_block *payload_blocks)
+    const long *entity_reference_indices, long block_count, s_replication_allocation_block *payload_blocks)
 {
-    m_client->c_simulation_event_handler::process_incoming_event(event_type, entity_references, block_count, payload_blocks);
+    m_client->c_simulation_event_handler::process_incoming_event(event_type, entity_reference_indices, block_count, payload_blocks);
 }
 
 // @address 0x430fc0 ?process_incoming_request@c_replication_event_manager_view@@EAAXPAUs_replication_incoming_request@@@Z
@@ -339,24 +339,24 @@ void c_replication_event_manager_view::process_incoming_request(s_replication_in
 #ifdef ITEMS_SHOT_DELIVERY_TRACE_H
     shot_delivery::receive_scope delivery(request->request_type, entity_references[0]);
 #endif
-    m_manager->process_incoming_event(request->request_type, entity_references, request->block_count, request->blocks);
+    m_event_manager->process_incoming_event(request->request_type, entity_references, request->block_count, request->blocks);
 }
 
-void c_replication_event_manager_view::notify_packet_acknowledged(long packet_index)
+void c_replication_event_manager_view::notify_packet_acknowledged(long outgoing_packet_sequence_number)
 {
-    mark_packet_delivered(packet_index, true);
+    mark_packet_delivered(outgoing_packet_sequence_number, true);
 }
 
-void c_replication_event_manager_view::notify_packet_retired(long packet_index, bool delivered)
+void c_replication_event_manager_view::notify_packet_retired(long outgoing_packet_sequence_number, bool delivered)
 {
-    mark_packet_delivered(packet_index, delivered);
+    mark_packet_delivered(outgoing_packet_sequence_number, delivered);
 }
 
-void c_replication_event_manager_view::mark_packet_delivered(long packet_index, bool delivered)
+void c_replication_event_manager_view::mark_packet_delivered(long outgoing_packet_sequence_number, bool delivered)
 {
-    c_packet_record **packet_ptr = &m_packet_records;
+    c_packet_record **packet_ptr = &m_packet_list;
     c_packet_record *packet = *packet_ptr;
-    while (packet && packet->m_sequence_number != packet_index)
+    while (packet && packet->m_packet_sequence_number != outgoing_packet_sequence_number)
     {
         packet_ptr = &packet->m_next;
         packet = *packet_ptr;
@@ -365,7 +365,7 @@ void c_replication_event_manager_view::mark_packet_delivered(long packet_index, 
     if (packet)
     {
 
-    c_event_record *event_record = packet->m_events;
+    c_event_record *event_record = packet->m_event_list;
     if (event_record)
     {
         do
@@ -382,8 +382,8 @@ void c_replication_event_manager_view::mark_packet_delivered(long packet_index, 
             }
             else
             {
-                c_replication_event_manager *manager = m_manager;
-                m_events_delivered++;
+                c_replication_event_manager *manager = m_event_manager;
+                m_events_sent++;
                 unsigned long outgoing_mask = event->m_outgoing_mask & ~(1 << m_view_index);
                 event->m_outgoing_mask = outgoing_mask;
                 if (outgoing_mask == 0)
@@ -399,7 +399,7 @@ void c_replication_event_manager_view::mark_packet_delivered(long packet_index, 
     }
 
         *packet_ptr = packet->m_next;
-        m_packet_count--;
+        m_packet_list_length--;
         ::network_heap_free_block((void *)(packet));
     }
 }

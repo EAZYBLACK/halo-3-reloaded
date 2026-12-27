@@ -5,10 +5,10 @@
 #define CRC32_POLYNOMIAL 0xEDB88320L
 #include "memory/crc.h"
 extern "C" {
-// @address 0x11bcb81 g_crc_table_initialized
-bool g_crc_table_initialized;
-// @address 0x11bd1f0 g_crc_table
-unsigned long g_crc_table[256];
+// @address 0x11bcb81 crc_table_built
+bool crc_table_built;
+// @address 0x11bd1f0 crc_table
+unsigned long crc_table[256];
 }
 static void crc_build_table(unsigned long *table)
 {
@@ -30,16 +30,16 @@ unsigned long crc_checksum_buffer(unsigned long crc, const void *buffer, long bu
 {
     const unsigned char *bytes = (const unsigned char *)buffer;
 
-    if (!g_crc_table_initialized)
+    if (!crc_table_built)
     {
-        crc_build_table(g_crc_table);
-        g_crc_table_initialized = true;
+        crc_build_table(crc_table);
+        crc_table_built = true;
     }
 
     while (buffer_size > 0)
     {
         unsigned long shifted_crc = (crc >> 8) & 0x00FFFFFFL;
-        unsigned long table_entry = g_crc_table[((long)crc ^ *bytes++) & 0xff];
+        unsigned long table_entry = crc_table[((long)crc ^ *bytes++) & 0xff];
         crc = shifted_crc ^ table_entry;
         buffer_size--;
     }
@@ -48,12 +48,12 @@ unsigned long crc_checksum_buffer(unsigned long crc, const void *buffer, long bu
 }
 
 // @address 0x1d2000 ?fast_checksum_buffer@@YAKKPBXJ@Z
-unsigned long fast_checksum_buffer(unsigned long checksum, const void *buffer, long buffer_size)
+unsigned long fast_checksum_buffer(unsigned long crc, const void *buffer, long buffer_size)
 {
     unsigned long a, b, c;
     unsigned long length = buffer_size;
     const unsigned long *words = (const unsigned long *)buffer;
-    a = b = c = 0xdeadbeef + length + checksum;
+    a = b = c = 0xdeadbeef + length + crc;
     while (length > 12)
     {
         a += words[0];

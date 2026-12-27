@@ -1,32 +1,34 @@
 // Inputs and observations at the boundaries of weapon_barrel_create_projectiles.
+#include "game/game_simulation_types.h"
+#include "game/game_types.h"
 struct real_matrix4x3 { real_point3d position; real_vector3d forward, up; };
 struct object_marker { real_matrix4x3 matrix; };
 struct object_placement_data {
     long definition, owner, flags;
     s_damage_owner source;
     real_point3d position;
-    real_vector3d forward, up, linear_velocity;
+    real_vector3d forward, up, translational_velocity;
 };
 struct s_damage_data {
-    long flags, object_index, location;
-    real_point3d position, origin;
-    float scale[1];
-    real_vector3d cone_direction;
-    unsigned char reporting_info;
+    long flags, damage_creating_object_index, location;
+    real_point3d epicenter, origin;
+    float scales[1];
+    real_vector3d area_of_effect_forward;
+    unsigned char damage_reporting_info;
     s_damage_owner damage_owner;
 };
 struct weapons_create_projectile {
-    long definition_index, parent_unit_index, weapon_index, collision_object, collision_node;
-    real_point3d collision_position;
+    long definition_index, ignore_object_index, weapon_index, simulation_collision_object_index, simulation_collision_object_node_index;
+    real_point3d simulation_collision_object_position;
     struct { long m_storage; } flags;
     float damage_scale;
     short shot_id;
     s_projectile_targeting_data targeting_data;
 };
 struct projectile_definition {
-    unsigned char reporting_type;
+    unsigned char damage_reporting_type;
     long targeting_flags;
-    struct { int count; } conical_distribution;
+    struct { int count; } conical_projection;
     float initial_velocity;
 } projectile_def;
 #ifdef REPLAY_HANDS
@@ -34,24 +36,23 @@ projectile_definition other_projectile_def;
 #endif
 struct vehicle_definition { unsigned long flags; } vehicle_def;
 struct cache_file_tag_instance { void *definition; } global_tag_instances[12];
-struct actor_datum { long combat_aim_mode; } actor;
+struct actor_datum { long fire_state; } actor;
 int actor_data;
 template<class T> T *datum_get(int,long) { return &actor; }
 // Match the direct and flat views read in the launch loop.
 struct weapons_unit_datum_flat_view {
     object_datum object;
-    long player_index, actor_index, gunner_object_index, parent_seat_index;
+    long player_index, actor_index, weapon_control_unit_index, parent_seat_index;
     decltype(unit_datum::unit.current_weapon_set) current_weapon_set;
     long weapon_object_indices[4];
     short current_weapon_index, secondary_weapon_index, current_weapon_indices[2];
 #ifdef REPLAY_HANDS
-    unsigned char dual_error_ticks[2];
+    unsigned char primary_fire_timer, secondary_fire_timer;
 #endif
-    s_aim_assist_targeting_result targeting;
+    s_aim_assist_targeting_result aim_assist_data;
 };
 static_assert(sizeof(weapons_unit_datum_flat_view)==sizeof(unit_datum));
-using e_object_type = unsigned long;
-struct { struct { int simulation_type, game_mode; } options; } simulation, *game_globals = &simulation;
+struct { struct { int game_simulation, game_mode; } options; } simulation, *game_globals = &simulation;
 template<class T,int N> struct c_static_array {
     T data[N];
     int get_count() const { return N; }
@@ -87,15 +88,15 @@ weapon_definition *weapon_definition_get(long index) {
     return reinterpret_cast<weapon_definition *>(&projectile_def);
 }
 auto tls_game_globals() { return game_globals; }
-bool game_is_predicted() { return simulation.options.simulation_type==4; }
-bool game_is_distributed() { return simulation.options.simulation_type==4 || simulation.options.simulation_type==5; }
+bool game_is_predicted() { return simulation.options.game_simulation==4; }
+bool game_is_distributed() { return simulation.options.game_simulation==4 || simulation.options.game_simulation==5; }
 bool weapons_create_unit_is_dual_wielding(long) { return world.paired; }
 unsigned char weapons_create_reporting_info(unsigned char type, unsigned char mods) { return (type<<2)|mods; }
 #ifdef TRIGGER_TO_SCORE
 struct player_datum {
-    struct { unsigned short identifier=0xffff; unsigned char flags=0; long time=0; } shots[8];
+    struct { short shot_id=-1; unsigned char damage_reporting_info=0; long game_time=0; } shot_info[8];
 } shooters[3];
-struct s_game_engine_globals { unsigned short next_shot_identifier; } identifiers, *game_engine_globals=&identifiers;
+struct s_game_engine_globals { short global_shot_id; } identifiers, *game_engine_globals=&identifiers;
 auto game_engine_get() { return game_engine_globals; }
 long game_time_get() { return ticks.time; }
 player_datum *notifications_player_get(long i) { assert(i==1 || i==2); return shooters+i; }
@@ -130,13 +131,13 @@ long object_new(object_placement_data *p) {
     auto &obj=launch.projectiles[n];
     obj.definition_index=p->definition;
     obj.flags.m_storage=2;
-    obj.weapon_index=obj.parent_unit_index=NONE;
+    obj.weapon_index=obj.ignore_object_index=NONE;
     world.headers[first_object+n]={&obj,5};
     return first_object+n;
 }
 void simulation_action_object_create(long) { ++launch.replicated; }
 bool simulation_query_object_placement(...) { return !launch.block_crate; }
-void projectile_initial_update(long id,bool valid,unsigned short seed_in,bool *valid_out,unsigned short *seed_out) {
+void projectile_initial_update(long id,bool valid,unsigned short seed_in,bool *gaze_point_valid,unsigned short *seed_out) {
     int n=int(id-first_object);
     assert(n>=0 && n<launch.spawned);
     ++launch.updates;
@@ -144,7 +145,7 @@ void projectile_initial_update(long id,bool valid,unsigned short seed_in,bool *v
     launch.initial[n]={shot.shot_id,shot.damage_scale};
     launch.has_seed[n]=valid;
     launch.seeds[n]=seed_in;
-    *valid_out=launch.return_seed;
+    *gaze_point_valid=launch.return_seed;
     *seed_out=short(700+n);
 }
 void simulation_action_weapon_fire(long,short,bool secondary,s_simulation_action_projectile_fire_result *results,

@@ -1,6 +1,7 @@
 """Measure extracted TU bodies in a small CPU fixture, independently of the stubs."""
 
 import csv
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -30,8 +31,8 @@ def profile(name, content):
     return profile_stage(name, content)[1]
 
 
-def measures(content, selected, functions):
-    # LLVM reports physical coordinates in decisions.inc, including regions for
+def measures(content, selected, functions, *, include="decisions.inc"):
+    # LLVM reports physical coordinates per included file, including regions for
     # stand-ins. Require an exact source copy and matching outer function braces.
     locations = {}
     for fn in functions:
@@ -39,7 +40,7 @@ def measures(content, selected, functions):
             continue
         region = fn["regions"][0]
         file_id = region[5]
-        if Path(fn["filenames"][file_id]).name != "decisions.inc":
+        if Path(fn["filenames"][file_id]).name != include:
             continue
         key = (region[0], region[2])
         locations.setdefault(key, []).append(fn)
@@ -66,7 +67,8 @@ def measures(content, selected, functions):
                     hit += 1
                 else:
                     gaps.append(f"{line + branch[0] - start}:{branch[1]}:{label}")
-        yield ("tu/" + unit, line, symbol, fn["count"], hit, outcomes, ",".join(gaps))
+        yield ("tu/" + unit, line, symbol, fn["count"], hit, outcomes, ",".join(gaps),
+               sha256(body.encode("utf-8")).hexdigest())
 
 
 def report(name, content, selected):
@@ -77,7 +79,7 @@ def report(name, content, selected):
 def write_report(rows):
     writer = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
     writer.writerow(["fixture", "path", "line", "symbol", "calls", "observed_outcomes",
-                     "reported_outcomes", "unseen_line_column_outcome"])
+                     "reported_outcomes", "unseen_line_column_outcome", "body_sha256"])
     writer.writerows(rows)
 
 

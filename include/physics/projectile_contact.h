@@ -26,11 +26,11 @@ namespace hit_registration
         bool found = false;
         float nearest = 1.0f;
         collision_model_bsp_iterator it;
-        collision_model_bsp_iterator_new(&it, instance->model, instance->collision_model, instance->region_permutations);
+        collision_model_bsp_iterator_new(&it, instance->model, instance->collision_model, instance->region_permutation_indices);
         while (collision_model_bsp_iterator_next(&it))
         {
-            const unsigned long node = it.index & 255;
-            const real_matrix4x3 *matrix = &instance->node_matrices[node];
+            const unsigned long node = it.bsp_reference & 255;
+            const real_matrix4x3 *matrix = &instance->matrices[node];
             real_point3d local_tip;
             matrix4x3_inverse_transform_point(matrix, tip, &local_tip);
             if (bsp3d_test_point((const bsp3d *)it.bsp, 0, &local_tip) != -1)
@@ -48,19 +48,19 @@ namespace hit_registration
             collision_bsp_test_vector_result candidate = {};
             if (!collision_bsp_test_vector(flags, (const collision_bsp *)it.bsp, 0, 0, 0,
                     &local_start, &local_segment, nearest, &candidate) ||
-                candidate.fraction * traversal_scale > 1.000001f)
+                candidate.t * traversal_scale > 1.000001f)
                 continue;
-            nearest = candidate.fraction;
+            nearest = candidate.t;
             hit->bsp_result = candidate;
-            hit->bsp_reference = it.index;
+            hit->bsp_reference = it.bsp_reference;
             hit->node_index = (short)node;
-            hit->region_index = (short)(it.index >> 24);
+            hit->region_index = (short)(it.bsp_reference >> 24);
             found = true;
         }
         // Report a contact now. Never rewind the projectile or grant it extra
         // travel. The caller still resolves ties, obstruction and materials.
         if (found)
-            hit->bsp_result.fraction = 0.0f;
+            hit->bsp_result.t = 0.0f;
         return found;
     }
 }

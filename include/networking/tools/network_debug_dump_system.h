@@ -3,6 +3,6 @@
 
 
 
-extern "C" void network_debug_dump_initialize_system_name(void);
+extern "C" void fix_system_name_if_needed(void);
 
 #endif // INCLUDE_NETWORKING_TOOLS_NETWORK_DEBUG_DUMP_SYSTEM_H

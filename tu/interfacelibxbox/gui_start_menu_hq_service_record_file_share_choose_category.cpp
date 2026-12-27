@@ -2,6 +2,7 @@
 #include "interface/c_player_marketplace.h"
 // @flags /TP /O2 /Oc
 #include "shell/shell.h"
+#include "tag_files/files_windows_types.h"
 #include "interface/gui_screens/start_menu/panes/hq_service_record_file_share/gui_start_menu_hq_service_record_file_share.h"
 #include "interface/user_interface_device_selection.h"
 #include "interface/gui_widget_types.h"
@@ -40,28 +41,17 @@
 #include "interface/user_interface_allocation.h"
 #include "interface/ui_allocation_marker_types.h"
 #include "interface/gui_screens/start_menu/panes/hq_service_record_file_share/gui_start_menu_hq_service_record_file_share_choose_item.h"
+#include "tag_files/string_ids.h"
 
-class c_font_cache;
+class c_font_cache_base;
 
 // @address 0x51da4 ??_7c_load_file_share_choose_item_screen_message@@6B@
 // @address 0x49c140 ?user_interface_malloc_tracked@@YAPAXIPBDJ@Z
 
-enum
-{
-    _string_id_category = 254,
-    _string_id_game_variant = 0x1f6,
-    _string_id_map_variant = 0x1f7,
-    _string_id_description = 0x29e,
-    _string_id_type = 0x1002c,
-    _string_id_progress = 0x1002d,
-    _string_id_film = 0x10213,
-    _string_id_film_clip = 0x10214,
-    _string_id_screenshot = 0x1021c,
-};
 
 static __forceinline c_content_catalogue *gui_start_menu_hq_service_record_file_share_choose_category_catalogue(e_controller_index controller)
 {
-    return &content_catalogues().catalogues[(controller * 0x9d0) / 0x9d0];
+    return &content_catalogues().user_catalogues[(controller * 0x9d0) / 0x9d0];
 }
 
 // The file share category of a list item's type, or NONE for other items.
@@ -70,20 +60,20 @@ static __forceinline long gui_start_menu_hq_service_record_file_share_choose_cat
     long category = NONE;
     switch (item)
     {
-    case _string_id_film:
-        category = 0;
+    case _string_id_gui__film:
+        category = _saved_game_campaign;
         break;
-    case _string_id_film_clip:
-        category = 1;
+    case _string_id_gui__film_clip:
+        category = _saved_game_variant_ctf;
         break;
-    case _string_id_map_variant:
-        category = 2;
+    case _string_id_global__map_variant:
+        category = _saved_game_variant_slayer;
         break;
-    case _string_id_screenshot:
-        category = 3;
+    case _string_id_gui__screenshot:
+        category = _saved_game_variant_oddball;
         break;
-    case _string_id_game_variant:
-        category = 4;
+    case _string_id_global__game_variant:
+        category = _saved_game_variant_king;
         break;
     }
     return category;
@@ -91,12 +81,12 @@ static __forceinline long gui_start_menu_hq_service_record_file_share_choose_cat
 
 static __forceinline bool gui_start_menu_hq_service_record_file_share_choose_category_user_ready(e_controller_index controller_index)
 {
-    g_player_marketplace_users[controller_index].controller_index = controller_index;
-    long state = g_player_marketplace_users[controller_index].catalogue_state;
-    return state == 2 || state == 3;
+    g_player_marketplace[controller_index].m_controller_index = controller_index;
+    long state = g_player_marketplace[controller_index].m_subscription_status;
+    return state == c_player_marketplace::_subscription_status_subscribed || state == c_player_marketplace::_subscription_status_subscribed_renew;
 }
-// @address 0x4c88d8 file_share_is_available
-extern "C" bool file_share_is_available(e_controller_index controller_index)
+// @address 0x4c88d8 gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload
+extern "C" bool gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload(e_controller_index controller_index)
 {
     bool result = false;
     bool allowed = false;
@@ -105,7 +95,7 @@ extern "C" bool file_share_is_available(e_controller_index controller_index)
         allowed = controller->is_signed_in_to_live() && !controller->is_guest();
     }
     if (allowed) {
-        result = controller_is_live_gold_nonguest(controller_get(controller_index));
+        result = controller_interface_is_gold_live(controller_get(controller_index));
         if (!result)
             result = gui_start_menu_hq_service_record_file_share_choose_category_user_ready(controller_index);
     }
@@ -128,26 +118,26 @@ void c_gui_start_menu_hq_service_record_file_share_choose_category::initialize()
 void c_gui_start_menu_hq_service_record_file_share_choose_category::update(unsigned long current_milliseconds)
 {
     gui_screen_widget_update(this, current_milliseconds);
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _string_id_category);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_global__category);
     if (list)
     {
         long datasource_name = list->m_datasource_name;
-        set_text_widget_string_id_from_datasource(_string_id_description, datasource_name, list->get_focused_element_handle(), _string_id_description);
+        set_text_widget_string_id_from_datasource(_string_id_global__description, datasource_name, list->get_focused_element_handle(), _string_id_global__description);
     }
-    if (!file_share_is_available(get_any_responding_controller()))
-        transition_out_with_transition_type(0, _screen_transition_normal);
+    if (!gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload(get_any_responding_controller()))
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 }
 
 // 0x4b23a8: choosing a category opens its file share choose-item screen, or the device guide when no catalogue is ready
 // @address 0x4ca318 ?handle_list_item_chosen@c_gui_start_menu_hq_service_record_file_share_choose_category@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_start_menu_hq_service_record_file_share_choose_category::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _string_id_category)
+    if (list_name == _string_id_global__category)
     {
         long selected = NONE;
-        if (data->get_string_id_value(list_item_widget->get_element_handle(), _string_id_type, &selected))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_gui__type, &selected))
         {
             long category = gui_start_menu_hq_service_record_file_share_choose_category_category(selected);
             if (category != NONE)
@@ -155,7 +145,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_category::handle_list_
                 e_controller_index controller = message->get_controller();
                 if (!content_catalogue_has_storage_device(gui_start_menu_hq_service_record_file_share_choose_category_catalogue(controller)))
                 {
-                    user_interface_show_device_selection_dialog(controller, m_name, m_screen_index);
+                    user_interface_offer_opportunity_to_select_storage_device(controller, m_name, m_screen_index);
                 }
                 else
                 {
@@ -164,11 +154,11 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_category::handle_list_
                     {
                         long layer = m_name;
                         e_controller_index owner = message->get_controller();
-                        long e = m_e;
-                        long d = m_d;
-                        long c = m_c;
-                        __int64 b = m_b;
-                        __int64 a = m_a;
+                        long e = m_quota_total;
+                        long d = m_quota_used;
+                        long c = m_slot_index;
+                        __int64 b = m_share_xuid;
+                        __int64 a = m_user_xuid;
                         e_window_index window = get_render_window();
                         c_load_file_share_choose_item_screen_message *posted = new (memory)
                             c_load_file_share_choose_item_screen_message(owner, window, layer, a, b, c, d, e,
@@ -191,8 +181,8 @@ static __forceinline float gui_start_menu_hq_service_record_file_share_choose_ca
     const c_gui_start_menu_hq_service_record_file_share_choose_category *widget)
 {
     float ratio = 0.0f;
-    if (widget->m_e != 0)
-        ratio = (float)widget->m_d / (float)widget->m_e;
+    if (widget->m_quota_total != 0)
+        ratio = (float)widget->m_quota_used / (float)widget->m_quota_total;
     return ratio;
 }
 
@@ -202,8 +192,8 @@ bool gui_start_menu_hq_service_record_file_share_choose_category_remaining_size_
 {
     c_static_wchar_string<1024> text;
     bool result = false;
-    long total = widget->m_e;
-    long progress = widget->m_d;
+    long total = widget->m_quota_total;
+    long progress = widget->m_quota_used;
     if (total != NONE && progress != NONE && user_interface_get_bytes_size_string(total - progress, &text))
     {
         unsigned long size = max_chars;
@@ -219,8 +209,8 @@ bool gui_start_menu_hq_service_record_file_share_choose_category_remaining_size_
 void c_gui_start_menu_hq_service_record_file_share_choose_category::update_render_state(unsigned long current_milliseconds)
 {
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_bitmap_widget *bitmap = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap_widget, _string_id_progress);
-    if (m_d != NONE && bitmap)
+    c_gui_bitmap_widget *bitmap = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap, _string_id_gui__progress);
+    if (m_quota_used != NONE && bitmap)
     {
         float ratio = MIN(MAX(gui_start_menu_hq_service_record_file_share_choose_category_progress_ratio(this), 0.0f), 1.0f);
         s_animation_transform state;

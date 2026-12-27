@@ -10,13 +10,13 @@ struct s_game_results_player_statistics
 {
     union
     {
-        s_game_results_statistic statistics[k_game_results_statistic_count];
+        s_integer_statistic statistics[k_game_results_statistic_count];
         unsigned short values[524];
         struct
         {
-            s_game_results_statistic game_statistics[k_game_results_statistic_count];
-            s_game_results_statistic medals[58];
-            s_game_results_statistic achievements[49];
+            s_integer_statistic game_statistics[k_game_results_statistic_count];
+            s_integer_statistic medals[58];
+            s_integer_statistic achievements[49];
             s_game_results_damage_statistics damage_statistics[61];
         };
     };
@@ -28,7 +28,7 @@ struct s_game_results_statistics
     union
     {
         unsigned short pvp_stats[16][16][2];
-        s_game_results_statistic pvp_statistics[16][16][2];
+        s_integer_statistic player_vs_player[16][16][2];
     };
     s_game_results_team_statistics team[16];
 };

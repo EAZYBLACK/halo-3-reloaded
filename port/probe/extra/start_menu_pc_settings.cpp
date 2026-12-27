@@ -45,10 +45,10 @@ extern "C" bool start_menu_pc_controls_view_input(c_gui_screen_widget *pane, con
 namespace {
 const long k_look_inversion = 0x10114;
 const long k_display_group = 0x10012;
-const long k_items = _start_menu_string_start_menu_items;
-const long k_label = _start_menu_string_display_name;
-const long k_hint = _start_menu_string_description;
-const long k_value = _string_id_value;
+const long k_items = _string_id_gui__sidebar;
+const long k_label = _string_id_gui__item;
+const long k_hint = _string_id_global__description;
+const long k_value = _string_id_global__value;
 
 class c_pc_settings_data : public c_gui_ordered_data
 {
@@ -73,7 +73,7 @@ public:
     {
         port_settings_row row;
         if (!read(element, row)) return false;
-        const char *text = column == k_label || column == _string_id_name ? row.text :
+        const char *text = column == k_label || column == _string_id_global__name ? row.text :
             column == k_value ? row.detail : column == k_hint ? row.hint : nullptr;
         if (!text) return false;
         if (column == k_hint && row.id == PORT_ROW_SETTING && row.arg == PORT_SETTING_CAMPAIGN_PREDICTED && row.enabled)
@@ -115,7 +115,7 @@ public:
 
     void reload_assets() override
     {
-        m_core_definition.name = _start_menu_string_start_menu_settings_controls;
+        m_definition.widget_identifier = _string_id_gui__start_menu_settings_controls;
         c_gui_screen_widget::reload_assets();
         m_name = PORT_SETTINGS_PANE_ID + category;
     }
@@ -133,7 +133,7 @@ public:
         if (stock) {
             for (long h = stock->get_first_element_handle(); h != NONE; h = stock->get_next_element_handle(h)) {
                 long name, group;
-                if (stock->get_string_id_value(h, _string_id_name, &name) &&
+                if (stock->get_string_id_value(h, _string_id_global__name, &name) &&
                     stock->get_string_id_value(h, k_display_group, &group)) {
                     if (name == k_look_inversion) rows->help_group = group;
                 }
@@ -145,16 +145,16 @@ public:
         port_settings_prepare(category);
         if (rows->get_current_item_count() > list->get_item_count(false))
             add_scroll_indicators();
-        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text_widget, _string_id_title)) {
-            title->definition.string_list = PORT_SETTINGS_TITLE_ID + category;
+        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text, _string_id_global__title)) {
+            title->definition.value_identifier = PORT_SETTINGS_TITLE_ID + category;
             title->definition.core.flags |= 0x40; // uppercase, like the localized retail titles
         }
         // Keep the two-column skin, but read live text rather than localized string IDs.
         for (auto *item = list->get_children(); item; item = item->get_next()) {
             for (auto *child = item->get_children(); child; child = child->get_next()) {
-                if (child->get_type() != _gui_text_widget) continue;
+                if (child->get_type() != _gui_text) continue;
                 auto *text = (c_gui_text_widget *)child;
-                if (text->definition.string_list == _string_id_name || text->definition.string_list == k_value)
+                if (text->definition.value_identifier == _string_id_global__name || text->definition.value_identifier == k_value)
                     text->definition.core.flags = (text->definition.core.flags & ~0x100) | 0x80;
             }
         }
@@ -213,7 +213,7 @@ public:
                     dialog_click(event == _event_type_tab_left ? k_bind_prev : k_bind_next);
             } else if (event == _event_type_button_press) {
                 if (message->get_component() == _controller_component_button_b) dialog_click(k_bind_cancel);
-                if (message->get_component() == _controller_component_none) // A / Enter
+                if (message->get_component() == _controller_component_button_a) // A / Enter
                     dialog_click(dialog.mode == k_bind_pick ? k_bind_assign : k_bind_apply);
             }
             return true;
@@ -256,12 +256,12 @@ public:
             }
         }
         c_start_menu_pane_screen_widget::update(time);
-        auto *group = m_current_display_group_widgets[_display_group_type_group];
+        auto *group = m_current_display_group_widgets[_display_group_type_default];
         if (rows && group) {
-            auto *help = static_cast<c_gui_text_widget *>(gui_widget_find_child_by_name(group, _gui_text_widget));
+            auto *help = static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text));
             if (help) {
-                help->definition.string_id = k_items;
-                help->definition.string_list = k_hint;
+                help->definition.value_override_list = k_items;
+                help->definition.value_identifier = k_hint;
                 help->definition.core.flags = (help->definition.core.flags & ~0x100) | 0x80;
                 // Keyboard & Mouse: the hint is one line over the keyboard map (controls_map.h), which takes its room
                 if (is_kbm() && help->get_visible())
@@ -271,12 +271,12 @@ public:
         // Dim the text on recycled rows. The item and its focus bar need both focus transitions.
         if (rows) {
             for (auto *child = list->get_children(); child; child = child->get_next()) {
-                if (child->get_type() != _gui_list_item_widget) continue;
+                if (child->get_type() != _gui_list_item) continue;
                 auto *item = static_cast<c_gui_list_item_widget *>(child);
                 port_settings_row row;
                 if (!rows->read(item->get_element_handle(), row)) continue;
                 for (auto *text = item->get_children(); text; text = text->get_next()) {
-                    if (text->get_type() == _gui_text_widget && text->get_enabled() != !!row.enabled)
+                    if (text->get_type() == _gui_text && text->get_enabled() != !!row.enabled)
                         text->set_enabled(row.enabled);
                 }
             }
@@ -288,13 +288,13 @@ public:
         c_start_menu_pane_screen_widget::update_render_state(time);
         if (!rows) return;
         for (auto *item = list->get_children(); item; item = item->get_next()) {
-            if (item->get_type() != _gui_list_item_widget) continue;
+            if (item->get_type() != _gui_list_item) continue;
             c_gui_text_widget *label = nullptr, *value = nullptr;
             for (auto *child = item->get_children(); child; child = child->get_next()) {
-                if (child->get_type() != _gui_text_widget || child->get_enabled()) continue;
+                if (child->get_type() != _gui_text || child->get_enabled()) continue;
                 auto *text = static_cast<c_gui_text_widget *>(child);
-                if (text->definition.string_list == _string_id_name) label = text;
-                if (text->definition.string_list == k_value) value = text;
+                if (text->definition.value_identifier == _string_id_global__name) label = text;
+                if (text->definition.value_identifier == k_value) value = text;
             }
             // The retail skin supplies a disabled tint only for the name column.
             if (label && value)
@@ -306,28 +306,28 @@ private:
     void add_scroll_indicators()
     {
         // The Emblem picker has Start Menu's vertical scroll arrow art and animations.
-        const auto *groups = port_get_screen_widget_groups(_start_menu_string_start_menu_settings_appearance_emblem);
+        const auto *groups = port_get_screen_widget_groups(_string_id_gui__start_menu_settings_appearance_emblem);
         if (!groups) return;
         auto *group = static_cast<const s_group_widget_block *>((void *)groups->address);
         for (long i = 0; i < groups->count; ++i) {
-            const auto *definition = &group[i].definition;
-            if (!definition->list_widgets.count && group[i].group_widget_template.index != NONE)
-                definition = TAG_GET('grup', s_group_widget_definition, group[i].group_widget_template.index);
-            auto *blocks = static_cast<const s_list_widget_block *>((void *)definition->list_widgets.address);
-            for (long j = 0; j < definition->list_widgets.count; ++j) {
-                const auto *donor = &blocks[j].definition;
-                if (donor->previous.index == NONE && blocks[j].list_widget_template.index != NONE)
-                    donor = TAG_GET('lst3', s_list_widget_definition, blocks[j].list_widget_template.index);
-                if (donor->previous.index == NONE || donor->next.index == NONE) continue;
-                list->m_definition.more_items_preceeding_bitmap_index = donor->previous.index;
-                list->m_definition.more_items_following_bitmap_index = donor->next.index;
+            const auto *definition = &group[i].override_definition;
+            if (!definition->list_blocks.count && group[i].widget_template_reference.index != NONE)
+                definition = TAG_GET('grup', s_group_widget_definition, group[i].widget_template_reference.index);
+            auto *blocks = static_cast<const s_list_widget_block *>((void *)definition->list_blocks.address);
+            for (long j = 0; j < definition->list_blocks.count; ++j) {
+                const auto *donor = &blocks[j].override_definition;
+                if (donor->previous_indicator_bitmap_reference.index == NONE && blocks[j].widget_template_reference.index != NONE)
+                    donor = TAG_GET('lst3', s_list_widget_definition, blocks[j].widget_template_reference.index);
+                if (donor->previous_indicator_bitmap_reference.index == NONE || donor->next_indicator_bitmap_reference.index == NONE) continue;
+                list->m_definition.previous_indicator_bitmap_reference_index = donor->previous_indicator_bitmap_reference.index;
+                list->m_definition.next_indicator_bitmap_reference_index = donor->next_indicator_bitmap_reference.index;
                 list->create_and_add_additional_items_indicators_bitmaps();
                 for (auto *item = list->get_children(); item; item = item->get_next()) {
-                    if (item->get_type() != _gui_list_item_widget) continue;
+                    if (item->get_type() != _gui_list_item) continue;
                     long index = static_cast<c_gui_list_item_widget *>(item)->get_list_item_index();
                     auto *indicator = index == 0 ? list->get_more_items_preceeding_indicator() :
                         index == list->get_item_count(false) - 1 ? list->get_more_items_following_indicator() : nullptr;
-                    auto *bar = gui_widget_find_child_by_name(item, _gui_bitmap_widget);
+                    auto *bar = gui_widget_get_first_child_widget_by_type(item, _gui_bitmap);
                     if (!bar || !indicator) continue;
                     auto *core = indicator->get_core_definition();
                     const auto &row = bar->get_core_definition()->authored_bounds;
@@ -337,9 +337,9 @@ private:
                     bounds.y0 = (row.y0 + row.y1 - height) * 0.5f;
                     bounds.x1 = bounds.x0 + width;
                     bounds.y1 = bounds.y0 + height;
-                    core->current_bounds = bounds;
-                    scale_and_position_rectangle_for_display_resolution(_gui_bitmap_widget, &core->current_bounds,
-                        static_cast<e_widget_anchoring>(core->unknown));
+                    core->runtime_bounds = bounds;
+                    scale_and_position_rectangle_for_display_resolution(_gui_bitmap, &core->runtime_bounds,
+                        static_cast<e_widget_anchoring>(core->scaled_anchoring));
                 }
                 return;
             }
@@ -531,7 +531,7 @@ controls_map_hit g_map_hits[k_controls_map_hits];      // the render thread's, f
 int g_map_hit_count;
 int g_map_hover;                                       // the target under the mouse (main thread)
 
-const long k_controls_pane = _start_menu_string_start_menu_settings_controls;
+const long k_controls_pane = _string_id_gui__start_menu_settings_controls;
 
 long kbm_pane_name() { return PORT_SETTINGS_PANE_ID + port_settings_kbm_category(); }
 
@@ -543,16 +543,16 @@ c_gui_screen_widget *controls_page()
         return nullptr;
     const long kbm = kbm_pane_name();
     for (int window = 0; window < 5; window++) {
-        const long count = g_window_manager.m_screen_count[window].peek();
+        const long count = g_window_manager.m_current_channel_count[window].peek();
         for (long i = count - 1; i >= 0 && i >= count - 3; i--) {
-            c_gui_screen_widget *screen = g_window_manager.m_screens[window][i];
+            c_gui_screen_widget *screen = g_window_manager.m_channels[window][i];
             if (!screen || screen->transitioning_out())
                 continue;
             if (screen->get_name() != k_controls_pane && screen->get_name() != kbm)
                 break; // something else is on top (a dialog, a submenu's screen)
             c_gui_screen_widget *menu = screen->get_parent_screen();
-            if (menu && menu->get_name() == _start_menu_string_start_menu && !menu->transitioning_out() &&
-                static_cast<c_start_menu_screen_widget *>(menu)->m_pane == screen->get_name())
+            if (menu && menu->get_name() == _string_id_gui__start_menu && !menu->transitioning_out() &&
+                static_cast<c_start_menu_screen_widget *>(menu)->m_requested_pane == screen->get_name())
                 return screen;
         }
     }
@@ -563,14 +563,14 @@ c_gui_screen_widget *controls_page()
 void switch_view(c_gui_screen_widget *pane, bool next)
 {
     auto *menu = static_cast<c_start_menu_screen_widget *>(pane->get_parent_screen());
-    if (!menu || menu->get_name() != _start_menu_string_start_menu || menu->m_breadcrumbs.count() == 0 ||
+    if (!menu || menu->get_name() != _string_id_gui__start_menu || menu->m_breadcrumbs.count() == 0 ||
         pane->transitioning_in() || pane->transitioning_out() || port_settings_listening(pane->get_screen_index()))
         return;
     const long target = pane->get_name() == k_controls_pane ? kbm_pane_name() : k_controls_pane;
-    menu->m_breadcrumbs.get_top()->screen = target;
+    menu->m_breadcrumbs.get_top()->screen_id = target;
     const auto *from = static_cast<c_start_menu_pane_screen_widget *>(pane);
-    menu->load_pane_direct(target, next ? _screen_transition_start_menu_next : _screen_transition_start_menu_previous,
-        -1, -1, from->m_translation, from->m_rotation);
+    menu->load_pane_direct(target, next ? _screen_transition_type_cycle_next : _screen_transition_type_cycle_previous,
+        -1, -1, from->m_appearance_camera_zoom, from->m_appearance_camera_yaw);
 }
 } // namespace
 
@@ -592,16 +592,16 @@ void controls_map_update()
     memset(&view, 0, sizeof(view));
     view.focused_action = view.capture_action = -1;
     c_gui_screen_widget *page = controls_page();
-    c_gui_widget *title = page ? page->get_child_widget(_gui_text_widget, _string_id_title) : nullptr;
+    c_gui_widget *title = page ? page->get_child_widget(_gui_text, _string_id_global__title) : nullptr;
     if (title) {
         static s_gui_text_widget_extra_large_render_data data;
         {
             c_font_cache_scope_lock render_lock; // the window manager's render state is published under it
-            const rectangle2d viewport = g_window_manager.m_window_bounds[page->get_render_window()];
+            const rectangle2d viewport = g_window_manager.m_last_known_viewport_bounds[page->get_render_window()];
             memset(&data, 0, sizeof(data));
             title->assemble_render_data(&data, &viewport, _controller0, true, true, true);
-            view.x = (data.bounds.x0 + viewport.x0) * g_interface_aspect_ratio_scaling.i;
-            view.y = (data.bounds.y0 + viewport.y0) * g_interface_aspect_ratio_scaling.j;
+            view.x = (data.bounds_rect.x0 + viewport.x0) * g_aspect_ratio_scale.i;
+            view.y = (data.bounds_rect.y0 + viewport.y0) * g_aspect_ratio_scale.j;
         }
         view.alpha = (float)(data.color >> 24) / 255.0f;
         if (page->get_name() == k_controls_pane) {
@@ -611,8 +611,8 @@ void controls_map_update()
                 view.button_preset =
                     controller_get((e_controller_index)controller)->get_player_profile_interface()->get_button_preset();
             // Halo 3's own hint gives its room to the controller and its labels (the mockup's page has none)
-            c_gui_group_widget *group = page->m_current_display_group_widgets[c_gui_screen_widget::_display_group_type_group];
-            auto *help = group ? static_cast<c_gui_text_widget *>(gui_widget_find_child_by_name(group, _gui_text_widget))
+            c_gui_group_widget *group = page->m_current_display_group_widgets[c_gui_screen_widget::_display_group_type_default];
+            auto *help = group ? static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text))
                                : nullptr;
             if (help) {
                 if (help->get_visible())

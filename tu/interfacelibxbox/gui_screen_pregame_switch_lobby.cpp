@@ -23,32 +23,34 @@
 
 #include "interface/gui_screens/pregame_lobby/gui_screen_pregame_switch_lobby.h"
 #include "interface/gui_screens/pregame_lobby/gui_screen_pregame_lobby.h"
+#include "tag_files/string_ids.h"
+#include "networking/logic/logic_matchmaking_seeker_search_types.h"
 
 // switches the lobby's start options for alpha builds
 void c_gui_screen_pregame_switch_lobby::post_initialize()
 {
     for (long index = 0; index < m_datasource_count; index++)
     {
-        if (m_datasource[index]->get_name() == _pregame_lobby_string_switch_lobby)
+        if (m_datasource[index]->get_name() == _string_id_gui__switch_lobby)
         {
             c_gui_data *data = m_datasource[index];
             if (data != 0)
             {
                 if (get_alpha_is_internal_beta())
                 {
-                    data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_campaign);
-                    data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_forge);
+                    data->set_disabled_element(_string_id_global__name, _string_id_gui__campaign);
+                    data->set_disabled_element(_string_id_global__name, _string_id_gui__mapeditor);
                 }
                 if (get_alpha_custom_games_disabled())
-                    data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_custom_games);
+                    data->set_disabled_element(_string_id_global__name, _string_id_global__multiplayer);
                 if (get_alpha_is_locked_down())
                 {
-                    data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_matchmaking);
-                    data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_theater);
+                    data->set_disabled_element(_string_id_global__name, _string_id_gui__matchmaking);
+                    data->set_disabled_element(_string_id_global__name, _string_id_gui__theater);
                 }
                 else
                 {
-                    data->set_disabled_element(_pregame_lobby_string_name, 0x1fa);
+                    data->set_disabled_element(_string_id_global__name, _string_id_global__locked);
                 }
             }
             break;
@@ -59,31 +61,31 @@ void c_gui_screen_pregame_switch_lobby::post_initialize()
 
 // @address 0x4df790 ?handle_list_item_chosen@c_gui_screen_pregame_switch_lobby@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_pregame_switch_lobby::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _pregame_lobby_string_switch_lobby)
+    if (list_name == _string_id_gui__switch_lobby)
     {
         long value = -1;
-        if (data->get_string_id_value(item->get_element_handle(), _pregame_lobby_string_name, &value))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &value))
         {
             long game_mode;
             switch (value)
             {
-            case _lobby_selection_campaign:
-                game_mode = 0;
+            case _string_id_gui__campaign:
+                game_mode = _gui_game_setup_mode_campaign;
                 break;
-            case _lobby_selection_matchmaking:
-                game_mode = 1;
+            case _string_id_gui__matchmaking:
+                game_mode = _gui_game_setup_mode_matchmaking;
                 break;
-            case _lobby_selection_custom_games:
-                game_mode = 2;
+            case _string_id_global__multiplayer:
+                game_mode = _gui_game_setup_mode_multiplayer;
                 break;
-            case _lobby_selection_forge:
-                game_mode = 3;
+            case _string_id_gui__mapeditor:
+                game_mode = _gui_game_setup_mode_mapeditor;
                 break;
-            case _lobby_selection_theater:
-                game_mode = 4;
+            case _string_id_gui__theater:
+                game_mode = _gui_game_setup_mode_theater;
                 break;
             default:
                 game_mode = -1;
@@ -91,16 +93,16 @@ bool c_gui_screen_pregame_switch_lobby::handle_list_item_chosen(
             }
             if (game_mode != -1 && game_mode != ((long)::network_life_cycle_squad_session_get_ui_game_mode()))
             {
-                global_preferences_set_last_menu_selection(value);
-                if (game_mode == 1)
-                    user_interface_matchmaking_squad_set_search_preference(0);
-                gui_pregame_setup_manager_initialize_squad_for_mode(game_mode);
+                global_preferences_set_last_main_menu_item(value);
+                if (game_mode == _gui_game_setup_mode_matchmaking)
+                    user_interface_matchmaking_squad_set_search_preference(_matchmaking_search_preference_none);
+                user_interface_networking_enter_pregame_location(game_mode);
             }
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             handled = true;
         }
     }
     if (!handled)
-        handled = c_gui_screen_widget::handle_list_item_chosen(message, list_name, item, data);
+        handled = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return handled;
 }

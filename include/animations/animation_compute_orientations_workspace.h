@@ -6,7 +6,7 @@
 struct s_compute_node_orientations_workspace
 {
     real_orientation orientations[255];
-    real_orientation corrections[255];
+    real_orientation ancillary_orientations[255];
 };
 extern "C" s_compute_node_orientations_workspace g_compute_node_orientations_workspaces[2];
 

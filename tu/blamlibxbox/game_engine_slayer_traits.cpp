@@ -27,29 +27,29 @@
 
 static __forceinline void game_engine_slayer_traits_initialize_player_traits(c_player_traits *traits)
 {
-    traits->m_shield_vitality_traits.m_damage_resistance = _damage_resistance_percentage_setting_unchanged;
-    traits->m_shield_vitality_traits.m_shield_recharge_rate = _shield_recharge_rate_percentage_setting_unchanged;
-    traits->m_shield_vitality_traits.m_vampirism = _vampirism_percentage_setting_unchanged;
-    traits->m_shield_vitality_traits.m_headshot_immunity = _headshot_immunity_setting_unchanged;
-    traits->m_shield_vitality_traits.m_shield_multiplier = _shield_multiplier_setting_unchanged;
-    memset(traits->m_shield_vitality_traits.m_padding, 0, sizeof(traits->m_shield_vitality_traits.m_padding));
-    traits->m_weapon_traits.m_damage_modifier = _damage_modifier_percentage_setting_unchanged;
-    traits->m_weapon_traits.m_initial_primary_weapon = -2;
-    traits->m_weapon_traits.m_initial_secondary_weapon = -2;
-    traits->m_weapon_traits.m_grenade_count = _grenade_count_setting_unchanged;
-    traits->m_weapon_traits.m_recharging_grenades = _recharging_grenades_setting_unchanged;
-    traits->m_weapon_traits.m_infinite_ammo = _infinite_ammo_setting_unchanged;
-    traits->m_weapon_traits.m_weapon_pickup = _weapon_pickup_setting_unchanged;
-    traits->m_movement_traits.m_speed = _player_speed_setting_unchanged;
-    traits->m_movement_traits.m_gravity = _player_gravity_setting_unchanged;
-    traits->m_movement_traits.m_vehicle_usage = _vehicle_usage_setting_unchanged;
-    traits->m_movement_traits.m_padding = 0;
-    traits->m_appearance_traits.m_active_camo = _active_camo_setting_unchanged;
-    traits->m_appearance_traits.m_waypoint = _waypoint_setting_unchanged;
-    traits->m_appearance_traits.m_aura = _aura_setting_unchanged;
-    traits->m_appearance_traits.m_forced_change_color = _forced_change_color_setting_unchanged;
-    traits->m_sensor_traits.m_motion_tracker = _motion_tracker_setting_unchanged;
-    traits->m_sensor_traits.m_motion_tracker_range = _motion_tracker_range_setting_unchanged;
+    traits->m_shield_vitality.m_damage_resistance_percentage_setting = _damage_resistance_unchanged;
+    traits->m_shield_vitality.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_unchanged;
+    traits->m_shield_vitality.m_vampirism_percentage_setting = _vampirism_unchanged;
+    traits->m_shield_vitality.m_headshot_immunity_setting = _headshot_immunity_unchanged;
+    traits->m_shield_vitality.m_shield_multiplier_setting = _shield_multiplier_unchanged;
+    memset(traits->m_shield_vitality.m_padding, 0, sizeof(traits->m_shield_vitality.m_padding));
+    traits->m_weapons.m_damage_modifier_percentage_setting = _damage_modifier_unchanged;
+    traits->m_weapons.m_initial_primary_weapon_absolute_index = -2;
+    traits->m_weapons.m_initial_secondary_weapon_absolute_index = -2;
+    traits->m_weapons.m_initial_grenade_count_setting = _grenade_count_unchanged;
+    traits->m_weapons.m_recharging_grenades_setting = _recharging_grenades_unchanged;
+    traits->m_weapons.m_infinite_ammo_setting = _infinite_ammo_unchanged;
+    traits->m_weapons.m_weapon_pickup_setting = _weapon_pickup_unchanged;
+    traits->m_movement.m_speed_setting = _player_speed_unchanged;
+    traits->m_movement.m_gravity_setting = _player_gravity_unchanged;
+    traits->m_movement.m_vehicle_usage_setting = _vehicle_use_unchanged;
+    traits->m_movement.m_padding = 0;
+    traits->m_appearance.m_active_camo_setting = _active_camo_unchanged;
+    traits->m_appearance.m_waypoint_setting = _waypoint_unchanged;
+    traits->m_appearance.m_aura_setting = _aura_unchanged;
+    traits->m_appearance.m_forced_change_color_setting = _forced_change_color_unchanged;
+    traits->m_sensors.m_motion_tracker_setting = _motion_tracker_unchanged;
+    traits->m_sensors.m_motion_tracker_range_setting = _motion_tracker_range_unchanged;
 }
 
 // @address 0x278d38 ?initialize@c_game_engine_slayer_variant@@UAAXXZ
@@ -70,7 +70,7 @@ void c_game_engine_slayer_variant::initialize()
     m_sticky_points = 0;
     m_splatter_points = 0;
     m_killing_spree_points = 0;
-    game_engine_slayer_traits_initialize_player_traits(&m_leader_traits);
+    game_engine_slayer_traits_initialize_player_traits(&m_leader_player_traits);
 }
 
 // @address 0x278e18 ?validate@c_game_engine_slayer_variant@@UAAXXZ
@@ -119,7 +119,7 @@ void c_game_engine_slayer_variant::encode(c_bitstream *packet) const
     packet->write_integer("slayer-sticky-points", m_sticky_points & 0x1f, 5);
     packet->write_integer("slayer-splatter-points", m_splatter_points & 0x1f, 5);
     packet->write_integer("slayer-killing-spree-points", m_killing_spree_points & 0x1f, 5);
-    m_leader_traits.encode(packet);
+    m_leader_player_traits.encode(packet);
 }
 
 // @address 0x279448 ?decode@c_game_engine_slayer_variant@@UAAXPAVc_bitstream@@@Z
@@ -141,5 +141,5 @@ void c_game_engine_slayer_variant::decode(c_bitstream *packet)
     set_sticky_points((signed char)packet->read_signed_integer("slayer-sticky-points", 5));
     set_splatter_points((signed char)packet->read_signed_integer("slayer-splatter-points", 5));
     set_killing_spree_points((signed char)packet->read_signed_integer("slayer-killing-spree-points", 5));
-    m_leader_traits.decode(packet);
+    m_leader_player_traits.decode(packet);
 }

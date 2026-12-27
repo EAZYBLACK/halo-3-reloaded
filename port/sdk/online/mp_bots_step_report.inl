@@ -21,7 +21,7 @@ void s_bot_now::report()
                 best_enemy_unit ? (long)(best_enemy_dist * 100.0f) : -1L,
                 !best_enemy_unit ? 0 : (best_enemy_dist <= wep_use.full ? 1 : (best_enemy_dist <= wep_use.reach ? 2 : 3)),
                 primary_def_index != NONE ? (primary_def_index & 0xFFFF) : -1L, (long)(brain.pitch * 100.0f),
-                action->aim_assist.target_object_index != NONE ? (long)(action->aim_assist.primary_autoaim_level * 100.0f) : -1L,
+                action->aim_assist_data.object_index != NONE ? (long)(action->aim_assist_data.primary_autoaim_level * 100.0f) : -1L,
                 task.kind * 10 + task.weight, task.kind != _bot_task_none ? (long)(task_dist * 100.0f) : -1L, focus);
             bot_tele_out(line);
             // ... and what it was making for and why: the objective's place, where it was going this second (nav),
@@ -56,12 +56,12 @@ void s_bot_now::report()
     }
 
     // ---- 8. Fill final player_action ----
-    action->unit_valid = 1;
-    action->unit_flags = (unsigned long)(my_unit->unit.unit_input_flags & 0xFu);
-    action->facing.yaw = brain.yaw;
-    action->facing.pitch = brain.pitch;
-    action->move.x = clampf(move_fwd, -1.0f, 1.0f);
-    action->move.y = clampf(move_left, -1.0f, 1.0f);
+    action->control_context = 1;
+    action->control_context_identifier = (unsigned long)(my_unit->unit.control_context_identifier & 0xFu);
+    action->desired_facing_angles.yaw = brain.yaw;
+    action->desired_facing_angles.pitch = brain.pitch;
+    action->throttle.i = clampf(move_fwd, -1.0f, 1.0f);
+    action->throttle.j = clampf(move_left, -1.0f, 1.0f);
     if (port_diag_enabled()) {
         PD_ADD(PM_BOT_ACTIONS, 1);
         // Rotate the sampled slot and keep related decisions on the very same tick.
@@ -88,13 +88,13 @@ void s_bot_now::report()
             trace.branch = move_branch;
             trace.intent = intent_kind;
             tele_event(now_tick, player_absolute_index, "steer", intent_kind, move_branch);
-            tele_event(now_tick, player_absolute_index, "stick", (long)(action->move.x * 100), (long)(action->move.y * 100));
+            tele_event(now_tick, player_absolute_index, "stick", (long)(action->throttle.i * 100), (long)(action->throttle.j * 100));
         }
         trace.sampled = true;
     }
-    action->primary = primary_trigger;
-    action->secondary = 0.0f;
-    action->flags = flags;
+    action->primary_trigger = primary_trigger;
+    action->secondary_trigger = 0.0f;
+    action->control_flags = flags;
     if (moving_lane && (flags & (1UL << 1)) && brain.leap_tick == now_tick)
         nav_lane_observation(bot_slot, now_tick, moving_lane, me->unit_index, my_pos, "input");
     // Log an interrupted approach separately from a physically missed
@@ -111,13 +111,13 @@ void s_bot_now::report()
     if (test_journey) {
         int id = brain.route_idx >= 0 && brain.route_idx < brain.route_len ? brain.route_lanes[brain.route_idx] : 0;
         sim_journey_control(bot_slot,now_tick,my_pos,nav_target,brain.route_from_node,brain.route_step_node,id,
-            action->move.x,action->move.y,(action->flags & (1UL << 1)) != 0,on_ground);
+            action->throttle.i,action->throttle.j,(action->control_flags & (1UL << 1)) != 0,on_ground);
     }
     action->action_flags = (unsigned short)(button_flags & 0x3FFFu);
-    action->weapons = desired_weapons;
-    action->grenade = desired_grenade;
-    action->zoom = desired_zoom;
-    action->velocity_exceeds_motion_tracker_threshold =
+    action->desired_weapon_set = desired_weapons;
+    action->desired_grenade_index = desired_grenade;
+    action->desired_zoom_level = desired_zoom;
+    action->player_velocity_exceeds_motion_sensor_threshold =
         ((flags & (1UL << 0)) == 0 && (move_fwd * move_fwd + move_left * move_left) > 0.25f);
 
     if (record) {
@@ -152,8 +152,8 @@ void s_bot_now::report()
         f.dst=cross.dst_rect;
         f.takeoff=cross.takeoff;
         f.landing=cross.land;
-        f.forward=action->move.x;
-        f.left=action->move.y;
+        f.forward=action->throttle.i;
+        f.left=action->throttle.j;
         f.yaw=brain.yaw;
         f.pitch=brain.pitch;
         f.shield=cur_shield;

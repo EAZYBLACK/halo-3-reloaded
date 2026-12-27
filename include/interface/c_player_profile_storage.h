@@ -3,16 +3,6 @@
 
 #include "shell/shell.h"
 
-// String ids of the profile read failure errors, one per controller (set 2 of the string_ids
-// table, decoded from mainmenu.map).
-enum e_player_profile_storage_string_id
-{
-	_player_profile_storage_string_player_profile_read_failed_controller0 = 0x2004a,
-	_player_profile_storage_string_player_profile_read_failed_controller1 = 0x2004b,
-	_player_profile_storage_string_player_profile_read_failed_controller2 = 0x2004c,
-	_player_profile_storage_string_player_profile_read_failed_controller3 = 0x2004d,
-};
-
 // Functions defined in tu/interfacelibxbox/c_player_profile_storage.cpp.
 
 void xenon_player_profile_storage_initialize();
@@ -32,5 +22,6 @@ void write_player_profile_interface_to_xenon_profile(e_controller_index controll
 struct s_async_profile_io_storage;
 extern "C" s_async_profile_io_storage g_async_profile_io_storage[];
 #include "interface/player_profile_global_settings.h"
+#include "tag_files/string_ids.h"
 
 #endif // INTERFACE_C_PLAYER_PROFILE_STORAGE_H

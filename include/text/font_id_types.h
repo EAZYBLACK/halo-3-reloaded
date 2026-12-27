@@ -3,12 +3,12 @@
 
 enum e_font_id
 {
-    _font_id_none = -1,
+    _invalid_font = -1,
     _terminal_font = 0,
     _body_text_font = 1,
     _title_font = 2,
     _super_large_font = 3,
-    _large_body_font = 4,
+    _large_body_text_font = 4,
     _split_screen_hud_message_font = 5,
     _full_screen_hud_message_font = 6,
     _english_body_text_font = 7,

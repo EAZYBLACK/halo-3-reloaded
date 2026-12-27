@@ -10,16 +10,16 @@ public:
     void initialize()
     {
         m_parent_slider_index = -1;
-        m_parent_slider_type = _mixing_board_parent_slider_none;
-        m_enabled = true;
+        m_parent_slider_type = _mixing_board_parent_slider_unused;
+        m_initialized = true;
         clear();
-        m_frame_position = 0.0f;
+        m_frame_time = 0.0f;
     }
 
-    void set_frame_position(float frame_position);
+    void set_frame_position(float frame_time);
     float get_playback_ratio() const;
 
-    float m_frame_position;
+    float m_frame_time;
 };
 
 typedef char auxilary_channel_size[(sizeof(c_auxilary_channel) == 24) ? 1 : -1];

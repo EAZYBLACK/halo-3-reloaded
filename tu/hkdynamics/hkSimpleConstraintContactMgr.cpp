@@ -234,7 +234,7 @@ void phys_simple_contact_manager::gather_memory_stats(phys_statistics_collector 
     if ((m_contact_data.m_id_manager.m_values.m_capacity_and_flags & (1 << 31)) == 0) {
         collector->add_chunk_stats("ContactIds", phys_statistics_collector::stat_category_runtime,
             m_contact_data.m_id_manager.m_values.m_data, m_contact_data.m_id_manager.m_values.m_size,
-            m_contact_data.m_id_manager.m_values.m_capacity_and_flags & 0x3fffffff);
+            m_contact_data.m_id_manager.m_values.m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK);
     }
     collector->end_object();
 }

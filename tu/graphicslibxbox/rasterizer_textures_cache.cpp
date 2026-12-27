@@ -9,6 +9,7 @@
 #include "rasterizer/rasterizer_textures_cache.h"
 #include "rasterizer/rasterizer_d3d_allocations.h"
 #include "bitmaps/bitmap_data.h"
+#include "cseries/cseries.h"
 // @address 0x475cf8 ?allocate@c_rasterizer_texture_ref@@SA?AV1@JJJJJ_NW4e_bitmap_type@@0PAX@Z
 // @address 0x475d80 ?allocate@c_rasterizer_texture_ref@@SA?AV1@PBUbitmap_data@@@Z
 // @address 0x475ea8 get_texture_level_desc
@@ -39,8 +40,8 @@ const unsigned long g_gputextureformat_to_srgb_gputextureformat_table[64] = {
 // @rdata-end
 
 c_rasterizer_texture_ref c_rasterizer_texture_ref::allocate(
-    long width, long height, long levels, long d3d_format, long unused_allocation_mode,
-    bool use_srgb_curve, e_bitmap_type bitmap_type, bool unused_option, void *initial_data)
+    long width, long height, long mipmaps, long d3d_format, long multisample_type,
+    bool use_srgb_curve, e_bitmap_type bitmap_type, bool render_surface, void *base_address)
 {
     D3DTexture *allocated_texture = 0;
     D3DTexture *texture = 0;
@@ -48,14 +49,14 @@ c_rasterizer_texture_ref c_rasterizer_texture_ref::allocate(
     if (c_d3d_resource_allocator::create_texture(
         (unsigned int)(width > 0 ? width : 1),
         (unsigned int)(height > 0 ? height : 1),
-        (unsigned int)(levels > 0 ? levels : 1),
-        0, (_D3DFORMAT)d3d_format, 1, &texture, 0, (unsigned char *)initial_data, initial_data ? 3 : 0) >= 0)
+        (unsigned int)(mipmaps > 0 ? mipmaps : 1),
+        0, (_D3DFORMAT)d3d_format, 1, &texture, 0, (unsigned char *)base_address, base_address ? FLAG(_d3d_resource_alias_source_data_bit) | FLAG(_d3d_resource_source_data_writeable_bit) : 0) >= 0)
     {
         allocated_texture = texture;
     }
 #else
     if (c_d3d_resource_allocator::create_texture(0x180, 0x180, 1, 0, (_D3DFORMAT)d3d_format, 1,
-        &texture, 0, (unsigned char *)initial_data, initial_data ? 3 : 0) >= 0)
+        &texture, 0, (unsigned char *)base_address, base_address ? 3 : 0) >= 0)
     {
         allocated_texture = texture;
     }
@@ -67,25 +68,25 @@ c_rasterizer_texture_ref c_rasterizer_texture_ref::allocate(const bitmap_data *b
 {
     bool color_srgb = false;
     bool alpha_srgb = false;
-    if (bitmap->curve == 0)
+    if (bitmap->curve == _bitmap_curve_unknown)
         color_srgb = ::bitmap_format_is_default_srgb(bitmap->format);
     else
-        color_srgb = bitmap->curve == 1 || bitmap->curve == 5;
+        color_srgb = bitmap->curve == _bitmap_curve_xrgb_gamma2 || bitmap->curve == _bitmap_curve_srgb_gamma22;
     unsigned long format = c_rasterizer::bitmap_format_to_hardware_format(
-        bitmap->format, (bitmap->runtime_flags & 8) != 0, color_srgb, alpha_srgb);
+        bitmap->format, (bitmap->more_flags & FLAG(_bitmap_xenon_tiled_bit)) != 0, color_srgb, alpha_srgb);
     void *texture = 0;
     if (format != -1) {
         switch (bitmap->type) {
-        case 0: {
+        case _bitmap_type_2d: {
             void *out_texture = 0;
             int hr = c_d3d_resource_allocator::create_texture(bitmap->width, bitmap->height,
-                bitmap->mipmap_count + 1, 0, (_D3DFORMAT)format, 1, (D3DTexture **)&out_texture, 0, 0, 0);
+                bitmap->mipmap_count_excluding_highest + 1, 0, (_D3DFORMAT)format, 1, (D3DTexture **)&out_texture, 0, 0, 0);
             texture = hr >= 0 ? out_texture : 0;
             break;
         }
-        case 2: {
+        case _bitmap_type_cube_map: {
             void *out_texture = 0;
-            int hr = c_d3d_resource_allocator::create_cube_texture(bitmap->width, bitmap->mipmap_count + 1,
+            int hr = c_d3d_resource_allocator::create_cube_texture(bitmap->width, bitmap->mipmap_count_excluding_highest + 1,
                 0, (_D3DFORMAT)format, 1, (D3DCubeTexture **)&out_texture, 0, 0, 0);
             texture = hr >= 0 ? out_texture : 0;
             break;
@@ -106,7 +107,7 @@ extern "C" bool get_texture_level_desc(D3DBaseTexture *texture, int unused, D3DS
     return true;
 }
 
-bool c_rasterizer_texture_ref::get_width_height(long level, long *width, long *height)
+bool c_rasterizer_texture_ref::get_width_height(long mipmap_level, long *width, long *height)
 {
     c_rasterizer_texture_ref reference(*this);
     bool success = false;

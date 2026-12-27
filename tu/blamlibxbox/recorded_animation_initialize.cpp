@@ -23,8 +23,8 @@ static const field_definition k_recorded_animation_unit_control_fields_v2[] = { 
 static const field_definition k_recorded_animation_unit_control_fields_v3[] = { { 0, 2, 12 }, { 0, -1, -1 } };
 #endif
 extern "C" {
-// @address 0x75e508 k_recorded_animation_unit_control_fields
-const field_definition *k_recorded_animation_unit_control_fields[4] = {
+// @address 0x75e508 unit_control_data_map
+const field_definition *unit_control_data_map[4] = {
 #if defined(_XBOX) && !defined(__clang__)
  (const field_definition *)0x8273e418,
  (const field_definition *)0x8273e4a8,
@@ -43,14 +43,14 @@ const field_definition *k_recorded_animation_unit_control_fields[4] = {
 #include "units/unit_control.h"
 
 
-void recorded_animation_initialize_unit_control(unit_control_data *control,const char **stream,unsigned char version) {
+void recorded_animation_initialize_unit_control(unit_control_data *control,const char **playback_stream,unsigned char unit_version) {
  memset(control,0,sizeof(*control));
  control->zoom_level=-1;
- for(short i=0;i<MAX(version,1);i++) {
-  const field_definition *field=k_recorded_animation_unit_control_fields[i];
+ for(short i=0;i<MAX(unit_version,1);i++) {
+  const field_definition *field=unit_control_data_map[i];
   while(field->size!=-1) {
-   if(field->offset!=-1) memcpy((char *)control+field->offset,*stream,field->size);
-   *stream+=field->size;
+   if(field->offset!=-1) memcpy((char *)control+field->offset,*playback_stream,field->size);
+   *playback_stream+=field->size;
    field++;
   }
  }

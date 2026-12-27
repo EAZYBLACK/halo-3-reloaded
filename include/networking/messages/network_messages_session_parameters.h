@@ -10,27 +10,14 @@ struct s_network_message_parameters_update
     bool initial_update;
     unsigned __int64 cleared_parameters;
     unsigned __int64 updated_parameters;
-    union
-    {
-        unsigned char payload[6144];
-        unsigned char parameters[6144];
-    };
+    unsigned char payload[6144];
 };
 
 struct s_network_message_parameters_request
 {
     s_transport_secure_identifier session_id;
-    union
-    {
-        unsigned __int64 parameter_flags;
-        unsigned __int64 change_request_parameters;
-    };
-    union
-    {
-        unsigned char data[6144];
-        unsigned char payload[6144];
-        unsigned char parameters[6144];
-    };
+    unsigned __int64 change_request_parameters;
+    unsigned char payload[6144];
 };
 
 class c_network_message_parameters_update
@@ -47,6 +34,6 @@ public:
     static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
-extern "C" bool network_session_parameters_decode_change_request_message(c_bitstream *packet, s_network_message_parameters_request *message);
+extern "C" bool network_session_parameters_decode_change_request_message(c_bitstream *bitstream, s_network_message_parameters_request *request_message);
 
 #endif

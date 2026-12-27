@@ -113,9 +113,9 @@ static __forceinline real_vector2d *scale_vector2d(const real_vector2d *vector, 
     return result;
 }
 
-static __forceinline real_vector2d *add_vectors2d(const real_vector2d *a, const real_vector2d *b, real_vector2d *result) {
-    result->i = a->i + b->i;
-    result->j = a->j + b->j;
+static __forceinline real_vector2d *add_vectors2d(const real_vector2d *v1, const real_vector2d *v2, real_vector2d *result) {
+    result->i = v1->i + v2->i;
+    result->j = v1->j + v2->j;
     return result;
 }
 
@@ -263,13 +263,13 @@ static __forceinline float distance3d(const real_point3d *a, const real_point3d 
 }
 
 static __forceinline real_rectangle2d *set_real_rectangle2d(
-    real_rectangle2d *rectangle, real x0, real x1, real y0, real y1)
+    real_rectangle2d *bounds, real x0, real x1, real y0, real y1)
 {
-    rectangle->x0 = x0;
-    rectangle->x1 = x1;
-    rectangle->y0 = y0;
-    rectangle->y1 = y1;
-    return rectangle;
+    bounds->x0 = x0;
+    bounds->x1 = x1;
+    bounds->y0 = y0;
+    bounds->y1 = y1;
+    return bounds;
 }
 
 static __forceinline real_point3d *point_from_line3d(const real_point3d *point, const real_vector3d *vector, float t, real_point3d *result) {
@@ -286,16 +286,16 @@ static __forceinline real_vector3d *point_from_line3d(const real_vector3d *point
     return result;
 }
 
-static __forceinline real_point2d *midpoint2d(const real_point2d *a, const real_point2d *b, real_point2d *result) {
-    result->x = 0.5f * (a->x + b->x);
-    result->y = 0.5f * (a->y + b->y);
+static __forceinline real_point2d *midpoint2d(const real_point2d *p0, const real_point2d *p1, real_point2d *result) {
+    result->x = 0.5f * (p0->x + p1->x);
+    result->y = 0.5f * (p0->y + p1->y);
     return result;
 }
 
-static __forceinline real_point3d *midpoint3d(const real_point3d *a, const real_point3d *b, real_point3d *result) {
-    result->x = 0.5f * (a->x + b->x);
-    result->y = 0.5f * (a->y + b->y);
-    result->z = 0.5f * (a->z + b->z);
+static __forceinline real_point3d *midpoint3d(const real_point3d *p0, const real_point3d *p1, real_point3d *result) {
+    result->x = 0.5f * (p0->x + p1->x);
+    result->y = 0.5f * (p0->y + p1->y);
+    result->z = 0.5f * (p0->z + p1->z);
     return result;
 }
 

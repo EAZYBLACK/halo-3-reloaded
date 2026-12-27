@@ -56,15 +56,15 @@ extern "C" int phys_solve_toi_violating_vel(void *info, const phys_schema *schem
         switch (type)
         {
         case phys_schema::SCHEMA_KIND_SHIFT_RESULTS_PTR:
-        case 7:
-        case 8:
-        case 9:
-        case 11:
-        case 12:
-        case 13:
-        case 14:
-        case 21:
-        case 22:
+        case phys_schema::SCHEMA_KIND_1D_LIN_LIMITS:
+        case phys_schema::SCHEMA_KIND_1D_FRICTION:
+        case phys_schema::SCHEMA_KIND_1D_LIN_MOTOR:
+        case phys_schema::SCHEMA_KIND_1D_ANG:
+        case phys_schema::SCHEMA_KIND_1D_ANG_LIMITS:
+        case phys_schema::SCHEMA_KIND_1D_ANG_FRICTION:
+        case phys_schema::SCHEMA_KIND_1D_ANG_MOTOR:
+        case phys_schema::SCHEMA_KIND_SET_MASS:
+        case phys_schema::SCHEMA_KIND_ADD_VEL:
             do
             {
                 schema_cursor = phys_add_byte_offset_const(schema_cursor, phys_schema::getSize(schema_cursor));
@@ -79,13 +79,13 @@ extern "C" int phys_solve_toi_violating_vel(void *info, const phys_schema *schem
         case phys_schema::SCHEMA_KIND_HEADER:
             return velocity_count;
 
-        case 19:
-        case 20:
+        case phys_schema::SCHEMA_KIND_2D_FRICTION:
+        case phys_schema::SCHEMA_KIND_3D_FRICTION:
             schema_cursor = phys_add_byte_offset_const(schema_cursor, phys_schema::getSize(schema_cursor));
             return velocity_count;
 
-        case 15:
-        case 16:
+        case phys_schema::SCHEMA_KIND_SINGLE_CONTACT:
+        case phys_schema::SCHEMA_KIND_SINGLE_CONTACT_CHECKED:
             {
                 if (velocity_count + 1 > max_num_velocities)
                 {
@@ -99,8 +99,8 @@ extern "C" int phys_solve_toi_violating_vel(void *info, const phys_schema *schem
                 break;
             }
 
-        case 17:
-        case 18:
+        case phys_schema::SCHEMA_KIND_PAIR_CONTACT:
+        case phys_schema::SCHEMA_KIND_PAIR_CONTACT_CHECKED:
             {
                 if (velocity_count + 2 > max_num_velocities)
                 {

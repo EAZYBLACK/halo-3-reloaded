@@ -5,17 +5,24 @@
 #include "gpu_particle/target_table_types.h"
 
 class c_contrail_states;
-class c_constant_table;
+class common_gpu_vertex_buffer;
 
 class c_contrail_profile;
-struct s_object_14;
 class c_contrail_gpu;
 template<typename ConstantList> struct s_gpu_constant_table;
 template<class t_layout, long k_gpu_max> struct s_queued_gpu_buffer_system;
-extern "C" void particle_block_frame_advance_contrail(void *, float, void *);
+extern "C" void contrail_gpu_frame_advance(void *, float, void *);
 
 class c_contrail_gpu {
 public:
+    // bits of c_contrail_gpu::flags
+    enum e_flags
+    {
+        _last_profile_was_temporary_bit = 0
+    };
+
+    static unsigned char x_debug_synchronous;
+    static common_gpu_vertex_buffer x_overall_storage;
     struct s_spawn_vertex_shader_constant_list { enum { slot_count = 1 }; };
     struct s_render_vertex_shader_constant_list {
         enum { slot_count = 2 };
@@ -47,37 +54,35 @@ public:
     static void initialize_for_map();
     static void dispose_from_map();
     static __forceinline void dispose_from_game();
-    static c_contrail_gpu *get(long index);
+    static c_contrail_gpu *get(long datum_index);
     static __forceinline long create(long owner);
     static void spawn_all();
     static void frame_advance_all(float delta_time);
     void render(const c_contrail_states *contrail_states) const;
-    void queue_profile(unsigned long queue_context, const c_contrail_profile *profile, bool temporary);
+    void queue_profile(unsigned long priority, const c_contrail_profile *profile, bool temporary);
     struct s_row {
         short identifier;
-        long next_row_index;
-        long owner;
-        unsigned short index;
-        unsigned char allocated;
+        long prev;
+        long next;
+        unsigned short row;
+        unsigned char used_count;
         float lifespan;
-        __forceinline long get_last_allocated() const { return (index << 4) + allocated - 1; }
+        __forceinline long get_last_allocated() const { return (row << 4) + used_count - 1; }
     };
 private:
     friend class c_contrail;
     static void initialize_shaders();
     static void dispose_shaders();
-    void set_shader_functions(c_constant_table *table) const;
     template<typename ConstantList> void set_shader_strip(const s_gpu_constant_table<ConstantList> *table, long value) const;
     template<typename ConstantList> void set_shader_strip(const s_gpu_constant_table<ConstantList> *table) const;
     template<typename ConstantList> void set_shader_state(const s_gpu_constant_table<ConstantList> *table, const c_contrail_states *contrail_states) const;
     template<typename ConstantList> void set_shader_functions(const s_gpu_constant_table<ConstantList> *table) const;
-    unsigned long allocate_profile(unsigned long allocation, const c_contrail_profile *profile);
-    void frame_advance(s_object_14 *states);
-    friend void particle_block_frame_advance_contrail(void *, float, void *);
+    unsigned long allocate_profile(unsigned long priority, const c_contrail_profile *profile);
+    friend void contrail_gpu_frame_advance(void *, float, void *);
     __forceinline bool get_prev_profile_temporary() const { return (flags & 1) != 0; }
     long identifier;
     long contrail_index;
-    long first_row_index;
+    long row_head;
     unsigned short profile_count;
     unsigned short flags;
 };

@@ -6,15 +6,15 @@
 
 class suspension_animation_iterator {
 public:
-    long marker;
-    long region;
-    float extension, compression, rate;
-    float scale, offset, limit;
+    long marker_name;
+    long region_name;
+    float offset, extension_distance, compression_distance;
+    float destroyed_offset, destroyed_extension_distance, destroyed_compression_distance;
     long suspension_index;
-    c_animation_id animation;
-    short unknown, cursor;
-    __forceinline suspension_animation_iterator() : marker(NONE), extension(0.0f), compression(0.0f), rate(0.0f),
-        suspension_index(NONE), unknown(NONE), cursor(NONE) {}
+    c_animation_id animation_id;
+    short subgraph, index;
+    __forceinline suspension_animation_iterator() : marker_name(NONE), offset(0.0f), extension_distance(0.0f), compression_distance(0.0f),
+        suspension_index(NONE), subgraph(NONE), index(NONE) {}
 };
 
 #endif

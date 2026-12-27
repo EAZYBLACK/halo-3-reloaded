@@ -46,7 +46,7 @@ static __forceinline long global_structure_bsp_next_active_index_get(long struct
 static __forceinline structure_bsp *global_structure_bsp_get(long structure_bsp_index)
 {
     scenario_structure_bsp_reference *reference = (scenario_structure_bsp_reference *)tag_block_get_element_with_size(
-        &global_scenario_get()->structure_bsps, structure_bsp_index, sizeof(scenario_structure_bsp_reference));
+        &global_scenario_get()->structure_bsp_references, structure_bsp_index, sizeof(scenario_structure_bsp_reference));
     return (structure_bsp *)tag_get('sbsp', reference->structure_bsp.index);
 }
 

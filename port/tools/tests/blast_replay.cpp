@@ -70,9 +70,9 @@ bool collision_test_vector(s_collision_test_flags flags,bool,const real_point3d 
     float best=2,slope;
     if (collision_scene::ray(*from,*delta,&best,&slope)) {
         hit->type=1;
-        hit->fraction=best;
+        hit->t=best;
         hit->plane.n={0,0,1};
-        hit->global_material={0};
+        hit->global_material_type={0};
     }
     // Only the round's own sweeps look for players. The cover test asks about the map.
     if (flags.object_flags<=2) {
@@ -91,7 +91,7 @@ bool collision_test_vector(s_collision_test_flags flags,bool,const real_point3d 
                 struck=t.slot;
                 hit->type=4;
                 hit->object_index=target;
-                hit->fraction=f;
+                hit->t=f;
                 break;
             }
         }
@@ -137,9 +137,9 @@ struct Unit {
 static const Unit *trace_unit(long,int) { return &unit; }
 static void hurt_player(s_damage_data *data,long i,long node,long region,long material,const real_vector3d *normal) {
     object_cause_damage(data,i,node,region,material,normal);
-    float amount=data->amount*vitals.upper+(1-data->amount)*vitals.lower;
-    if (data->close) amount+=vitals.spike;
-    amount*=data->cone_amount*vitals.armour;
+    float amount=data->scale*vitals.upper+(1-data->scale)*vitals.lower;
+    if (data->area_of_effect_spike) amount+=vitals.spike;
+    amount*=data->multiplier*vitals.armour;
     float shield=std::min(amount,unit.object.shield_vitality*vitals.full_shield);
     unit.object.shield_vitality-=shield/vitals.full_shield;
     unit.object.body_vitality-=(amount-shield)/vitals.full_health;
@@ -172,32 +172,32 @@ static void reset() {
     for (int i=0;i<12;++i) {
         auto &o=scene.objects[i];
         scene.headers[i]={&o,0};
-        o.parent=o.parent_node_index=o.first_child_object_index=o.next_object_index=NONE;
-        o.ignore_object_index=o.target_object_index=o.targeting_data.object_index=NONE;
+        o.parent_object_index=o.parent_node_index=o.first_child_object_index=o.next_object_index=NONE;
+        o.weapon_index=o.object_index=o.targeting_data.object_index=NONE;
         o.definition_index=11;
-        o.unit.player_index=o.havok_component_index=o.component_index=NONE;
+        o.unit.player_index=o.havok_component_index=NONE;
         o.node_matrices_offset=offsetof(object_datum,nodes);
         for (auto &node : o.nodes) node=*global_identity4x3;
         o.forward={1,0,0};
         o.up={0,0,1};
     }
-    for (auto &m : scene.materials) m.parent_material_type={NONE};
+    for (auto &m : scene.materials) m.parent_type={NONE};
     scene.object_def.model.index=NONE;
     scene.multiplier=1;
-    scene.responses[0].material={0};
-    def.responses={1,scene.responses}; // response 0: go off
-    def.collision_damage=def.impact_damage=def.attached_impact_damage=def.super_impact_damage={NONE};
-    def.attached_detonation_damage=def.super_detonation_damage={NONE};
-    def.impact_effect=def.object_impact_effect=def.detonation_started=def.flyby_sound={NONE};
-    def.detonation_sound=def.detonation_effect_airborne=def.detonation_effect_ground=def.super_detonation={NONE};
+    scene.responses[0].material_type={0};
+    def.material_responses={1,scene.responses}; // response 0: go off
+    def.impact_damage=def.attached_detonation_damage=def.boarding_attached_detonation_damage=def.super_attached_detonation_damage={NONE};
+    def.boarding_detonation_damage=def.super_detonation_damage={NONE};
+    def.stationary_impact_effect=def.object_impact_effect=def.detonation_timer_started=def.flyby_sound={NONE};
+    def.detonation_sound=def.airborne_detonation_effect=def.ground_detonation_effect=def.super_detonation_effect={NONE};
     def.detonation_damage={31};
     p.definition_index=10;
-    p.object_type=scene.headers[round_id].object_type=3;
+    p.type=scene.headers[round_id].type=_object_type_projectile;
     p.damage_owner={shooter,7,1};
     p.location={9};
-    p.collision_object=NONE;
+    p.simulation_collision_object_index=NONE;
     scene.last_effect=NONE;
-    g_projectile_last_damaged_parent=NONE;
+    global_projectile_last_damaged_ultimate_parent_index=NONE;
 }
 
 // Everything within reach of one explosion, one player at a time, in the engine's own order.
@@ -206,20 +206,20 @@ static void consequences(int tick,s_damage_data data,int direct) {
     for (auto &t : tracks) {
         if (!place(t,tick,&body)) continue;
         auto &o=scene.objects[target];
-        o.position={body.feet.x,body.feet.y,body.feet.z+body.height*.5f};
-        o.bounding_radius=body.height*.5f;
-        o.component_index=0;
+        o.relative_position={body.feet.x,body.feet.y,body.feet.z+body.height*.5f};
+        o.bounding_sphere_radius=body.height*.5f;
+        o.havok_component_index=0;
         o.unit.player_index=5;
-        o.damage_identifier=0;
+        o.melee_damage_unique_identifier=0;
         blast::state.lines=0;
         scene.hits=0;
         unit={{t.slot},{t.shield,t.health,0}};
         auto copy=data;
-        copy.ultimate_parent_index=t.slot==direct ? target : NONE;
+        copy.area_of_effect_spike_object=t.slot==direct ? target : NONE;
         blast::s_damage_best_choice best[3]={{NONE,0},{NONE,0},{NONE,0}};
-        blast::damage_handle_area_effect(&copy,target,NONE,false,best);
+        blast::area_of_effect_cause_damage_to_object(&copy,target,NONE,false,best);
         // The engine also visits players it only shakes, with a multiplier of zero.
-        bool hurt=scene.hits>0 && scene.direct[0].data.cone_amount>0;
+        bool hurt=scene.hits>0 && scene.direct[0].data.multiplier>0;
         // Is any of the head or the feet in plain view of the blast?
         int seen=0;
         for (float z : {body.height-.05f,.05f}) {
@@ -228,8 +228,8 @@ static void consequences(int tick,s_damage_data data,int direct) {
             vector_from_points3d(&data.origin,&q,&v);
             seen=seen*2+!collision_scene::ray(data.origin,v,nullptr,nullptr);
         }
-        std::printf(" %d %.4f %.4f %d %d %d %.5f %.5f",t.slot,copy.distance,copy.weight,copy.weight>0 && !hurt,
-                    int(hurt && copy.close),seen,unit.object.shield_vitality,unit.object.body_vitality);
+        std::printf(" %d %.4f %.4f %d %d %d %.5f %.5f",t.slot,copy.area_of_effect_distance,copy.area_of_effect_intensity,copy.area_of_effect_intensity>0 && !hurt,
+                    int(hurt && copy.area_of_effect_spike),seen,unit.object.shield_vitality,unit.object.body_vitality);
     }
 }
 
@@ -239,7 +239,7 @@ int main(int argc,char **) {
     unsigned long flight;
     float g1,g2,start,span,fall,range,slowest,round_radius;
     int kind;
-    if (std::scanf("%d%f%f%f%f%f",&kind,&e.radius.lower,&e.radius.upper,&e.damage.aoe_core_radius,&e.shake_radius,
+    if (std::scanf("%d%f%f%f%f%f",&kind,&e.radius.lower,&e.radius.upper,&e.damage.area_of_effect_core_radius,&e.shake_radius,
                    &e.aoe_spike_radius)!=6) return 2;
     auto &m=vitals;
     if (std::scanf("%f%f%f%f%f%f",&m.lower,&m.upper,&m.spike,&m.armour,&m.full_shield,&m.full_health)!=6) return 2;
@@ -262,20 +262,20 @@ int main(int argc,char **) {
         }
         reset();
         clock_data={tick,30};
-        def.damage_reporting_flags=kind;
+        def.damage_reporting_type=kind;
         def.targeting_flags=flight;
-        def.guided1=g1;
-        def.guided2=g2;
-        def.start=start;
-        def.scale=1/span;
+        def.initial_velocity=g1;
+        def.final_velocity=g2;
+        def.initial_velocity_end_distance=start;
+        def.runtime_oo_acceleration_distance=1/span;
         def.air_gravity_scale=fall;
-        def.lifetime=range;
-        def.minimum_velocity=slowest;
+        def.detonation_maximum_range=range;
+        def.detonation_minimum_velocity=slowest;
         def.collision_radius=round_radius;
         p.forward={std::cos(yaw)*std::cos(pitch),std::sin(yaw)*std::cos(pitch),std::sin(pitch)};
-        p.position=eye;
+        p.relative_position=eye;
         // weapon_barrel_create_projectiles starts the round with the shooter's own forward speed.
-        scale_vector3d(&p.forward,push,&p.linear_velocity);
+        scale_vector3d(&p.forward,push,&p.translational_velocity);
         struck=NONE;
         object_placement_data placement{shooter,7,eye};
         projectile_new(round_id,&placement,nullptr);

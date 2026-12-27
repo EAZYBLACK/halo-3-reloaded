@@ -5,6 +5,17 @@
 #include "math/real_math_types.h"
 #include "tag_files/tag_types.h"
 
+// bits of cluster_portal::flags
+enum e_cluster_portal_bit
+{
+    _cluster_portal_ai_deafening_bit = 0,
+    _cluster_portal_one_way_bit,
+    _cluster_portal_door_bit,
+    _cluster_portal_no_way_bit,
+    _cluster_portal_one_way_reversed_bit,
+    _cluster_portal_blocks_sound_bit
+};
+
 struct cluster_portal
 {
     short cluster_indices[2];

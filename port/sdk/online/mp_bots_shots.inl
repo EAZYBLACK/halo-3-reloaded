@@ -150,7 +150,7 @@ static void bot_shot_context(s_bot_shot &shot, s_data_array *players, player_dat
 
 static void bot_shot_fired(s_data_array *players, player_datum *pl, long abs, const s_player_shot_info &info, bool team_game)
 {
-    unsigned char kind = (unsigned char)((info.flags >> 2) & (BOT_SHOT_KINDS - 1));
+    unsigned char kind = (unsigned char)((info.damage_reporting_info >> 2) & (BOT_SHOT_KINDS - 1));
     bool is_bot = port_is_virtual_bot_player_id(&pl->player_identifier);
     g_shots.bot[abs] = is_bot;
     g_shots.fired[abs][kind]++;
@@ -161,13 +161,13 @@ static void bot_shot_fired(s_data_array *players, player_datum *pl, long abs, co
     bot_shot_close(shot); // The older observation may still be in flight.
     memset(&shot, 0, sizeof(shot));
     shot.open = true;
-    shot.id = info.identifier;
+    shot.id = (unsigned short)info.shot_id;
     s_rec_shot &rec = shot.rec;
     rec.type = 5;
     rec.abs = (unsigned char)abs;
     rec.state = (unsigned char)(is_bot ? 4 : 0);
     rec.victim = -1;
-    rec.tick = info.time;
+    rec.tick = info.game_time;
     rec.weapon_def = 0xFFFF;
     rec.kind = kind;
     rec.target = -1;
@@ -178,7 +178,7 @@ static void bot_shot_fired(s_data_array *players, player_datum *pl, long abs, co
     PD_EVENT(PD_WEAPON, bot_shot_diag_id(shot), kind, rec.target, rec.err);
     for (int i = 0; i < BOT_SHOT_EARLY; i++) {
         s_bot_shot_early &early = g_shots.early[abs][i];
-        if (early.waiting && early.id == shot.id && info.time - early.tick <= 2 && early.tick - info.time <= 2) {
+        if (early.waiting && early.id == shot.id && info.game_time - early.tick <= 2 && early.tick - info.game_time <= 2) {
             early.waiting = false;
             bot_shot_mark_landed(shot, early.victim, early.enemy, early.tick);
             break;
@@ -203,13 +203,13 @@ static void bot_shot_context(s_bot_shot &shot, s_data_array *players, player_dat
         rec_shot_weapon(weapon_index);
     }
     bool riding = (unit->object.parent_object_index != NONE);
-    real_point3d pos = unit->object.position;
+    real_point3d pos = unit->object.relative_position;
     if (riding)
         object_get_origin(pl->unit_index, &pos);
     real_point3d eye = { pos.x, pos.y, pos.z + 0.6f };
     const real_vector3d my_vel = unit->object.translational_velocity;
-    rec.state |= (unsigned char)((unit->unit.zoom_level >= 0 ? 8 : 0) | (riding ? 16 : 0) |
-        (unit->unit.crouch_amount > 0.5f && !riding ? 64 : 0));
+    rec.state |= (unsigned char)((unit->unit.current_zoom_level >= 0 ? 8 : 0) | (riding ? 16 : 0) |
+        (unit->unit.crouch > 0.5f && !riding ? 64 : 0));
     rec.firer_speed = (unsigned char)clampf(sqrtf(my_vel.i * my_vel.i + my_vel.j * my_vel.j + my_vel.k * my_vel.k) * 20.0f,
         0.0f, 255.0f);
 
@@ -234,7 +234,7 @@ static void bot_shot_context(s_bot_shot &shot, s_data_array *players, player_dat
         const unit_datum *eu = (const unit_datum *)object_try_and_get_unsafe_and_verify_type(other->unit_index, _object_mask_unit);
         if (!eu)
             continue;
-        real_point3d chest = eu->object.position;
+        real_point3d chest = eu->object.relative_position;
         if (eu->object.parent_object_index != NONE)
             object_get_origin(other->unit_index, &chest);
         chest.z += 0.4f;
@@ -305,7 +305,7 @@ static void bot_shot_landed(long owner_handle, long victim_handle, unsigned shor
     // share a number).
     bool fresh = false;
     for (int i = 0; i < 8; i++)
-        if (owner->shots[i].identifier == id && owner->shots[i].time > g_shots.seen_time[owner_abs])
+        if ((unsigned short)owner->shot_info[i].shot_id == id && owner->shot_info[i].game_time > g_shots.seen_time[owner_abs])
             fresh = true;
     if (!fresh)
         return;
@@ -360,11 +360,11 @@ static void bot_shots_tick(bool authority)
             continue;
         long newest = g_shots.seen_time[abs];
         for (int i = 0; i < 8; i++) {
-            const s_player_shot_info &info = pl->shots[i];
-            if (info.identifier == 0xFFFF || info.time <= g_shots.seen_time[abs])
+            const s_player_shot_info &info = pl->shot_info[i];
+            if (info.shot_id == -1 || info.game_time <= g_shots.seen_time[abs])
                 continue;
-            if (info.time > newest)
-                newest = info.time;
+            if (info.game_time > newest)
+                newest = info.game_time;
             bot_shot_fired(players, pl, abs, info, team_game);
         }
         g_shots.seen_time[abs] = newest;

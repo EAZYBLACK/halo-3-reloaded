@@ -26,7 +26,7 @@ public:
     __forceinline const XHV_PROCESSING_MODE *xhv_processing_mode_from_voice_processing_mode(e_voice_processing_mode mode) {
         const XHV_PROCESSING_MODE *xhv_mode = 0;
         switch (mode) {
-        case _voice_processing_mode_chat: xhv_mode = &_xhv_voicechat_mode; break;
+        case _voice_mode_chat: xhv_mode = &_xhv_voicechat_mode; break;
         // match: 0x434a38: folds the mode switch to a straight-line chat-mode load; without it cmpwi/bne null guards appear and r10/r11 reshuffle
         default: __assume(0);
         }

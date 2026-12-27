@@ -1,6 +1,43 @@
 #ifndef UNITS_MOTOR_ENUMS_H
 #define UNITS_MOTOR_ENUMS_H
 
+enum e_biped_relaxation_state
+{
+    _biped_relaxation_state_none = 0,
+    _biped_relaxation_state_in_progress,
+    _biped_relaxation_state_finished
+};
+
+enum
+{
+    _animation_damage_direction_front = 0,
+    _animation_damage_direction_left,
+    _animation_damage_direction_right,
+    _animation_damage_direction_back,
+    NUMBER_OF_ANIMATION_DAMAGE_DIRECTIONS
+};
+
+// values of action_request::perch_type, c_motor_request::perch_type
+enum
+{
+    _perch_action_perch_left = 0,
+    _perch_action_perch_right,
+    _perch_action_perch_center,
+    _perch_action_perch_ceiling,
+    k_action_perch_direction_count
+};
+
+// values of c_biped_perch_state::m_perch_state
+enum
+{
+    _perch_state_center = 0,
+    _perch_state_left,
+    _perch_state_right,
+    _perch_state_ceiling,
+    _perch_state_moving,
+    k_perch_state_count
+};
+
 // Actions available to the unit action system.
 enum e_action {
     _action_none = -1,
@@ -93,32 +130,28 @@ enum e_action {
     k_action_count                              // 84
 };
 
-// Animation names weapon_actions.cpp plays for the primary and secondary overheat loops.
-enum e_weapon_overheat_loop_animation_name {
-    _primary_weapon_overheat_loop_animation_name = 106,
-    _secondary_weapon_overheat_loop_animation_name = 666
-};
-
-enum e_motor_program {
+enum e_motor_program
+{
     _motor_program_none = -1,
-    _motor_program_ground = 0,
-    _motor_program_airborne = 1,
+    _motor_program_biped_ground,
+    _motor_program_biped_airborne,
     // Values 2, 3, 9 from March g_motor_program_names ("biped_dead", "biped_vehicle", "biped_posture");
     // 3 keeps its biped_ prefix to distinguish it from 10 (_motor_program_vehicle, the vehicle itself).
-    _motor_program_dead = 2,
-    _motor_program_biped_vehicle = 3,
-    _motor_program_flying = 4,
-    _motor_program_perch = 5,
-    _motor_program_bunker = 6,
-    _motor_program_climb = 7,
-    _motor_program_leap = 8,
-    _motor_program_posture = 9,
-    _motor_program_vehicle = 10,
-    _motor_program_custom_animation = 11,
-    _motor_program_phase = 12,
-    _motor_program_creature_ground = 13,
-    _motor_program_creature_flying = 14,
-    _motor_program_effect_scenery = 15
+    _motor_program_biped_dead,
+    _motor_program_biped_vehicle,
+    _motor_program_biped_flying,
+    _motor_program_biped_perch,
+    _motor_program_biped_bunker,
+    _motor_program_biped_climb,
+    _motor_program_biped_leap,
+    _motor_program_biped_posture,
+    _motor_program_vehicle,
+    _motor_program_unit_custom_animation,
+    _motor_program_unit_phase,
+    _motor_program_creature_ground,
+    _motor_program_creature_flying,
+    _motor_program_giant_scarab,
+    k_motor_program_type_count
 };
 
 enum e_motor_task {
@@ -144,9 +177,12 @@ enum e_motor_task {
     _motor_task_bunker_close = 18,
     _motor_task_melee = 19,
     _motor_task_resurrect = 20,
+    _motor_task_get_infected = 21,
+    _motor_task_infect = 22,
     _motor_task_open = 23,
     _motor_task_close = 24,
-    _motor_task_enter = 26,
+    _motor_task_flip = 25,
+    _motor_task_unit_enter = 26,
     _motor_task_weapon_animation = 27,
     _motor_task_weapon_stow = 28,
     _motor_task_weapon_draw = 29,
@@ -159,32 +195,44 @@ enum e_motor_task {
     _motor_task_posture = 36,
     _motor_task_transient_posture = 37,
     _motor_task_hoist = 38,
-    _motor_task_custom_animation = 39,
+    _motor_task_play_animation = 39,
     _motor_task_stop_animation = 40,
     _motor_task_leap_anticipation = 41,
+    _motor_task_leap = 42,
     _motor_task_leap_recovery = 43,
     _motor_task_surge = 44,
     _motor_task_phase = 45
 };
 
+// which way a biped faces against the way it moves
+enum e_biped_facing_directions
+{
+    _biped_facing_forward = 0,
+    _biped_facing_backward,
+    _biped_facing_left,
+    _biped_facing_right,
+    _biped_facing_free,
+    NUMBER_OF_BIPED_FACINGS
+};
+
 enum e_motor_result {
-    _motor_result_none = 0,
-    _motor_result_failed = 0,
-    _motor_result_failure = 0,
-    _motor_result_pending = 1,
-    _motor_result_success = 2
+    _motor_failed = 0,
+    _motor_immediate = 1,
+    _motor_persistent = 2
 };
 
 enum e_motor_resource {
     _motor_resource_none = -1,
-    _motor_resource_0 = 0,
-    _motor_resource_base = 0,
-    _motor_resource_1 = 1,
+    _motor_resource_state = 0,
     _motor_resource_overlay = 1,
-    _motor_resource_2 = 2,
-    _units_primary_weapon_resource = 2,
-    _motor_resource_3 = 3,
-    _units_secondary_weapon_resource = 3
+    _motor_resource_primary_impulse = 2,
+    _motor_resource_secondary_impulse = 3,
+    k_motor_resource_count,
+
+    // the sets of these that tasks ask for
+    _motor_resource_mask_state = 1 << _motor_resource_state,
+    _motor_resource_mask_impulse = (1 << _motor_resource_primary_impulse) | (1 << _motor_resource_secondary_impulse),
+    _motor_resource_mask_all = (1 << k_motor_resource_count) - 1
 };
 
 typedef char motor_enums_size_action[(sizeof(e_action) == 4) ? 1 : -1];
@@ -192,5 +240,14 @@ typedef char motor_enums_size_program[(sizeof(e_motor_program) == 4) ? 1 : -1];
 typedef char motor_enums_size_task[(sizeof(e_motor_task) == 4) ? 1 : -1];
 typedef char motor_enums_size_result[(sizeof(e_motor_result) == 4) ? 1 : -1];
 typedef char motor_enums_size_resource[(sizeof(e_motor_resource) == 4) ? 1 : -1];
+
+// How high to climb when hoisting.
+enum e_action_hoist {
+    _action_hoist_default = 0,
+    _action_hoist_crouch = 1,
+    _action_hoist_stand = 2,
+
+    k_action_hoist_count
+};
 
 #endif // UNITS_MOTOR_ENUMS_H

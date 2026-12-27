@@ -35,7 +35,7 @@ static short bot_sight_class(const real_point3d &from, const real_point3d &to, l
 // The bot's eye standing (crouched false) or crouched at a spot on the ground, as the AI estimates it.
 static void bot_eye_at(long unit_index, const real_point3d &spot, bool crouched, real_point3d *eye)
 {
-    biped_estimate_camera_position(unit_index, crouched ? 2 : 1, false, &spot, 0, 0, 0, eye);
+    biped_get_sight_position(unit_index, crouched ? 2 : 1, false, &spot, 0, 0, 0, eye);
 }
 
 // How a spot stands against the threats: the cover class against the main one (threats[0]), and how many of the

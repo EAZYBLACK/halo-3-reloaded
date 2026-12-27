@@ -110,12 +110,12 @@ int phys_modifier_atom::add_modifier_info(phys_constraint_info &info) const
 {
     int result = 0;
     switch (m_type) {
-    case 23:
-    case 25:
+    case phys_atom::ATOM_MOD_SOFT_CONTACT:
+    case phys_atom::ATOM_MOD_VISCOUS_SURFACE:
         result = 2;
         break;
-    case 24:
-    case 26:
+    case phys_atom::ATOM_MOD_MASS_CHANGER:
+    case phys_atom::ATOM_MOD_MOVING_SURFACE:
         info.m_schemas_size += 80;
         break;
     }

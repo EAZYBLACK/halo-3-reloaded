@@ -7,65 +7,76 @@
 
 struct light_state {
     real_point3d position;
-    real_point3d endpoint;
-    float offset_distance;
-    real_point3d valid_point;
+    real_point3d target_position;
+    float offset_origin_distance;
+    real_point3d offset_origin;
     real_vector3d forward;
     real_vector3d up;
 };
-typedef light_state s_lights_placement;
 typedef char light_state_size_check[(sizeof(light_state) == 0x40) ? 1 : -1];
 typedef char light_state_forward_check[(offsetof(light_state, forward) == 0x28) ? 1 : -1];
+// bits of light_datum::flags
+enum
+{
+    _light_dynamic_bit = 0,
+    _light_active_bit,
+    _light_uses_ray_stepping_bit,
+    _light_connected_to_map_bit,
+    _light_has_duration_bit,
+    _light_cinematic_only_bit,
+    _light_created_from_structure_marker_bit
+};
+
 struct light_datum {
     short identifier;
     unsigned short flags;
     long definition_index;
-    long scenario_index;
+    long scenario_light_index;
     long first_cluster_reference_index;
     long creation_time;
-    real_point3d bounding_sphere_center;
-    float bounding_sphere_radius;
-    real_point3d lod_bounding_sphere_center;
-    float lod_bounding_sphere_radius;
-    real_point3d collision_sphere_center;
+    real_point3d bounding_center;
+    float bounding_radius;
+    real_point3d lod_sphere_center;
+    float lod_sphere_radius;
+    real_point3d origin;
     s_location location;
-    long attachment_object_index;
-    long attachment_flags;
-    short attachment_index;
-    short change_color;
-    long owner_object_index;
-    short owner_node_index;
+    long attached_object_index;
+    long object_function_reference;
+    short object_attachment_index;
+    short object_change_color_reference;
+    long unattached_object_index;
+    short object_node_index;
     short pad56;
-    real_point3d local_position;
-    real_vector3d local_forward;
-    real_vector3d local_up;
+    real_point3d node_relative_position;
+    real_vector3d node_relative_forward;
+    real_vector3d node_relative_up;
     union {
         struct {
             real_point3d position;
-            real_point3d endpoint;
-            float offset_distance;
-            real_point3d valid_point;
+            real_point3d target_position;
+            float offset_origin_distance;
+            real_point3d offset_origin;
             real_vector3d forward;
             real_vector3d up;
         };
-        s_lights_placement placement;
+        light_state state;
     };
-    float custom_radius;
+    float size_modifier;
     // Always 0.0 here and never read back. The March 2007 build computed a
     // parent-object dim factor into this slot, in code dead there and gone here.
-    float reservedc0;
-    float scale;
-    float initial_scale;
+    float fade;
+    float maximum_scale;
+    float current_scale;
     real_rgb_color color;
-    float gel_offset_u;
-    float gel_offset_v;
+    float gel_translation_u;
+    float gel_translation_v;
     // Always NONE (-1) from creation on; never read back, and no artifact names it.
-    long reservede0;
+    long precomputed_structure_visibility_block_index;
 };
 
 typedef char light_datum_size_check[(sizeof(light_datum) == 0xe4) ? 1 : -1];
 typedef char light_datum_position_check[(offsetof(light_datum, position) == 0x7c) ? 1 : -1];
 typedef char light_datum_color_check[(offsetof(light_datum, color) == 0xcc) ? 1 : -1];
-typedef char light_datum_gel_offset_check[(offsetof(light_datum, gel_offset_u) == 0xd8) ? 1 : -1];
+typedef char light_datum_gel_offset_check[(offsetof(light_datum, gel_translation_u) == 0xd8) ? 1 : -1];
 
 #endif

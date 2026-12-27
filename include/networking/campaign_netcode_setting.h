@@ -51,7 +51,7 @@ static inline unsigned long campaign_missing_support(const Membership *membershi
     unsigned long missing = 0;
     for (long i = membership->get_first_peer(); i != -1; i = membership->get_next_peer(i)) {
         if (i != membership->local_peer_index() &&
-            !campaign_peer_supports_predicted(membership->get_peer(i)->properties.status_flags.get_unsafe()))
+            !campaign_peer_supports_predicted(membership->get_peer(i)->properties.flags.get_unsafe()))
             missing |= 1UL << i;
     }
     return missing;

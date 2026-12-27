@@ -4,7 +4,6 @@
 #include <stddef.h>
 
 class c_cache_file_tag_resource_runtime_manager;
-class c_cache_file_tag_resource_runtime_manager_storage;
 class c_cache_file_tag_resource_allocator;
 
 // The allocation the runtime manager is placed in; copied as one 8-byte unit.
@@ -14,24 +13,20 @@ struct __declspec(align(8)) s_shell_memory_buffer
     unsigned long size;
 };
 
-// Geometry runtime state shared by the sound cache and minidump readers.
-struct s_geometry_globals
+// Room for the one resource runtime manager, which is built once at start-up.
+struct s_resource_runtime_manager_allocation
 {
-    s_shell_memory_buffer allocation;
-    union
-    {
-        c_cache_file_tag_resource_runtime_manager_storage *storage;
-        c_cache_file_tag_resource_runtime_manager *manager;
-    };
-    c_cache_file_tag_resource_allocator *allocator;
+    s_shell_memory_buffer m_opaque_storage;
+    c_cache_file_tag_resource_runtime_manager *m_live_object;
+    c_cache_file_tag_resource_allocator *m_allocator;
 };
 
 extern "C" {
-extern s_geometry_globals g_geometry_globals;
+extern s_resource_runtime_manager_allocation g_resource_runtime_manager;
 }
 
-typedef char geometry_globals_size[(sizeof(void *) != 4 || sizeof(s_geometry_globals) == 0x10) ? 1 : -1];
-typedef char geometry_globals_storage_offset[(sizeof(void *) != 4 || offsetof(s_geometry_globals, storage) == 8) ? 1 : -1];
-typedef char geometry_globals_allocator_offset[(sizeof(void *) != 4 || offsetof(s_geometry_globals, allocator) == 0xc) ? 1 : -1];
+typedef char geometry_globals_size[(sizeof(void *) != 4 || sizeof(s_resource_runtime_manager_allocation) == 0x10) ? 1 : -1];
+typedef char geometry_globals_storage_offset[(sizeof(void *) != 4 || offsetof(s_resource_runtime_manager_allocation, m_live_object) == 8) ? 1 : -1];
+typedef char geometry_globals_allocator_offset[(sizeof(void *) != 4 || offsetof(s_resource_runtime_manager_allocation, m_allocator) == 0xc) ? 1 : -1];
 
 #endif // CACHE_GEOMETRY_GLOBALS_H

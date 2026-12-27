@@ -3,6 +3,12 @@
 
 #include <stddef.h>
 
+// bits of s_file_reference::flags
+enum
+{
+    _has_filename_bit = 0
+};
+
 // File reference shared layout. March file_reference_get_info (829636f8) names
 // signature, flags and location, followed by the path, handle and position.
 // This leaf remains separate from files.h while held units carry private copies.

@@ -6,7 +6,7 @@
 #include "tag_files/tag_types.h"
 #include "math/real_math_types.h"
 
-struct bitmap_sprite
+struct bitmap_group_sprite
 {
     short bitmap_index;
     short bitmap_pad;
@@ -15,7 +15,7 @@ struct bitmap_sprite
     real_point2d registration_point;
 };
 
-struct bitmap_sequence
+struct bitmap_group_sequence
 {
     char name[32];
     short first_bitmap_index;
@@ -24,9 +24,9 @@ struct bitmap_sequence
     s_tag_block sprites;
 };
 
-typedef char bitmap_sprite_size[(sizeof(bitmap_sprite) == 32) ? 1 : -1];
-typedef char bitmap_sequence_size[(sizeof(void *) != 4 || sizeof(bitmap_sequence) == 64) ? 1 : -1];
-typedef char bitmap_sprite_bounds_offset[(offsetof(bitmap_sprite, bounds) == 8) ? 1 : -1];
+typedef char bitmap_sprite_size[(sizeof(bitmap_group_sprite) == 32) ? 1 : -1];
+typedef char bitmap_sequence_size[(sizeof(void *) != 4 || sizeof(bitmap_group_sequence) == 64) ? 1 : -1];
+typedef char bitmap_sprite_bounds_offset[(offsetof(bitmap_group_sprite, bounds) == 8) ? 1 : -1];
 
 // Bitmap tag containing source pixels, sprite sequences, and platform texture resources.
 struct bitmap_group
@@ -36,21 +36,21 @@ struct bitmap_group
         _using_interop_resource_bit = 4,
     };
 
-    long usage;
+    long usage_index;
     short flags;
     short sprite_spacing;
-    real bump_map_height;
-    real fade_factor;
-    char curve_mode;
-    char max_mipmap_level;
-    short max_resolution;
-    s_tag_block usage_overrides;
+    real bump_height;
+    real detail_fade_factor;
+    char curve_override;
+    char mipmap_limit;
+    short force_format;
+    s_tag_block usage_override;
     s_tag_block manual_sequences;
     s_tag_data source_data;
-    s_tag_data processed_pixel_data;
+    s_tag_data pixel_data;
     s_tag_block sequences;
     s_tag_block bitmaps;
-    s_tag_data xenon_processed_pixel_data;
+    s_tag_data xenon_pixel_data;
     s_tag_block xenon_bitmaps;
     s_tag_block hardware_textures;
     s_tag_block interleaved_hardware_textures;

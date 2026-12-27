@@ -3,9 +3,9 @@
 
 struct cluster_partition;
 
-struct s_cluster_reference_iterator
+struct object_cluster_iterator
 {
-    const cluster_partition *partition;
+    const cluster_partition *cluster_partition;
     long reference_index;
 };
 

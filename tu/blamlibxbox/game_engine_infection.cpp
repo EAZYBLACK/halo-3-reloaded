@@ -47,14 +47,13 @@
 #include "game/game_engine_juggernaut_events.h"
 #include "memory/datum_index.h"
 #include "math/random_math_range.h"
+#include "simulation/game_interface/simulation_game_engine_infection.h"
+#include "objects/object_iterator.h"
+#include "simulation/game_interface/simulation_game_engine_player_types.h"
+#include "game/game_simulation_types.h"
 
 namespace {
 const long k_infection_kill_milestone = 10;
-enum e_infection_initial_zombie_count_settings {
-    _initial_zombies_quarter,
-    _initial_zombies_half,
-    _initial_zombies_one
-};
 }
 // @address 0x3089b8 ?player_left@c_infection_engine@@UBAXJ@Z
 // @address 0x308c18 ?apply_game_engine_traits_for_player@c_infection_engine@@UBAXJPAVc_player_traits@@@Z
@@ -64,7 +63,7 @@ enum e_infection_initial_zombie_count_settings {
 // @address 0x2aca78 ?adjust_player_stat@c_game_statborg@@QAAXJW4e_statborg_entry@@FJ_N@Z
 // @address 0x94740 ?data_iterator_next@@YAPAXPAUs_data_iterator@@@Z
 // @address 0x105f10 ?game_engine_get_statborg@@YAPAVc_game_statborg@@XZ
-// @address 0x2175a0 ?game_engine_get_player_kills@@YAJJ@Z
+// @address 0x2175a0 ?game_engine_get_player_score@@YAJJ@Z
 // @address 0x218ea8 ?game_engine_end_round_with_winner@@YAXJ_NW4e_game_engine_end_condition@@@Z
 // @address 0x28cb58 ?game_engine_limited_lives_active@@YA_NXZ
 // @address 0x21a640 ?game_engine_player_is_out_of_lives@@YA_NJ@Z
@@ -80,12 +79,12 @@ enum e_infection_initial_zombie_count_settings {
 // @address 0x30a200 ?get_last_human_player_index@@YAJXZ
 // @address 0x30a2d8 ?get_round_seconds_elapsed@@YAJXZ
 // @address 0x30a4a0 ?get_winner_player_index@@YAJXZ
-// @address 0x8e6434 g_infection_variant
+// @address 0x8e6434 infection_variant
 #if !defined(_XBOX) || defined(__clang__)
 // The port links the variant pointer by its C name (game/game_engine_infection_globals.h): game_results.cpp
 // reads it for medal scoring, so this unit owns the one external definition.
 extern "C" {
-c_game_engine_infection_variant *g_infection_variant;
+c_game_engine_infection_variant *infection_variant;
 }
 #endif
 
@@ -98,37 +97,37 @@ c_infection_engine internal_infection_engine;
 // @address 0x43eec8 ?get_type@c_infection_engine@@UBAJXZ
 long c_infection_engine::get_type() const
 {
-    return _game_engine_infection;
+    return _game_engine_type_infection;
 }
 
 // @address 0x308120 ?initialize_for_new_map@c_infection_engine@@UBA_NXZ
 bool c_infection_engine::initialize_for_new_map() const
 {
     game_options *options = &((game_globals_storage *)tls_game_globals())->options;
-    const c_game_variant *variant = options->game_mode == 2 ? &options->game_variant : 0;
-    variant->get_active_variant()->can_be_cast_to(_game_engine_infection, (const void **)&g_infection_variant);
+    const c_game_variant *variant = options->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
+    variant->get_active_variant()->can_be_cast_to(_game_engine_type_infection, (const void **)&infection_variant);
 
-    game_engine_infection_state *state = &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
+    s_infection_globals *state = &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
     if (state) {
-        new (state) game_engine_infection_state;
-        state->zombies = 0;
-        state->starting_zombies = 0;
-        state->haven_timer = 0;
-        state->zombie_teams = 0;
-        state->haven_players = 0;
-        long *kills = state->infection_kills;
+        new (state) s_infection_globals;
+        state->zombie_bitvector = 0;
+        state->first_zombie_bitvector = 0;
+        state->safe_haven_timer = 0;
+        state->zombie_team_bitvector = 0;
+        state->players_in_safe_haven_bitvector = 0;
+        long *kills = state->zombie_kills;
         for (unsigned int index = 0; index < 16; ++index)
             kills[index] = 0;
-        long *scores = state->zombie_kills;
+        long *scores = state->human_kills;
         for (unsigned int index = 0; index < 16; ++index)
             scores[index] = 0;
-        state->last_human_bonus_awarded = false;
+        state->emitted_last_man_standing_event = false;
     }
     return true;
 }
 
 namespace {
-static __forceinline game_engine_infection_state *infection_globals()
+static __forceinline s_infection_globals *infection_globals()
 {
     return &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
 }
@@ -146,7 +145,7 @@ e_multiplayer_team_designator c_infection_engine::get_player_team_designator(lon
 // @address 0x308200 ?dispose_from_old_map@c_infection_engine@@UBAXXZ
 void c_infection_engine::dispose_from_old_map() const
 {
-    g_infection_variant = 0;
+    infection_variant = 0;
 }
 
 static __forceinline long infection_game_engine_round_time_get()
@@ -157,10 +156,10 @@ static __forceinline long infection_game_engine_round_time_get()
 }
 
 // @address 0x309700 ?team_is_enemy@c_infection_engine@@UBA_NW4e_game_team@@0@Z
-bool c_infection_engine::team_is_enemy(e_game_team team, e_game_team other_team) const
+bool c_infection_engine::team_is_enemy(e_game_team our_team, e_game_team other_team) const
 {
-    return ((infection_globals()->zombie_teams & (1 << other_team)) != 0) -
-           ((infection_globals()->zombie_teams & (1 << team)) != 0) != 0;
+    return ((infection_globals()->zombie_team_bitvector & (1 << other_team)) != 0) -
+           ((infection_globals()->zombie_team_bitvector & (1 << our_team)) != 0) != 0;
 }
 
 // @address 0x309758 ?test_flag@c_infection_engine@@UBA_NJ@Z
@@ -189,74 +188,74 @@ void c_infection_engine::build_simulation_update(unsigned long *update_mask, lon
 {
     s_infection_engine_state_data *state = (s_infection_engine_state_data *)state_data;
     unsigned long changed = 0;
-    unsigned long base_mask = *update_mask & 63;
+    unsigned long base_mask = *update_mask & k_simulation_game_engine_update_mask;
     if (base_mask)
         build_global_update(base_mask, &changed, (s_game_engine_state_data *)state);
-    if (*update_mask & 64)
+    if (*update_mask & FLAG(_simulation_infection_update_zombie_bitvector_bit))
     {
-        if (state->zombie_bitvector != infection_globals()->zombies)
+        if (state->zombie_bitvector != infection_globals()->zombie_bitvector)
         {
-            state->zombie_bitvector = infection_globals()->zombies;
-            changed |= 64;
+            state->zombie_bitvector = infection_globals()->zombie_bitvector;
+            changed |= FLAG(_simulation_infection_update_zombie_bitvector_bit);
         }
     }
-    if (*update_mask & 128)
+    if (*update_mask & FLAG(_simulation_infection_update_first_zombie_bitvector_bit))
     {
-        if (state->first_zombie_bitvector != infection_globals()->starting_zombies)
+        if (state->first_zombie_bitvector != infection_globals()->first_zombie_bitvector)
         {
-            state->first_zombie_bitvector = infection_globals()->starting_zombies;
-            changed |= 128;
+            state->first_zombie_bitvector = infection_globals()->first_zombie_bitvector;
+            changed |= FLAG(_simulation_infection_update_first_zombie_bitvector_bit);
         }
     }
-    if (*update_mask & 256)
+    if (*update_mask & FLAG(_simulation_infection_update_players_in_safe_haven_bit))
     {
-        if (state->players_in_safe_haven_bitvector != infection_globals()->haven_players)
+        if (state->players_in_safe_haven_bitvector != infection_globals()->players_in_safe_haven_bitvector)
         {
-            state->players_in_safe_haven_bitvector = infection_globals()->haven_players;
-            changed |= 256;
+            state->players_in_safe_haven_bitvector = infection_globals()->players_in_safe_haven_bitvector;
+            changed |= FLAG(_simulation_infection_update_players_in_safe_haven_bit);
         }
     }
-    if (*update_mask & 512)
+    if (*update_mask & FLAG(_simulation_infection_update_safe_haven_timer_bit))
     {
-        if (state->safe_haven_timer != infection_globals()->haven_timer)
+        if (state->safe_haven_timer != infection_globals()->safe_haven_timer)
         {
-            state->safe_haven_timer = infection_globals()->haven_timer;
-            changed |= 512;
+            state->safe_haven_timer = infection_globals()->safe_haven_timer;
+            changed |= FLAG(_simulation_infection_update_safe_haven_timer_bit);
         }
     }
-    if (*update_mask & 1024)
+    if (*update_mask & FLAG(_simulation_infection_update_zombie_team_bitvector_bit))
     {
-        if (state->zombie_team_bitvector != infection_globals()->zombie_teams)
+        if (state->zombie_team_bitvector != infection_globals()->zombie_team_bitvector)
         {
-            state->zombie_team_bitvector = infection_globals()->zombie_teams;
-            changed |= 1024;
+            state->zombie_team_bitvector = infection_globals()->zombie_team_bitvector;
+            changed |= FLAG(_simulation_infection_update_zombie_team_bitvector_bit);
         }
     }
     *update_mask = changed;
 }
 
-bool c_infection_engine::apply_simulation_update(unsigned long update_mask, long update_sequence, const void *state_data) const
+bool c_infection_engine::apply_simulation_update(unsigned long update_mask, long state_data_size, const void *state_data) const
 {
     const s_infection_engine_state_data *state = (const s_infection_engine_state_data *)state_data;
     bool success = true;
-    if (update_mask & 63)
-        success = apply_global_update(update_mask & 63, (const s_game_engine_state_data *)state) && success;
-    if (update_mask & 64)
+    if (update_mask & k_simulation_game_engine_update_mask)
+        success = apply_global_update(update_mask & k_simulation_game_engine_update_mask, (const s_game_engine_state_data *)state) && success;
+    if (update_mask & FLAG(_simulation_infection_update_zombie_bitvector_bit))
     {
-        if (infection_globals()->zombies != state->zombie_bitvector)
-            infection_globals()->zombies = state->zombie_bitvector;
+        if (infection_globals()->zombie_bitvector != state->zombie_bitvector)
+            infection_globals()->zombie_bitvector = state->zombie_bitvector;
     }
-    if (update_mask & 128)
+    if (update_mask & FLAG(_simulation_infection_update_first_zombie_bitvector_bit))
     {
-        if (infection_globals()->starting_zombies != state->first_zombie_bitvector)
-            infection_globals()->starting_zombies = state->first_zombie_bitvector;
+        if (infection_globals()->first_zombie_bitvector != state->first_zombie_bitvector)
+            infection_globals()->first_zombie_bitvector = state->first_zombie_bitvector;
     }
-    if (update_mask & 256)
-        infection_globals()->haven_players = state->players_in_safe_haven_bitvector;
-    if (update_mask & 512)
-        infection_globals()->haven_timer = state->safe_haven_timer;
-    if (update_mask & 1024)
-        infection_globals()->zombie_teams = state->zombie_team_bitvector;
+    if (update_mask & FLAG(_simulation_infection_update_players_in_safe_haven_bit))
+        infection_globals()->players_in_safe_haven_bitvector = state->players_in_safe_haven_bitvector;
+    if (update_mask & FLAG(_simulation_infection_update_safe_haven_timer_bit))
+        infection_globals()->safe_haven_timer = state->safe_haven_timer;
+    if (update_mask & FLAG(_simulation_infection_update_zombie_team_bitvector_bit))
+        infection_globals()->zombie_team_bitvector = state->zombie_team_bitvector;
     return success;
 }
 
@@ -273,7 +272,7 @@ e_simulation_entity_type c_infection_engine::get_simulation_entity_type() const
 
 class c_game_engine;
 static __forceinline c_game_statborg *infection_get_statborg() {
-    return current_game_engine() ? &((s_game_engine_globals *)tls_game_engine_globals())->statborg : 0;
+    return current_game_engine() ? &((s_game_engine_globals *)tls_game_engine_globals())->stats : 0;
 }
 // @address 0x3083c8 ?stats_reset_for_round_switch@c_infection_engine@@UBAXXZ
 void c_infection_engine::stats_reset_for_round_switch() const {
@@ -281,21 +280,21 @@ void c_infection_engine::stats_reset_for_round_switch() const {
     if(statborg) {
         c_data_iterator<player_datum> iterator; iterator.begin(tls_player_data());
         while(iterator.next()) {
-            statborg->reset_player_stat(iterator.get_index(), _statborg_entry_infection_time_as_human);
-            statborg->reset_player_stat(iterator.get_index(), _statborg_entry_infection_infections);
-            statborg->reset_player_stat(iterator.get_index(), _statborg_entry_infection_zombie_kills);
+            statborg->reset_player_stat(iterator.get_index(), _statborg_entry_infection_round_time_as_human);
+            statborg->reset_player_stat(iterator.get_index(), _statborg_entry_infection_round_infections);
+            statborg->reset_player_stat(iterator.get_index(), _statborg_entry_infection_round_zombie_kills);
         }
     }
 }
-// @address 0x308730 ?is_multiplayer_object_type_allowed@c_infection_engine@@UBA_NJ@Z
-bool c_infection_engine::is_multiplayer_object_type_allowed(long type) const
+// @address 0x308730 ?is_medal_allowed@c_infection_engine@@UBA_NJ@Z
+bool c_infection_engine::is_medal_allowed(long medal) const
 {
     bool result = true;
-    if (type == 11 || type == 12)
+    if (medal == _game_results_medal_5_kills_in_a_row || medal == _game_results_medal_10_kills_in_a_row)
         result = false;
     return result;
 }
-static __forceinline bool infection_is_predicted() { bool result=false; if(tls_game_globals()->options.game_simulation==4) result=true; return result; }
+static __forceinline bool infection_is_predicted() { bool result=false; if(tls_game_globals()->options.game_simulation==_game_simulation_distributed_client) result=true; return result; }
 static __forceinline bool infection_is_authoritative() { return !infection_is_predicted(); }
 static __forceinline game_engine_infection_engine_globals *infection_engine_globals() { return (game_engine_infection_engine_globals
     *)tls_game_engine_globals(); }
@@ -304,13 +303,13 @@ void c_infection_engine::player_added(long player_index) const
 {
     if (infection_is_authoritative()) {
         player_set_zombie_status(player_index, false, false);
-        infection_engine_globals()->infection.human_flags.bits &= ~(1 << (datum_index_to_absolute_index(player_index)));
-        simulation_action_game_engine_globals_update(256);
+        infection_engine_globals()->infection.players_in_safe_haven_flags.bits &= ~(1 << (datum_index_to_absolute_index(player_index)));
+        simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_players_in_safe_haven_bit));
         c_game_statborg *statborg = game_engine_get_statborg();
         if (statborg) {
-            statborg->reset_player_stat(player_index, _statborg_entry_infection_time_as_human);
-            statborg->reset_player_stat(player_index, _statborg_entry_infection_infections);
-            statborg->reset_player_stat(player_index, _statborg_entry_infection_zombie_kills);
+            statborg->reset_player_stat(player_index, _statborg_entry_infection_round_time_as_human);
+            statborg->reset_player_stat(player_index, _statborg_entry_infection_round_infections);
+            statborg->reset_player_stat(player_index, _statborg_entry_infection_round_zombie_kills);
         }
     }
 }
@@ -320,16 +319,16 @@ void c_infection_engine::emit_game_start_event(long player_index) const
 {
     if (!infection_is_predicted()) {
         s_game_engine_event_data l50;
-        l50.type = 11;
-        l50.event = 0;
-        l50.data = 0;
-        l50.identifier = -1;
-        l50.flags = player_index;
+        l50.event_type = _game_engine_event_type_infection;
+        l50.event = _game_engine_infection_event_game_start;
+        l50.event_quantity = 0;
+        l50.event_identifier = -1;
+        l50.audience_player_index = player_index;
         l50.cause_player_index = -1;
         l50.cause_team_index = -1;
         l50.effect_player_index = -1;
         l50.effect_team_index = -1;
-        l50.data_word = -1;
+        l50.territory_index = -1;
         game_engine_send_event((s_game_engine_event_data *)&l50);
     }
 }
@@ -337,21 +336,22 @@ void c_infection_engine::player_left(long player_index) const
 {
     if (infection_is_authoritative() && player_is_human(player_index))
     {
-        game_results_statistic_increment(datum_index_to_absolute_index(player_index), _infection_team_none,
+        game_results_statistic_increment(datum_index_to_absolute_index(player_index), _game_team_none,
             _game_results_statistic_infection_time_as_human, get_round_seconds_elapsed());
-        game_engine_get_statborg()->adjust_player_stat(player_index, _statborg_entry_infection_time_as_human, (short)get_round_seconds_elapsed(), -1, false);
+        game_engine_get_statborg()->adjust_player_stat(player_index, _statborg_entry_infection_round_time_as_human, (short)get_round_seconds_elapsed(), -1, false);
     }
 }
 // @address 0x308a58 ?player_changed_indices@c_infection_engine@@UBAXJJ@Z
-void c_infection_engine::player_changed_indices(long old_index, long new_index) const {
+void c_infection_engine::player_changed_indices(long player_old_index, long player_new_index) const {
     if(infection_is_authoritative()) {
-        long old_absolute=datum_index_to_absolute_index(old_index);
-        long new_absolute=datum_index_to_absolute_index(new_index);
-        infection_engine_globals()->infection.original_zombie_flags.set(new_absolute,
-            infection_engine_globals()->infection.original_zombie_flags.test(old_absolute));
-        infection_engine_globals()->infection.human_flags.set(new_absolute,infection_engine_globals()->infection.human_flags.test(old_absolute));
+        long old_absolute=datum_index_to_absolute_index(player_old_index);
+        long new_absolute=datum_index_to_absolute_index(player_new_index);
+        infection_engine_globals()->infection.first_zombie_flags.set(new_absolute,
+            infection_engine_globals()->infection.first_zombie_flags.test(old_absolute));
+        infection_engine_globals()->infection.players_in_safe_haven_flags.set(new_absolute,infection_engine_globals()->infection.players_in_safe_haven_flags.test(old_absolute));
         infection_engine_globals()->infection.zombie_flags.set(new_absolute,infection_engine_globals()->infection.zombie_flags.test(old_absolute));
-        simulation_action_game_engine_globals_update(448);
+        simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_zombie_bitvector_bit) |
+            FLAG(_simulation_infection_update_first_zombie_bitvector_bit) | FLAG(_simulation_infection_update_players_in_safe_haven_bit));
     }
 }
 namespace {
@@ -362,8 +362,8 @@ static __forceinline player_datum *infection_player_get(long player_index) {
 // @address 0x308b30 ?player_about_to_spawn@c_infection_engine@@UBAXJ@Z
 void c_infection_engine::player_about_to_spawn(long player_index) const {
     long absolute_index=datum_index_to_absolute_index(player_index);
-    infection_engine_globals()->infection.infection_kills[absolute_index]=0;
     infection_engine_globals()->infection.zombie_kills[absolute_index]=0;
+    infection_engine_globals()->infection.human_kills[absolute_index]=0;
     if(infection_is_authoritative()) {
         bool zombie=player_is_zombie(player_index);
         if(zombie != infection_engine_globals()->infection.zombie_team_flags.test(infection_player_get(player_index)->configuration.host.team_index)) {
@@ -371,7 +371,7 @@ void c_infection_engine::player_about_to_spawn(long player_index) const {
                 infection_engine_globals()->infection.zombie_team_flags.bits |= 1 << infection_player_get(player_index)->configuration.host.team_index;
             else
                 infection_engine_globals()->infection.zombie_team_flags.bits &= ~(1 << infection_player_get(player_index)->configuration.host.team_index);
-            simulation_action_game_engine_globals_update(1024);
+            simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_zombie_team_bitvector_bit));
         }
     }
 }
@@ -389,14 +389,14 @@ extern "C" bool player_is_zombie(long player_index) { return infection_player_is
 
 static __forceinline bool infection_safe_havens_enabled()
 {
-    return ((const c_game_engine_infection_variant *)g_infection_variant)->m_safe_havens != 0;
+    return ((const c_game_engine_infection_variant *)infection_variant)->m_safe_havens != c_game_engine_infection_variant::_infection_safe_havens_off;
 }
 
 struct s_multiplayer_object_boundary_geometry_data;
 static __forceinline c_game_variant *infection_game_engine_get()
 {
     game_options *options = &((game_globals_storage *)tls_game_globals())->options;
-    return (options->game_mode == 2) ? &options->game_variant : 0;
+    return (options->game_mode == _game_mode_multiplayer) ? &options->multiplayer_variant : 0;
 }
 
 void c_infection_engine::apply_game_engine_traits_for_player(long player_index, c_player_traits *player_traits) const
@@ -404,38 +404,38 @@ void c_infection_engine::apply_game_engine_traits_for_player(long player_index, 
     if (infection_game_engine_get()) {
         game_engine_infection_engine_globals *globals = (game_engine_infection_engine_globals *)tls_game_engine_globals();
         c_area *selected_area = globals->infection.safe_havens.find_selected_area();
-        bool previously_zombie = (globals->infection.starting_zombies & (1 << (datum_index_to_absolute_index(player_index)))) != 0;
+        bool previously_zombie = (globals->infection.first_zombie_bitvector & (1 << (datum_index_to_absolute_index(player_index)))) != 0;
         bool is_last_human = get_last_human_player_index() - player_index == 0;
         bool in_boundary = selected_area != 0 &&
             player_in_multiplayer_object_boundary(player_index, (const s_multiplayer_object_boundary_geometry_data *)selected_area);
         if (player_is_zombie(player_index)) {
-            player_traits->set(&g_infection_variant->m_traits, false);
+            player_traits->set(&infection_variant->m_zombie_traits, false);
             if (previously_zombie)
-                player_traits->set(&g_infection_variant->m_first_zombie_traits, false);
+                player_traits->set(&infection_variant->m_first_zombie_traits, false);
         } else {
             if (is_last_human)
-                player_traits->set(&g_infection_variant->m_last_human_traits, false);
+                player_traits->set(&infection_variant->m_last_human_traits, false);
             if (in_boundary)
-                player_traits->set(&g_infection_variant->m_safe_haven_defender_traits, false);
+                player_traits->set(&infection_variant->m_safe_haven_defender_traits, false);
         }
     }
 }
 
 // @address 0x308d70 ?assemble_spawn_influencers_for_player@c_infection_engine@@UBAXJPAUs_netgame_goal_influencer@@PAJ@Z
-void c_infection_engine::assemble_spawn_influencers_for_player(long player_index, s_netgame_goal_influencer *influencers, long *influencer_count) const
+void c_infection_engine::assemble_spawn_influencers_for_player(long player_index, s_netgame_goal_influencer *influencers, long *in_out_count) const
 {
-    *influencer_count = 0;
+    *in_out_count = 0;
     if (infection_safe_havens_enabled()) {
         c_area *area = (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->safe_havens.find_selected_area();
         if (area) {
             if (player_is_zombie(player_index)) {
-                influencers->type = 16;
+                influencers->type = _spawn_influencer_type_infection_safe_zone_zombie;
                 influencers->object_index = area->get_object_index();
             } else {
-                influencers->type = 15;
+                influencers->type = _spawn_influencer_type_infection_safe_zone_human;
                 influencers->object_index = area->get_object_index();
             }
-            *influencer_count = 1;
+            *in_out_count = 1;
         }
     }
 }
@@ -445,69 +445,69 @@ void c_infection_engine::player_update(long player_index) const
 {
     this->c_game_engine::player_update(player_index);
     if (infection_is_authoritative()) {
-        game_engine_infection_state *globals = &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
+        s_infection_globals *globals = &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
         c_area *selected_area = (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->safe_havens.find_selected_area();
         long absolute_index = datum_index_to_absolute_index(player_index);
-        bool was_inside = (globals->haven_players & (1 << absolute_index)) != 0;
+        bool was_inside = (globals->players_in_safe_haven_bitvector & (1 << absolute_index)) != 0;
         bool inside;
         if (selected_area != 0)
             inside = player_in_multiplayer_object_boundary(player_index, (const s_multiplayer_object_boundary_geometry_data *)selected_area);
         else
             inside = false;
-        const c_game_engine_infection_variant *variant = (const c_game_engine_infection_variant *)g_infection_variant;
-        if (variant->m_safe_havens != 0 && inside && !was_inside && !player_is_zombie(player_index))
-            game_engine_adjust_player_score(player_index, variant->m_limit_signed_bytes[0]);
+        const c_game_engine_infection_variant *variant = (const c_game_engine_infection_variant *)infection_variant;
+        if (variant->m_safe_havens != c_game_engine_infection_variant::_infection_safe_havens_off && inside && !was_inside && !player_is_zombie(player_index))
+            game_engine_adjust_player_score(player_index, variant->m_safe_haven_arrival_points);
         if (was_inside != inside) {
             if (inside)
-                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->haven_players |= 1 << absolute_index;
+                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->players_in_safe_haven_bitvector |= 1 << absolute_index;
             else
-                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->haven_players &= ~(1 << absolute_index);
-            simulation_action_game_engine_globals_update(256);
+                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->players_in_safe_haven_bitvector &= ~(1 << absolute_index);
+            simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_players_in_safe_haven_bit));
         }
     }
 }
 
 // @address 0x3092c8 ?get_hud_interface_state@c_infection_engine@@UBAXJPAUgame_engine_interface_state@@@Z
-void c_infection_engine::get_hud_interface_state(long player_index, game_engine_interface_state *view) const
+void c_infection_engine::get_hud_interface_state(long player_index, game_engine_interface_state *interface_state) const
 {
     if (player_is_zombie(player_index))
-        view->variant_custom_flags |= 1;
+        interface_state->variant_custom_flags |= FLAG(game_engine_interface_state::_variant_custom_a_available_bit);
     else
-        view->variant_custom_flags &= ~1;
+        interface_state->variant_custom_flags &= ~FLAG(game_engine_interface_state::_variant_custom_a_available_bit);
     if (player_index == get_last_human_player_index())
-        view->variant_custom_flags |= 2;
+        interface_state->variant_custom_flags |= FLAG(game_engine_interface_state::_variant_custom_b_available_bit);
     else
-        view->variant_custom_flags &= ~2;
+        interface_state->variant_custom_flags &= ~FLAG(game_engine_interface_state::_variant_custom_b_available_bit);
 }
 bool player_is_human(long player_index) { return infection_player_is_human(player_index); }
 static __forceinline c_game_statborg *infection_comparison_statborg() {
     c_game_statborg *result=0;
-    if(current_game_engine()) result=&((s_game_engine_globals *)tls_game_engine_globals())->statborg;
+    if(current_game_engine()) result=&((s_game_engine_globals *)tls_game_engine_globals())->stats;
     return result;
 }
 void compute_zombie_team_bitvector(void)
 {
     infection_engine_globals()->infection.zombie_team_flags.bits = 0;
     c_player_in_game_iterator players;
-    players.m_iterator.m_iterator.absolute_index = -1;
-    players.m_iterator.m_iterator.index = -1;
-    players.m_iterator.m_iterator.data = tls_player_data();
+    players.m_player_iterator.m_iterator.absolute_index = -1;
+    players.m_player_iterator.m_iterator.index = -1;
+    players.m_player_iterator.m_iterator.data = tls_player_data();
     while (players.next()) {
-        if (infection_player_is_zombie(players.m_iterator.m_iterator.index))
-            infection_engine_globals()->infection.zombie_team_flags.bits |= 1 << ((player_datum *)players.m_iterator.m_datum)->configuration.host.team_index;
+        if (infection_player_is_zombie(players.m_player_iterator.m_iterator.index))
+            infection_engine_globals()->infection.zombie_team_flags.bits |= 1 << ((player_datum *)players.m_player_iterator.m_datum)->configuration.host.team_index;
     }
-    simulation_action_game_engine_globals_update(1024);
+    simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_zombie_team_bitvector_bit));
 }
 long human_count(void)
 {
     long count = 0;
     c_player_in_game_iterator players;
-    players.m_iterator.m_iterator.absolute_index = -1;
-    players.m_iterator.m_iterator.index = -1;
-    players.m_iterator.m_iterator.data = tls_player_data();
+    players.m_player_iterator.m_iterator.absolute_index = -1;
+    players.m_player_iterator.m_iterator.index = -1;
+    players.m_player_iterator.m_iterator.data = tls_player_data();
     while (players.next()) {
-        if (!infection_player_is_zombie(players.m_iterator.m_iterator.index) && (!game_engine_limited_lives_active() || ((player_datum
-            *)players.m_iterator.m_datum)->lives > 0))
+        if (!infection_player_is_zombie(players.m_player_iterator.m_iterator.index) && (!game_engine_limited_lives_active() || ((player_datum
+            *)players.m_player_iterator.m_datum)->remaining_lives > 0))
             count++;
     }
     return count;
@@ -516,11 +516,11 @@ long get_last_human_player_index(void)
 {
     long result = -1;
     c_player_in_game_iterator players;
-    players.m_iterator.m_iterator.absolute_index = -1;
-    players.m_iterator.m_iterator.index = -1;
-    players.m_iterator.m_iterator.data = tls_player_data();
+    players.m_player_iterator.m_iterator.absolute_index = -1;
+    players.m_player_iterator.m_iterator.index = -1;
+    players.m_player_iterator.m_iterator.data = tls_player_data();
     while (players.next()) {
-        long player_index = players.m_iterator.m_iterator.index;
+        long player_index = players.m_player_iterator.m_iterator.index;
         if (infection_player_is_human(player_index)) {
             if (result != -1) {
                 result = -1;
@@ -532,29 +532,29 @@ long get_last_human_player_index(void)
     return result;
 }
 namespace {
-static __forceinline e_infection_initial_zombie_count_settings infection_initial_zombie_setting()
+static __forceinline c_game_engine_infection_variant::e_infection_initial_zombie_count_settings infection_initial_zombie_setting()
 {
-    return (e_infection_initial_zombie_count_settings)((const c_game_engine_infection_variant *)g_infection_variant)->m_initial_zombie_count;
+    return (c_game_engine_infection_variant::e_infection_initial_zombie_count_settings)((const c_game_engine_infection_variant *)infection_variant)->m_initial_zombie_count;
 }
 static __forceinline long infection_total_players_in_game()
 {
-    return tls_players_globals()->count;
+    return tls_players_globals()->players_in_game_count;
 }
 }
 // @address 0x30a338 ?get_initial_zombie_count@@YAJXZ
 long get_initial_zombie_count()
 {
     long zombie_count = 0;
-    e_infection_initial_zombie_count_settings setting = infection_initial_zombie_setting();
+    c_game_engine_infection_variant::e_infection_initial_zombie_count_settings setting = infection_initial_zombie_setting();
     switch (setting) {
-    case _initial_zombies_quarter:
+    case c_game_engine_infection_variant::_infection_initial_zombie_count_25_percent:
         zombie_count = (long)(0.25f * (float)infection_total_players_in_game() + 0.5f);
         break;
-    case _initial_zombies_half:
+    case c_game_engine_infection_variant::_infection_initial_zombie_count_50_percent:
         zombie_count = (long)(0.5f * (float)infection_total_players_in_game() + 0.5f);
         break;
     default:
-        zombie_count = infection_initial_zombie_setting() - _initial_zombies_one + 1;
+        zombie_count = infection_initial_zombie_setting() - c_game_engine_infection_variant::_infection_initial_zombie_count_1 + 1;
         break;
     }
     return (zombie_count > 1 ? zombie_count : 1) < infection_total_players_in_game() - 1
@@ -569,22 +569,22 @@ long get_winner_player_index(void)
     bool tied = false;
     long candidates[16];
     c_player_in_game_iterator iter;
-    iter.m_iterator.m_iterator.absolute_index = -1;
-    iter.m_iterator.m_iterator.index = -1;
-    iter.m_iterator.m_iterator.data = tls_player_data();
+    iter.m_player_iterator.m_iterator.absolute_index = -1;
+    iter.m_player_iterator.m_iterator.index = -1;
+    iter.m_player_iterator.m_iterator.data = tls_player_data();
     while (iter.next() && (unsigned long)player_count < 16)
-        candidates[player_count++] = iter.m_iterator.m_iterator.index;
+        candidates[player_count++] = iter.m_player_iterator.m_iterator.index;
     if (player_count > 0) {
         winner = candidates[0];
         for (long i = 1; i < player_count; i++) {
-            if (game_engine_get_player_kills(candidates[i]) > game_engine_get_player_kills(winner)) {
+            if (game_engine_get_player_score(candidates[i]) > game_engine_get_player_score(winner)) {
                 winner = candidates[i];
                 tied = false;
-            } else if (game_engine_get_player_kills(candidates[i]) == game_engine_get_player_kills(winner)) {
+            } else if (game_engine_get_player_score(candidates[i]) == game_engine_get_player_score(winner)) {
                 c_game_statborg *statborg = game_engine_get_statborg();
                 if (statborg) {
-                    long winner_infection_time = statborg->get_player_stat(winner, 8);
-                    long candidate_infection_time = statborg->get_player_stat(candidates[i], 8);
+                    long winner_infection_time = statborg->get_player_stat(winner, _statborg_entry_infection_round_time_as_human);
+                    long candidate_infection_time = statborg->get_player_stat(candidates[i], _statborg_entry_infection_round_time_as_human);
                     if (candidate_infection_time > winner_infection_time) {
                         winner = candidates[i];
                         tied = false;
@@ -600,36 +600,36 @@ long get_winner_player_index(void)
     return tied ? -1 : winner;
 }
 // match: 0x30a5f8: canonical const accessor changes narrowing; keep the original non-const read locally.
-static __forceinline short infection_get_player_stat(c_game_statborg *statborg, long player, long stat)
+static __forceinline short infection_get_player_stat(c_game_statborg *statborg, long player_index, long statistic)
 {
-    return statborg->m_player_stats[(unsigned short)player][stat];
+    return statborg->m_player_stats[(unsigned short)player_index][statistic];
 }
-int compare_by_infection_time(const void *a, const void *b) {
+int compare_by_infection_time(const void *player_index_1, const void *player_index_2) {
     c_game_statborg *statborg=infection_comparison_statborg();
-    long player_a=*(const long *)a;
-    long player_b=*(const long *)b;
-    long a_infection_time=infection_get_player_stat(statborg,player_a,8);
-    long b_infection_time=infection_get_player_stat(statborg,player_b,8);
-    if(a_infection_time == b_infection_time) {
-        long a_zombie_time=infection_get_player_stat(statborg,player_a,9);
-        long b_zombie_time=infection_get_player_stat(statborg,player_b,9);
-        long a_human_time=infection_get_player_stat(statborg,player_a,10);
-        long b_human_time=infection_get_player_stat(statborg,player_b,10);
-        if(infection_engine_globals()->infection.original_zombie_flags.test((unsigned short)player_a)) {
-            return b_zombie_time-a_zombie_time;
+    long player_a=*(const long *)player_index_1;
+    long player_b=*(const long *)player_index_2;
+    long a_time_as_human=infection_get_player_stat(statborg,player_a,_statborg_entry_infection_round_time_as_human);
+    long b_time_as_human=infection_get_player_stat(statborg,player_b,_statborg_entry_infection_round_time_as_human);
+    if(a_time_as_human == b_time_as_human) {
+        long a_infections=infection_get_player_stat(statborg,player_a,_statborg_entry_infection_round_infections);
+        long b_infections=infection_get_player_stat(statborg,player_b,_statborg_entry_infection_round_infections);
+        long a_zombie_kills=infection_get_player_stat(statborg,player_a,_statborg_entry_infection_round_zombie_kills);
+        long b_zombie_kills=infection_get_player_stat(statborg,player_b,_statborg_entry_infection_round_zombie_kills);
+        if(infection_engine_globals()->infection.first_zombie_flags.test((unsigned short)player_a)) {
+            return b_infections-a_infections;
         }
         bool a_is_zombie=player_is_zombie(player_a);
         if(a_is_zombie && player_is_zombie(player_b)) {
-            return a_human_time+a_zombie_time-b_human_time-b_zombie_time;
+            return a_zombie_kills+a_infections-b_zombie_kills-b_infections;
         } else if(a_is_zombie) {
             return -1;
         } else if(player_is_zombie(player_b)) {
             return 1;
         } else {
-            return a_human_time-b_human_time;
+            return a_zombie_kills-b_zombie_kills;
         }
     } else {
-        return a_infection_time-b_infection_time;
+        return a_time_as_human-b_time_as_human;
     }
 }
 // @address 0x9d3b8 qsort
@@ -638,17 +638,17 @@ struct s_game_engine_event_data;
 // @address 0x3084b8 ?prepare_for_new_state@c_infection_engine@@UBAXJ@Z
 void c_infection_engine::prepare_for_new_state(long new_state) const
 {
-    if (infection_is_authoritative() && new_state == 3) {
+    if (infection_is_authoritative() && new_state == _game_engine_state_between_rounds) {
         s_game_engine_score_list score_list;
         game_engine_scoring_build_score_list(&score_list, 0, false);
-        switch ((unsigned long)(signed char)((c_game_engine_infection_variant *)g_infection_variant)->m_next_zombie) {
-        case 1: {
+        switch ((unsigned long)(signed char)((c_game_engine_infection_variant *)infection_variant)->m_next_zombie) {
+        case c_game_engine_infection_variant::_infection_next_zombie_chump: {
             long initial_count = get_initial_zombie_count();
             long first_zombie = score_list.player_count;
             long first_human = score_list.player_count;
             qsort(&score_list, score_list.player_count, 4, compare_by_infection_time);
             for (long i = 0; i < score_list.player_count; ++i) {
-                if (!((&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->starting_zombies & (1 << (unsigned
+                if (!((&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->first_zombie_bitvector & (1 << (unsigned
                     short)score_list.player_indices[i]))) {
                     first_zombie = i;
                     break;
@@ -663,31 +663,31 @@ void c_infection_engine::prepare_for_new_state(long new_state) const
             long start = first_zombie;
             if (start + initial_count > first_human) start = first_human - initial_count;
             if (start < 0) start = 0;
-            (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->starting_zombies = 0;
+            (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->first_zombie_bitvector = 0;
             for (long i = start; i < start + initial_count; ++i)
-                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->starting_zombies |= 1 << (unsigned
+                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->first_zombie_bitvector |= 1 << (unsigned
                     short)score_list.player_indices[i];
-            (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombies =
-                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->starting_zombies;
-            simulation_action_game_engine_globals_update(192);
+            (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombie_bitvector =
+                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->first_zombie_bitvector;
+            simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_zombie_bitvector_bit) | FLAG(_simulation_infection_update_first_zombie_bitvector_bit));
             break;
         }
-        case 0: {
-            (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->starting_zombies = 0;
-            (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombies = 0;
+        case c_game_engine_infection_variant::_infection_next_zombie_winner: {
+            (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->first_zombie_bitvector = 0;
+            (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombie_bitvector = 0;
             long initial_count = get_initial_zombie_count();
             for (long i = 0; i < initial_count; ++i)
-                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->starting_zombies |= 1 << (unsigned
+                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->first_zombie_bitvector |= 1 << (unsigned
                     short)score_list.player_indices[i];
-            (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombies =
-                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->starting_zombies;
-            simulation_action_game_engine_globals_update(192);
+            (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombie_bitvector =
+                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->first_zombie_bitvector;
+            simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_zombie_bitvector_bit) | FLAG(_simulation_infection_update_first_zombie_bitvector_bit));
             break;
         }
-        case 2:
-            (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombies =
-                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->starting_zombies;
-            simulation_action_game_engine_globals_update(64);
+        case c_game_engine_infection_variant::_infection_next_zombie_unchanged:
+            (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombie_bitvector =
+                (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->first_zombie_bitvector;
+            simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_zombie_bitvector_bit));
             break;
         }
     }
@@ -699,13 +699,13 @@ void choose_new_zombies(long desired)
     long total = 0, non_zombies = 0;
     long players[16];
     c_player_in_game_iterator iterator;
-    iterator.m_iterator.m_iterator.absolute_index = -1;
-    iterator.m_iterator.m_iterator.index = -1;
-    iterator.m_iterator.m_iterator.data = tls_player_data();
+    iterator.m_player_iterator.m_iterator.absolute_index = -1;
+    iterator.m_player_iterator.m_iterator.index = -1;
+    iterator.m_player_iterator.m_iterator.data = tls_player_data();
     while (iterator.next() && (unsigned long)total < 16) {
-        long player_index = iterator.m_iterator.m_iterator.index;
+        long player_index = iterator.m_player_iterator.m_iterator.index;
         if ((1 << (datum_index_to_absolute_index(player_index))) & (&((game_engine_infection_engine_globals
-            *)tls_game_engine_globals())->infection)->starting_zombies) {
+            *)tls_game_engine_globals())->infection)->first_zombie_bitvector) {
             players[total++] = player_index;
         } else {
             players[total++] = players[non_zombies];
@@ -728,40 +728,40 @@ void choose_new_zombies(long desired)
 }
 
 // @address 0x309d70 ?player_set_zombie_status@@YAXJ_N0@Z
-void player_set_zombie_status(long player_index, bool zombie, bool starting)
+void player_set_zombie_status(long player_index, bool is_zombie, bool alpha_zombie)
 {
     long absolute_index = datum_index_to_absolute_index(player_index);
-    if (zombie) infection_handle_player_infection(player_index, starting);
-    if (zombie) (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombies |= 1 << absolute_index;
-    else (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombies &= ~(1 << absolute_index);
-    simulation_action_game_engine_globals_update(64);
-    if (!zombie) {
-        if (zombie) (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->starting_zombies |= 1 << absolute_index;
-        else (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->starting_zombies &= ~(1 << absolute_index);
-        simulation_action_game_engine_globals_update(128);
+    if (is_zombie) emit_infection_event(player_index, alpha_zombie);
+    if (is_zombie) (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombie_bitvector |= 1 << absolute_index;
+    else (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombie_bitvector &= ~(1 << absolute_index);
+    simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_zombie_bitvector_bit));
+    if (!is_zombie) {
+        if (is_zombie) (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->first_zombie_bitvector |= 1 << absolute_index;
+        else (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->first_zombie_bitvector &= ~(1 << absolute_index);
+        simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_first_zombie_bitvector_bit));
     }
 }
 
-// @address 0x309e30 infection_handle_player_infection
-void infection_handle_player_infection(long p0, bool p1)
+// @address 0x309e30 emit_infection_event
+void emit_infection_event(long player_index, bool alpha_zombie)
 {
     int tr11;
     tr11 = 0;
-    if (((game_globals_storage *)tls_game_globals())->options.game_simulation == 4) {
+    if (((game_globals_storage *)tls_game_globals())->options.game_simulation == _game_simulation_distributed_client) {
         tr11 = 1;
     }
     if ((unsigned int)(tr11 & 255) == 0) {
         s_game_engine_event_data l50;
-        l50.type = 11;
-        l50.event = (p1 != 0) + 2;
-        l50.identifier = -1;
-        l50.flags = -1;
-        l50.cause_player_index = p0;
+        l50.event_type = _game_engine_event_type_infection;
+        l50.event = (alpha_zombie != 0) + 2;
+        l50.event_identifier = -1;
+        l50.audience_player_index = -1;
+        l50.cause_player_index = player_index;
         l50.cause_team_index = -1;
         l50.effect_player_index = -1;
         l50.effect_team_index = -1;
-        l50.data = 0;
-        l50.data_word = -1;
+        l50.event_quantity = 0;
+        l50.territory_index = -1;
         game_engine_send_event((s_game_engine_event_data *)&l50);
     }
     return;
@@ -773,97 +773,71 @@ void end_round()
     c_game_statborg *stats = infection_get_statborg();
     if (stats) {
         c_player_in_game_iterator iter;
-        iter.m_iterator.m_iterator.absolute_index = -1;
-        iter.m_iterator.m_iterator.index = -1;
-        iter.m_iterator.m_iterator.data = tls_player_data();
+        iter.m_player_iterator.m_iterator.absolute_index = -1;
+        iter.m_player_iterator.m_iterator.index = -1;
+        iter.m_player_iterator.m_iterator.data = tls_player_data();
         while (iter.next()) {
-            if (infection_player_is_human(iter.m_iterator.m_iterator.index)) {
-                stats->adjust_player_stat(iter.m_iterator.m_iterator.index, _statborg_entry_infection_time_as_human,
+            if (infection_player_is_human(iter.m_player_iterator.m_iterator.index)) {
+                stats->adjust_player_stat(iter.m_player_iterator.m_iterator.index, _statborg_entry_infection_round_time_as_human,
                     (short)get_round_seconds_elapsed(), -1, false);
-                game_results_statistic_increment(datum_index_to_absolute_index(iter.m_iterator.m_iterator.index), _infection_team_none,
+                game_results_statistic_increment(datum_index_to_absolute_index(iter.m_player_iterator.m_iterator.index), _game_team_none,
                     _game_results_statistic_infection_time_as_human, get_round_seconds_elapsed());
             }
         }
     }
     bool only_player = infection_total_players_in_game() == 1;
-    game_engine_end_round_with_winner(get_winner_player_index(), only_player, game_engine_end_condition_infection);
+    game_engine_end_round_with_winner(get_winner_player_index(), only_player, _game_engine_round_end_infection);
 }
 
 namespace {
 
 static __forceinline c_game_engine_infection_variant *infection_kill_variant() {
-    return (c_game_engine_infection_variant *)g_infection_variant;
+    return (c_game_engine_infection_variant *)infection_variant;
 }
-static __forceinline game_engine_infection_state *infection_kill_tracking() {
+static __forceinline s_infection_globals *infection_kill_tracking() {
     return &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
 }
 static __forceinline void infection_initialize_event(long type, long index, s_game_engine_event_data *event) {
-    event->type = type; event->event = index;
-    event->identifier = -1; event->flags = -1; event->cause_player_index = -1; event->cause_team_index = -1;
-    event->effect_player_index = -1; event->effect_team_index = -1; event->data = 0; event->data_word = -1;
+    event->event_type = type; event->event = index;
+    event->event_identifier = -1; event->audience_player_index = -1; event->cause_player_index = -1; event->cause_team_index = -1;
+    event->effect_player_index = -1; event->effect_team_index = -1; event->event_quantity = 0; event->territory_index = -1;
 }
 }
 
 // @address 0x308e00 ?player_killed_player@c_infection_engine@@UBAXJJJ_NV?$c_flags@W4e_game_engine_kill_flags@@J$0BI@@@J@Z
-void c_infection_engine::player_killed_player(long killer, long assistant, long victim, bool betrayal, c_flags<e_game_engine_kill_flags,
-    long, 24> flags, long damage) const
+void c_infection_engine::player_killed_player(long killing_player_index, long killing_object_index, long dead_player_index, bool friendly_fire, c_flags<e_game_engine_kill_flags,
+    long, 24> special_kill_flags, long consecutive_kill_count) const
 {
-    game_engine_handle_player_killed(this, killer, assistant, victim, betrayal, (unsigned long)flags.get(), damage);
+    game_engine_player_killed_player(this, killing_player_index, killing_object_index, dead_player_index, friendly_fire, (unsigned long)special_kill_flags.get(), consecutive_kill_count);
     if (infection_is_authoritative())
     {
-        long victim_absolute_index = datum_index_to_absolute_index(victim);
-        long killer_absolute_index = datum_index_to_absolute_index(killer);
+        long victim_absolute_index = datum_index_to_absolute_index(dead_player_index);
+        long killer_absolute_index = datum_index_to_absolute_index(killing_player_index);
         game_engine_infection_engine_globals *globals = infection_engine_globals();
         bool victim_not_zombie = !globals->infection.zombie_flags.test(victim_absolute_index);
         c_game_statborg *statborg = game_engine_get_statborg();
-        if (killer == victim)
+        if (killing_player_index == dead_player_index)
         {
-            game_engine_adjust_player_score(killer, infection_kill_variant()->m_limit_signed_bytes[1]);
+            game_engine_adjust_player_score(killing_player_index, infection_kill_variant()->m_suicide_points);
         }
-        else if (player_is_zombie(killer) && killer != -1
-                 && (globals->infection.zombie_team_flags.bits & (1 << infection_player_get(killer)->configuration.host.team_index)) != 0)
+        else if (player_is_zombie(killing_player_index) && killing_player_index != -1
+                 && (globals->infection.zombie_team_flags.bits & (1 << infection_player_get(killing_player_index)->configuration.host.team_index)) != 0)
         {
-            if (player_is_zombie(victim))
+            if (player_is_zombie(dead_player_index))
             {
-                game_engine_adjust_player_score(killer, infection_kill_variant()->m_time_signed_bytes[0]);
+                game_engine_adjust_player_score(killing_player_index, infection_kill_variant()->m_betrayal_points);
             }
             else
             {
                 s_game_engine_event_data event;
-                infection_initialize_event(11, 1, &event);
-                event.cause_player_index = killer;
-                event.effect_player_index = victim;
+                infection_initialize_event(_game_engine_event_type_infection, _game_engine_infection_event_new_infection, &event);
+                event.cause_player_index = killing_player_index;
+                event.effect_player_index = dead_player_index;
                 game_engine_send_event((s_game_engine_event_data *)&event);
-                player_set_zombie_status(victim, true, false);
-                game_engine_adjust_player_score(killer, infection_kill_variant()->m_points_signed_bytes[1]);
-                statborg->adjust_player_stat(killer, _statborg_entry_infection_infections, 1, -1, false);
-                game_results_statistic_increment(killer_absolute_index, _infection_team_none, _game_results_statistic_infection_infections, 1);
-                infection_kill_tracking()->infection_kills[killer_absolute_index]++;
-                long kills = infection_kill_tracking()->infection_kills[killer_absolute_index];
-                switch (kills)
-                {
-                case 5:
-                {
-                    int event_value = 0;
-                    ::game_engine_handle_time_messages(27, killer_absolute_index, killer, victim, (int *)(&event_value));
-                    break;
-                }
-                case k_infection_kill_milestone:
-                {
-                    int event_value = 0;
-                    ::game_engine_handle_time_messages(28, killer_absolute_index, killer, victim, (int *)(&event_value));
-                    break;
-                }
-                }
-            }
-        }
-        else if (killer != -1)
-        {
-            if (player_is_zombie(victim))
-            {
-                game_engine_adjust_player_score(killer, infection_kill_variant()->m_points_signed_bytes[0]);
-                game_results_statistic_increment(killer_absolute_index, _infection_team_none, _game_results_statistic_infection_zombie_kills, 1);
-                game_engine_get_statborg()->adjust_player_stat(killer, _statborg_entry_infection_zombie_kills, 1, -1, false);
+                player_set_zombie_status(dead_player_index, true, false);
+                game_engine_adjust_player_score(killing_player_index, infection_kill_variant()->m_infection_points);
+                statborg->adjust_player_stat(killing_player_index, _statborg_entry_infection_round_infections, 1, -1, false);
+                game_results_statistic_increment(killer_absolute_index, _game_team_none, _game_results_statistic_infection_infections, 1);
                 infection_kill_tracking()->zombie_kills[killer_absolute_index]++;
                 long kills = infection_kill_tracking()->zombie_kills[killer_absolute_index];
                 switch (kills)
@@ -871,30 +845,56 @@ void c_infection_engine::player_killed_player(long killer, long assistant, long 
                 case 5:
                 {
                     int event_value = 0;
-                    ::game_engine_handle_time_messages(29, killer_absolute_index, killer, victim, (int *)(&event_value));
+                    ::game_engine_award_medal(_game_results_medal_zombie_kill_human_5, killer_absolute_index, killing_player_index, dead_player_index, (int *)(&event_value));
                     break;
                 }
                 case k_infection_kill_milestone:
                 {
                     int event_value = 0;
-                    ::game_engine_handle_time_messages(30, killer_absolute_index, killer, victim, (int *)(&event_value));
+                    ::game_engine_award_medal(_game_results_medal_zombie_kill_human_10, killer_absolute_index, killing_player_index, dead_player_index, (int *)(&event_value));
+                    break;
+                }
+                }
+            }
+        }
+        else if (killing_player_index != -1)
+        {
+            if (player_is_zombie(dead_player_index))
+            {
+                game_engine_adjust_player_score(killing_player_index, infection_kill_variant()->m_zombie_kill_points);
+                game_results_statistic_increment(killer_absolute_index, _game_team_none, _game_results_statistic_infection_zombie_kills, 1);
+                game_engine_get_statborg()->adjust_player_stat(killing_player_index, _statborg_entry_infection_round_zombie_kills, 1, -1, false);
+                infection_kill_tracking()->human_kills[killer_absolute_index]++;
+                long kills = infection_kill_tracking()->human_kills[killer_absolute_index];
+                switch (kills)
+                {
+                case 5:
+                {
+                    int event_value = 0;
+                    ::game_engine_award_medal(_game_results_medal_human_kill_zombie_5, killer_absolute_index, killing_player_index, dead_player_index, (int *)(&event_value));
+                    break;
+                }
+                case k_infection_kill_milestone:
+                {
+                    int event_value = 0;
+                    ::game_engine_award_medal(_game_results_medal_human_kill_zombie_10, killer_absolute_index, killing_player_index, dead_player_index, (int *)(&event_value));
                     break;
                 }
                 }
             }
             else
             {
-                game_engine_adjust_player_score(killer, infection_kill_variant()->m_time_signed_bytes[0]);
+                game_engine_adjust_player_score(killing_player_index, infection_kill_variant()->m_betrayal_points);
             }
         }
         if (victim_not_zombie)
         {
             if (human_count() == 0)
-                game_results_medal_increment(victim);
-            if ((game_engine_limited_lives_active() && infection_player_get(victim)->lives == 0) || player_is_zombie(killer))
+                award_last_human_bonus(dead_player_index);
+            if ((game_engine_limited_lives_active() && infection_player_get(dead_player_index)->remaining_lives == 0) || player_is_zombie(killing_player_index))
             {
-                statborg->adjust_player_stat(victim, _statborg_entry_infection_time_as_human, (short)get_round_seconds_elapsed(), -1, false);
-                game_results_statistic_increment(victim_absolute_index, _infection_team_none,
+                statborg->adjust_player_stat(dead_player_index, _statborg_entry_infection_round_time_as_human, (short)get_round_seconds_elapsed(), -1, false);
+                game_results_statistic_increment(victim_absolute_index, _game_team_none,
                     _game_results_statistic_infection_time_as_human, get_round_seconds_elapsed());
             }
         }
@@ -902,7 +902,7 @@ void c_infection_engine::player_killed_player(long killer, long assistant, long 
 }
 
 namespace {
-static __forceinline game_engine_infection_state *game_engine_infection_round_state()
+static __forceinline s_infection_globals *game_engine_infection_round_state()
 {
     return &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
 }
@@ -911,18 +911,18 @@ static __forceinline long game_engine_infection_seconds_to_ticks(long seconds)
     return game_tick_rate() * seconds;
 }
 }
-struct vip_s_implicit_geometry_shape;
+struct s_multiplayer_object_boundary_geometry_data;
 
 namespace {
 static __forceinline void game_engine_infection_award_last_human_bonus(long player_index)
 {
     if (player_index != -1)
-        game_results_medal_increment(player_index);
+        award_last_human_bonus(player_index);
 }
 static __forceinline void game_engine_infection_announce_last_human(long player_index)
 {
     s_game_engine_event_data event;
-    infection_initialize_event(11, 4, &event);
+    infection_initialize_event(_game_engine_event_type_infection, _game_engine_infection_event_survive, &event);
     event.cause_player_index = player_index;
     event.cause_team_index = infection_player_get(player_index)->configuration.host.team_index;
     event.effect_player_index = player_index;
@@ -934,53 +934,55 @@ static __forceinline void game_engine_infection_announce_last_human(long player_
 void c_infection_engine::update() const
 {
     if (infection_is_authoritative()) {
-        if (infection_safe_havens_enabled() && (short)g_infection_variant->m_safe_haven_movement_time != 0) {
-            if (--game_engine_infection_round_state()->haven_timer <= 0) {
-                game_engine_infection_round_state()->haven_timer = game_engine_infection_seconds_to_ticks(
-                    (short)g_infection_variant->m_safe_haven_movement_time);
-                game_engine_infection_round_state()->safe_havens.select_area((e_area_cycle_options)(g_infection_variant->m_safe_havens != 2));
-                game_engine_infection_round_state()->haven_players = 0;
-                simulation_action_game_engine_globals_update(768);
-                if (g_infection_variant->m_flags_byte & 1) {
+        if (infection_safe_havens_enabled() && (short)infection_variant->m_safe_haven_movement_time != 0) {
+            if (--game_engine_infection_round_state()->safe_haven_timer <= 0) {
+                game_engine_infection_round_state()->safe_haven_timer = game_engine_infection_seconds_to_ticks(
+                    (short)infection_variant->m_safe_haven_movement_time);
+                game_engine_infection_round_state()->safe_havens.select_area((e_area_cycle_options)(infection_variant->m_safe_havens != c_game_engine_infection_variant::_infection_safe_havens_random));
+                game_engine_infection_round_state()->players_in_safe_haven_bitvector = 0;
+                simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_players_in_safe_haven_bit) | FLAG(_simulation_infection_update_safe_haven_timer_bit));
+                if (infection_variant->m_flags_byte & FLAG(_respawn_on_haven_move_bit)) {
                     c_player_in_game_iterator players;
-                    players.m_iterator.m_iterator.absolute_index = -1;
-                    players.m_iterator.m_iterator.index = -1;
-                    players.m_iterator.m_iterator.data = tls_player_data();
+                    players.m_player_iterator.m_iterator.absolute_index = -1;
+                    players.m_player_iterator.m_iterator.index = -1;
+                    players.m_player_iterator.m_iterator.data = tls_player_data();
                     while (players.next()) {
-                        player_datum *player = (player_datum *)players.m_iterator.m_datum;
+                        player_datum *player = (player_datum *)players.m_player_iterator.m_datum;
                         if (player->respawn_timer > 0) {
                             player->respawn_timer = 0;
-                            player->respawn_seconds = 0;
-                            ::simulation_action_game_engine_player_update((short)players.m_iterator.m_iterator.index, 11);
+                            player->respawn_timer_seconds = 0;
+                            ::simulation_action_game_engine_player_update((short)players.m_player_iterator.m_iterator.index,
+                                FLAG(_simulation_game_engine_player_update_respawn_timer_and_dead_location_bit) |
+                                FLAG(_simulation_game_engine_player_update_shield_traits_bit) | FLAG(_simulation_game_engine_player_update_movement_traits_bit));
                         }
                     }
                 }
             } else {
-                simulation_action_game_engine_globals_update(512);
+                simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_safe_haven_timer_bit));
             }
         }
         if (game_engine_in_round()) {
             long last_human = get_last_human_player_index();
             if (last_human != -1) {
-                if (!game_engine_infection_round_state()->last_human_bonus_awarded) {
+                if (!game_engine_infection_round_state()->emitted_last_man_standing_event) {
                     game_engine_infection_announce_last_human(last_human);
-                    game_engine_infection_round_state()->last_human_bonus_awarded = true;
+                    game_engine_infection_round_state()->emitted_last_man_standing_event = true;
                 }
             } else {
-                game_engine_infection_round_state()->last_human_bonus_awarded = false;
+                game_engine_infection_round_state()->emitted_last_man_standing_event = false;
             }
-            long time_limit = game_engine_infection_seconds_to_ticks(g_infection_variant->get_miscellaneous_options()->get_round_time_limit_minutes()) * 60;
+            long time_limit = game_engine_infection_seconds_to_ticks(infection_variant->get_miscellaneous_options()->get_round_time_limit_minutes()) * 60;
             if (time_limit > 0 && time_limit - infection_game_engine_round_time_get() <= 0) {
                 game_engine_infection_award_last_human_bonus(last_human);
                 end_round();
             } else {
                 long zombies = 0;
                 c_player_in_game_iterator players;
-                players.m_iterator.m_iterator.absolute_index = -1;
-                players.m_iterator.m_iterator.index = -1;
-                players.m_iterator.m_iterator.data = tls_player_data();
+                players.m_player_iterator.m_iterator.absolute_index = -1;
+                players.m_player_iterator.m_iterator.index = -1;
+                players.m_player_iterator.m_iterator.data = tls_player_data();
                 while (players.next()) {
-                    if (player_is_zombie(players.m_iterator.m_iterator.index))
+                    if (player_is_zombie(players.m_player_iterator.m_iterator.index))
                         ++zombies;
                 }
                 if (zombies == 0) {
@@ -997,7 +999,7 @@ void c_infection_engine::update() const
         c_area_set<c_area, 12> *areas = &game_engine_infection_round_state()->safe_havens;
         for (c_area *area = areas->begin(); area != areas->end(); ++area) {
             if (area->is_selected())
-                multiplayer_object_build_boundary_primitive((const vip_s_implicit_geometry_shape *)area, area->get_color(), area->get_object_index());
+                multiplayer_object_submit_boundary((const s_multiplayer_object_boundary_geometry_data *)area, area->get_color(), area->get_object_index());
         }
     }
 }
@@ -1006,32 +1008,32 @@ void c_infection_engine::update() const
 bool c_infection_engine::initialize_for_new_round() const
 {
     if (infection_safe_havens_enabled())
-        game_engine_infection_round_state()->safe_havens.initialize(0x440, 0x1000, _multiplayer_team_designator_none);
+        game_engine_infection_round_state()->safe_havens.initialize(_object_mask_infection_safe_haven, FLAG(_multiplayer_object_infection_safe_area_bit), _multiplayer_team_designator_neutral);
 
-    game_engine_infection_round_state()->last_human_bonus_awarded = false;
+    game_engine_infection_round_state()->emitted_last_man_standing_event = false;
     if (infection_is_authoritative()) {
-        if (game_engine_get_round() == 0 || (unsigned char)g_infection_variant->m_next_zombie == 3) {
-            game_engine_infection_round_state()->zombies = 0;
+        if (game_engine_get_round() == 0 || (unsigned char)infection_variant->m_next_zombie == c_game_engine_infection_variant::_infection_next_zombie_random) {
+            game_engine_infection_round_state()->zombie_bitvector = 0;
             choose_new_zombies(get_initial_zombie_count());
-            game_engine_infection_round_state()->starting_zombies = game_engine_infection_round_state()->zombies;
-            simulation_action_game_engine_globals_update(0xc0);
+            game_engine_infection_round_state()->first_zombie_bitvector = game_engine_infection_round_state()->zombie_bitvector;
+            simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_zombie_bitvector_bit) | FLAG(_simulation_infection_update_first_zombie_bitvector_bit));
         } else {
             c_player_in_game_iterator players;
-            players.m_iterator.m_iterator.absolute_index = -1;
-            players.m_iterator.m_iterator.index = -1;
-            players.m_iterator.m_iterator.data = tls_player_data();
+            players.m_player_iterator.m_iterator.absolute_index = -1;
+            players.m_player_iterator.m_iterator.index = -1;
+            players.m_player_iterator.m_iterator.data = tls_player_data();
             while (players.next()) {
-                long player_index = players.m_iterator.m_iterator.index;
+                long player_index = players.m_player_iterator.m_iterator.index;
                 if (player_is_zombie(player_index))
-                    infection_handle_player_infection(player_index, true);
+                    emit_infection_event(player_index, true);
             }
         }
         compute_zombie_team_bitvector();
-        if (g_infection_variant->m_safe_havens != 0) {
-            game_engine_infection_round_state()->safe_havens.select_area((e_area_cycle_options)(g_infection_variant->m_safe_havens != 2));
-            game_engine_infection_round_state()->haven_timer = game_engine_infection_seconds_to_ticks(
-                (short)g_infection_variant->m_safe_haven_movement_time);
-            simulation_action_game_engine_globals_update(0x200);
+        if (infection_variant->m_safe_havens != c_game_engine_infection_variant::_infection_safe_havens_off) {
+            game_engine_infection_round_state()->safe_havens.select_area((e_area_cycle_options)(infection_variant->m_safe_havens != c_game_engine_infection_variant::_infection_safe_havens_random));
+            game_engine_infection_round_state()->safe_haven_timer = game_engine_infection_seconds_to_ticks(
+                (short)infection_variant->m_safe_haven_movement_time);
+            simulation_action_game_engine_globals_update(FLAG(_simulation_infection_update_safe_haven_timer_bit));
         }
     }
     return true;

@@ -1,6 +1,6 @@
 // graphicslibxbox/rasterizer_geometry.obj: from the records 0x14cec0 0x150210 0x15ec70 0x15f828 0x45a200 0x45a268 0x45a2d0
 // @flags /TP /O2
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x16ece0 render_geometry_get_index_buffer
 #include <xtl.h>
 #include "cache/cache_file_tag_resource_runtime_interface.h"
@@ -17,7 +17,7 @@
 
 
 
-// a base class 0x320 bytes into s_geometry_storage_member: converting a pointer to it checks for null
+// a base class 0x320 bytes into c_thread_safeish_tag_resource_cache: converting a pointer to it checks for null
 
 
 
@@ -88,20 +88,19 @@ bool c_rasterizer::clear_vertex_stream(const c_rasterizer_vertex_buffer *stream)
     return true;
 }
 
-extern "C" c_rasterizer_index_buffer *render_geometry_get_index_buffer(const s_render_geometry *geometry, long entry_index)
+extern "C" c_rasterizer_index_buffer *render_geometry_get_index_buffer(const s_render_geometry *render_geometry, long index_buffer_index)
 {
-    long resource_handle = geometry->api_resource_handle;
-    s_geometry_storage_member *member = &g_geometry_globals.manager->m_resource_cache.m_geometry_storage;
-    s_geometry_second_base *base = member;
+    long resource_handle = render_geometry->api_resource_handle;
+    c_tag_resource_thread_access *base = &g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache;
     const c_tag_resource_cache_file_access_cache *cache = base->m_per_thread_access_cache[get_current_thread_index()];
-    const s_geometry_block *block = static_cast<const s_geometry_block *>(cache->m_resource_values[datum_index_to_absolute_index(resource_handle)]);
-    return block->entries[entry_index].index_buffer;
+    const s_geometry_block *block = static_cast<const s_geometry_block *>(cache->m_cached_resources[datum_index_to_absolute_index(resource_handle)]);
+    return block->entries[index_buffer_index].index_buffer;
 }
 
 bool c_rasterizer_index_buffer_factory_interface::unlock(c_rasterizer_index_buffer *buffer)
 {
     bool result = false;
-    if (restricted_region_locked_for_current_thread(2)) {
+    if (restricted_region_locked_for_current_thread(k_game_state_render_region)) {
         if (c_rasterizer::get_device()) {
             HRESULT unlock_result = buffer->get_d3d_buffer()->Unlock();
             result = unlock_result == S_OK;
@@ -126,7 +125,7 @@ bool c_rasterizer_vertex_buffer_factory_interface::unlock(c_rasterizer_vertex_bu
 {
     bool result = false;
     if (c_rasterizer::get_device() && buffer->get_vertex_count() > 0) {
-        if (restricted_region_locked_for_current_thread(2)) {
+        if (restricted_region_locked_for_current_thread(k_game_state_render_region)) {
             HRESULT unlock_result = buffer->get_d3d_buffer()->Unlock();
             result = unlock_result == S_OK;
         } else {
@@ -144,9 +143,9 @@ bool c_rasterizer_vertex_buffer::create(e_vertex_buffer_declaration declaration,
     c_rasterizer_vertex_buffer *buffer = this;
     long stride = rasterizer_vertex_get_stride_from_declaration(
         &g_rasterizer_vertex_buffer_declarations[declaration]);
-    buffer->m_declaration = (unsigned char)declaration;
-    buffer->m_vertex_count = (unsigned short)count;
-    buffer->m_vertex_stride = stride;
+    buffer->m_declaration_type = (unsigned char)declaration;
+    buffer->m_count = (unsigned short)count;
+    buffer->m_stride = stride;
     D3DVertexBuffer *created = 0;
     if (c_d3d_resource_allocator::create_d3d_vertex_buffer((unsigned char)stride * (unsigned short)count, 0, 0, 1, &created, 0) >= 0) {
         buffer->m_d3d_buffer = created;

@@ -27,9 +27,9 @@ static __forceinline s_cluster_reference ai_scenario_definitions_cluster_referen
     return reference;
 }
 
-s_cluster_reference ai_scenario_find_cluster_index(const real_point3d *point, const real_vector3d *vector)
+s_cluster_reference ai_scenario_find_cluster_index(const real_point3d *position, const real_vector3d *normal)
 {
     real_point3d test_point;
-    point_from_line3d(point, vector, 0.1f, &test_point);
+    point_from_line3d(position, normal, 0.1f, &test_point);
     return ai_scenario_definitions_cluster_reference_from_point(&test_point);
 }

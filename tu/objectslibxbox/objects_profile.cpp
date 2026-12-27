@@ -6,5 +6,5 @@
 // @address 0xf2078 ?valid@c_animation_data@@QBA_NXZ
 bool c_animation_data::valid() const
 {
-    return m_data && m_sizes && m_frame_count > 0 && total_size() > 0;
+    return m_data && m_data_sizes && m_frame_count > 0 && total_size() > 0;
 }

@@ -17,16 +17,23 @@ class c_character_physics_mode_sentinel_datum;
 // Character physics state shared by the active movement modes.
 class c_character_physics_component {
 public:
+    // bits of c_character_physics_component::m_flags
+    enum e_flag
+    {
+        _slipping_bit = 0,
+        _no_contact_with_ground_bit
+    };
+
     // March: get_mode asserts IN_RANGE_INCLUSIVE(m_mode, _mode_first, _mode_last); set_mode skips the dispose
-    // switch when m_mode is 0. Mode 5 is the second sentinel mode (set_mode passes mode==5 to the sentinel
-    // datum's initialize); its name is not attested.
+    // switch when m_mode is 0. Climbing shares the sentinel mode's datum: set_mode tells its
+    // initialize which of the two it is.
     enum e_mode {
         _mode_none = 0,
         _mode_ground = 1,
         _mode_flying = 2,
         _mode_dead = 3,
-        _mode_sentinel = 4,
-        _mode_sentinel_b = 5,
+        _mode_posture = 4,
+        _mode_climbing = 5,
         _mode_melee = 6,
 
         _mode_first = _mode_ground,
@@ -34,8 +41,8 @@ public:
     };
 
     void set_mode(e_mode new_mode);
-    void update(s_character_physics_update_output_datum *output, const s_character_physics_update_input_datum *input);
-    void move(s_character_physics_move_output_datum *output, const s_character_physics_move_input_datum *input);
+    void update(s_character_physics_update_output_datum *physics_output, const s_character_physics_update_input_datum *physics_input);
+    void move(s_character_physics_move_output_datum *physics_output, const s_character_physics_move_input_datum *physics_input);
     void snap_facing(real_vector3d *forward, real_vector3d *up, const s_character_physics_update_input_datum *input);
 
     // March: physics\character_physics.cpp:53 (ASSERT m_object_index!=NONE after the stores)
@@ -50,7 +57,7 @@ public:
 
     __forceinline bool is_sentinel_mode() const {
         e_mode mode = get_mode();
-        return mode == _mode_sentinel || mode == _mode_sentinel_b;
+        return mode == _mode_posture || mode == _mode_climbing;
     }
 
     // March: lbz 3(this); != 0
@@ -58,19 +65,19 @@ public:
 
     __forceinline c_character_physics_mode_ground_datum *get_mode_ground()
     {
-        return reinterpret_cast<c_character_physics_mode_ground_datum *>(m_storage);
+        return reinterpret_cast<c_character_physics_mode_ground_datum *>(m_character_physics_mode_datum_buffer);
     }
     __forceinline c_character_physics_mode_flying_datum *get_mode_flying() { return &m_flying; }
     __forceinline c_character_physics_mode_dead_datum *get_mode_dead() { return &m_dead; }
     __forceinline c_character_physics_mode_sentinel_datum *get_mode_sentinel()
     {
-        return reinterpret_cast<c_character_physics_mode_sentinel_datum *>(m_storage);
+        return reinterpret_cast<c_character_physics_mode_sentinel_datum *>(m_character_physics_mode_datum_buffer);
     }
     __forceinline c_character_physics_mode_melee_datum *get_mode_melee() { return &m_melee; }
 
 private:
-    void update_animation(s_character_physics_update_output_datum *output,
-        const s_character_physics_update_input_datum *input);
+    void update_animation(s_character_physics_update_output_datum *physics_output,
+        const s_character_physics_update_input_datum *physics_input);
     // March: physics\character_physics.cpp:431 (counter = game_seconds_to_ticks_round(k_collision_damage_immunity_duration))
     void ping_collision_damage_immunity_counter();
 
@@ -85,7 +92,7 @@ public:
         c_character_physics_mode_dead_datum m_dead;
         c_character_physics_mode_melee_datum m_melee;
         // Ground and sentinel need raw storage: their datums have non-trivial constructors.
-        char m_storage[0x7c - 0x08];
+        char m_character_physics_mode_datum_buffer[0x7c - 0x08];
     };
 };
 

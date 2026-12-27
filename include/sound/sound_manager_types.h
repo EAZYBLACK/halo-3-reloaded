@@ -12,16 +12,16 @@ struct s_sound_listener
 {
     long header_signature; // 'lshd', set by sound_initialize
     s_location location;
-    short water_material_type;
+    short raw_underwater_material_type_index;
     bool valid;
-    bool default_acoustics;
+    bool underwater;
     real_matrix4x3 matrix;
     real_vector3d velocity;
     long footer_signature; // 'lsft'
 };
 
 // Transmission queries use a compact listener, distinct from manager records.
-struct s_game_sound_transmission_listener
+struct s_sound_transmission_listener
 {
     long listener_index;
     real_point3d position;
@@ -31,16 +31,16 @@ struct s_game_sound_transmission_listener
 struct s_sound_azimuth_image
 {
     real_bounds azimuth;
-    float spread;
-    float base_volume;
+    float pitch_factor;
+    float gain_fraction;
 };
 
 struct s_sound_manager_reverb
 {
-    float inverse_cutoff;
-    float scale;
-    long definition_index;
-    s_sound_azimuth_image image;
+    float interpolation_speed;
+    float reverb_gain;
+    long sound_environment_index;
+    s_sound_azimuth_image azimuth_image;
 };
 
 struct s_sound_manager_reverbs
@@ -58,47 +58,47 @@ struct s_sound_manager_environment
 // Status bitmaps and runtime reverb state are read by sound_manager.cpp.
 struct s_sound_manager_globals
 {
-    unsigned long free_sources[7];
-    long channel_type_first_source[5];
-    long channel_type_last_source[5];
-    unsigned long free_voices[7];
+    unsigned long available_sources[7];
+    long source_first_indices[5];
+    long source_one_past_last_indices[5];
+    unsigned long available_voices[7];
     unsigned long used_sources[7];
     unsigned long used_voices[7];
-    bool initialized;
-    bool enabled;
+    bool fully_initialized;
     bool active;
+    bool game_active;
     bool paused;
-    bool sounds_locked;
-    bool updating;
-    bool update_frame;
-    union { bool ducking_suppressed; bool bink_playing; };
-    union { unsigned char update_flags; unsigned char flip_flop; };
-    long reset_time;
-    long time;
+    bool idling;
+    bool recursion_lock;
+    bool sound_completed_frame;
+    bool custom_music_playing;
+    unsigned char flip_flop;
+    long system_render_time;
+    long render_time;
     s_sound_listener listeners[4];
     union
     {
-        s_sound_manager_reverbs reverbs;
-        s_sound_manager_environment environment;
+        s_sound_manager_reverbs desired_environment_reverbs;
+        s_sound_manager_environment desired_environment;
     };
-    c_static_array<s_sound_manager_reverb, 2> runtime_reverbs;
-    float reverb_rate;
-    bool started;
-    float master_gain;
+    c_static_array<s_sound_manager_reverb, 2> active_reverbs;
+    float seconds_elapsed;
+    bool should_update_time;
+    float game_fade_scale;
     // Campaign master-gain fades. The delays count down in milliseconds; the fade-out delay is -1 until a lost game
     // arms it. The three times (seconds) are the sound mix's global solo-player fade settings.
-    long fade_in_delay_milliseconds;
-    long fade_out_delay_milliseconds;
-    float solo_player_fade_out_delay;
-    float solo_player_fade_out_time;
-    float solo_player_fade_in_time;
-    long ducker;
-    float ducker_time;
-    long previous_ducker;
-    float previous_ducker_time;
+    long game_silence_timer;
+    long game_fade_timer;
+    float game_fade_delay;
+    float game_fade_out_time;
+    float game_fade_in_time;
+    long active_ducker_type;
+    float active_ducker_time;
+    long last_ducker_type;
+    float last_ducker_inactive_time;
     short channel_count;
     short voice_count;
-    float timeline_duck;
+    float additional_occlusion_multiplier;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
@@ -106,18 +106,18 @@ typedef char sound_listener_size[(sizeof(s_sound_listener) == 0x50) ? 1 : -1];
 typedef char sound_listener_location_offset[(offsetof(s_sound_listener, location) == 4) ? 1 : -1];
 typedef char sound_listener_valid_offset[(offsetof(s_sound_listener, valid) == 0xa) ? 1 : -1];
 typedef char sound_listener_matrix_offset[(offsetof(s_sound_listener, matrix) == 0xc) ? 1 : -1];
-typedef char sound_manager_reset_time_offset[(offsetof(s_sound_manager_globals, reset_time) == 0xa4) ? 1 : -1];
+typedef char sound_manager_system_render_time_offset[(offsetof(s_sound_manager_globals, system_render_time) == 0xa4) ? 1 : -1];
 typedef char sound_manager_listeners_offset[(offsetof(s_sound_manager_globals, listeners) == 0xac) ? 1 : -1];
-typedef char sound_manager_reverbs_offset[(offsetof(s_sound_manager_globals, reverbs) == 0x1ec) ? 1 : -1];
-typedef char sound_manager_started_offset[(offsetof(s_sound_manager_globals, started) == 0x264) ? 1 : -1];
-typedef char sound_manager_ducker_offset[(offsetof(s_sound_manager_globals, ducker) == 0x280) ? 1 : -1];
-typedef char sound_manager_timeline_offset[(offsetof(s_sound_manager_globals, timeline_duck) == 0x294) ? 1 : -1];
+typedef char sound_manager_desired_environment_reverbs_offset[(offsetof(s_sound_manager_globals, desired_environment_reverbs) == 0x1ec) ? 1 : -1];
+typedef char sound_manager_should_update_time_offset[(offsetof(s_sound_manager_globals, should_update_time) == 0x264) ? 1 : -1];
+typedef char sound_manager_active_ducker_type_offset[(offsetof(s_sound_manager_globals, active_ducker_type) == 0x280) ? 1 : -1];
+typedef char sound_manager_timeline_offset[(offsetof(s_sound_manager_globals, additional_occlusion_multiplier) == 0x294) ? 1 : -1];
 #endif
 
 typedef char sound_manager_globals_size[(sizeof(s_sound_manager_globals) == 0x298) ? 1 : -1];
 typedef char sound_manager_used_sources_offset[(offsetof(s_sound_manager_globals, used_sources) == 0x60) ? 1 : -1];
 typedef char sound_manager_used_voices_offset[(offsetof(s_sound_manager_globals, used_voices) == 0x7c) ? 1 : -1];
-typedef char sound_manager_runtime_reverbs_offset[(offsetof(s_sound_manager_globals, runtime_reverbs) == 0x228) ? 1 : -1];
-typedef char sound_manager_master_gain_offset[(offsetof(s_sound_manager_globals, master_gain) == 0x268) ? 1 : -1];
+typedef char sound_manager_active_reverbs_offset[(offsetof(s_sound_manager_globals, active_reverbs) == 0x228) ? 1 : -1];
+typedef char sound_manager_game_fade_scale_offset[(offsetof(s_sound_manager_globals, game_fade_scale) == 0x268) ? 1 : -1];
 
 #endif // SOUND_SOUND_MANAGER_TYPES_H

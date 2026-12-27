@@ -8,9 +8,9 @@ static __forceinline void object_cause_damage_simple(s_damage_data *damage_data,
     object_cause_damage(damage_data, object_index, -1, -1, -1, 0);
 }
 
-static __forceinline long damage_reporting_info_get_type(unsigned char reporting_info)
+static __forceinline long damage_reporting_info_get_type(unsigned char damage_reporting_info)
 {
-    return reporting_info >> 2;
+    return damage_reporting_info >> 2;
 }
 
 #endif // OBJECTS_DAMAGE_INLINE_H

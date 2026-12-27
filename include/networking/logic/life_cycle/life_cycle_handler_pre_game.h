@@ -21,10 +21,10 @@ public:
     virtual void update();
     virtual e_life_cycle_state_transition_type update_for_state_transition();
 private:
-    unsigned long m_last_countdown_update;
-    long m_last_countdown;
-    long m_entry_state; // Cleared on enter.
-    void reset_map_request();
+    unsigned long m_last_countdown_timestamp;
+    long m_last_countdown_timer;
+    long m_game_start_timestamp; // Cleared on enter.
+    void clean_disallowed_parameters();
     void leader_update_countdown();
     void host_update_countdown();
     void matchmaking_host_update();

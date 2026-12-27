@@ -35,7 +35,7 @@ void replay_contacts() {
         assert(scan("%d %d %d",&id,&contacts,&requests)==3);
         assert(id==index && contacts==c.contacts && requests==c.requests);
         reset();
-        effect.damage.damage_lower_bound=c.low;
+        effect.damage.damage_minimum=c.low;
         effect.damage.damage_upper_bound={c.high,c.high};
         float scale=-1, distance=-1;
         int shot_id=NONE;
@@ -62,13 +62,13 @@ void replay_contacts() {
             set_shooter_team(team);
             shot.shot_id=short(shot_id);
             shot.flags=flags;
-            shot.scale[0]=scale;
-            shot.scale[1]=shield_scale;
-            shot.scale[2]=multiplier;
-            shot.distance=radial;
-            shot.position=shot.origin={distance,0,0};
+            shot.scales[0]=scale;
+            shot.scales[1]=shield_scale;
+            shot.scales[2]=multiplier;
+            shot.area_of_effect_distance=radial;
+            shot.epicenter=shot.origin={distance,0,0};
             shot.direction={{direction,0,0}};
-            shot.reporting_info=static_cast<unsigned char>(reporting);
+            shot.damage_reporting_info=static_cast<unsigned char>(reporting);
             real_vector3d plane{{normal,0,0}};
             object_cause_damage(&shot,0,NONE,NONE,area ? NONE : 0,area ? nullptr : &plane);
             assert(shot.shot_id==NONE && seen.shots==i+1);

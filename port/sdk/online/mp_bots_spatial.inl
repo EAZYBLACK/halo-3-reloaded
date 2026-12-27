@@ -247,7 +247,7 @@ static void spatial_observe(int player, long now)
         t = {};
         return;
     }
-    const real_point3d &pos = u->object.position;
+    const real_point3d &pos = u->object.relative_position;
     if (t.unit != p.unit || now <= t.tick || now - t.tick > 6 || vec_dist_sq(t.last, pos) > 4.0f)
         t = {};
     t.unit = p.unit;

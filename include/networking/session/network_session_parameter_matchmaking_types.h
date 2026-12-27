@@ -10,48 +10,58 @@ struct s_network_session_parameter_matchmaking_rematch_team_data
 {
     long host_peer_index;
     unsigned long rematch_peer_mask;
-    bool join_data_valid;
+    bool host_join_data_valid;
     s_transport_session_description host_description;
 };
 
 struct s_network_session_parameter_matchmaking_rematch_data
 {
-    unsigned long team_rematch_mask;
-    s_network_session_parameter_matchmaking_rematch_team_data teams[16];
+    unsigned long team_valid_mask;
+    s_network_session_parameter_matchmaking_rematch_team_data team_data[16];
 };
 typedef char network_session_parameter_matchmaking_rematch_data_size_check[(sizeof(s_network_session_parameter_matchmaking_rematch_data) == 1156) ? 1 : -1];
-typedef char network_session_parameter_matchmaking_rematch_teams_offset[(offsetof(s_network_session_parameter_matchmaking_rematch_data, teams) == 4) ? 1 : -1];
+typedef char network_session_parameter_matchmaking_rematch_team_data_offset[(offsetof(s_network_session_parameter_matchmaking_rematch_data, team_data) == 4) ? 1 : -1];
 
-struct s_network_session_matchmaking_hopper_category
+struct s_network_session_matchmaking_hopper_custom_category
 {
-    unsigned short identifier;
-    unsigned short hopper_count;
+    unsigned short category_identifier;
+    unsigned short category_image_index;
     char name[32];
 };
-typedef char network_session_hopper_category_count_offset[(offsetof(s_network_session_matchmaking_hopper_category, hopper_count) == 2) ? 1 : -1];
+typedef char network_session_hopper_category_count_offset[(offsetof(s_network_session_matchmaking_hopper_custom_category, category_image_index) == 2) ? 1 : -1];
 
-struct s_network_session_matchmaking_hopper_description
+struct s_network_session_matchmaking_hopper_for_list
 {
-    unsigned short identifier;
+    unsigned short hopper_identifier;
     unsigned short category_identifier;
-    unsigned char rich_presence_context_id;
-    long image_index;
-    bool is_visible;
-    bool is_playable;
-    bool is_ranked;
-    bool experience_penalty_enabled;
+    unsigned char presence_hopper_identifier;
+    long hopper_image_index;
+    bool is_hopper_visible;
+    bool is_hopper_playable;
+    bool is_hopper_ranked;
+    bool has_xp_penalty;
     char name[32];
+};
+
+// values of s_network_session_matchmaking_hopper_list::hopper_load_status, c_gui_screen_pregame_lobby_matchmaking::m_last_hopper_catalog_load_status
+enum e_network_file_load_status
+{
+    _network_file_load_none = 0,
+    _network_file_load_in_progress,
+    _network_files_load_complete,
+    _network_files_load_error,
+    k_network_file_load_count
 };
 
 struct s_network_session_matchmaking_hopper_list
 {
     long hopper_load_status;
-    long membership_update_number;
-    unsigned long category_populated_mask;
-    long category_count;
-    s_network_session_matchmaking_hopper_category categories[4];
+    long session_membership_version;
+    unsigned long visible_category_mask;
+    long custom_category_count;
+    s_network_session_matchmaking_hopper_custom_category hopper_categories[4];
     long hopper_count;
-    s_network_session_matchmaking_hopper_description hoppers[32];
+    s_network_session_matchmaking_hopper_for_list hoppers[32];
 };
 typedef char network_session_matchmaking_hopper_list_size_check[(sizeof(s_network_session_matchmaking_hopper_list) == 1700) ? 1 : -1];
 
@@ -81,23 +91,23 @@ struct s_network_session_matchmaking_hopper
     bool veto_allowed;
     bool rematch_allowed;
     bool team_game;
-    long trueskill_draw_probability;
-    float trueskill_beta_performance_variation;
-    float trueskill_tau_dynamics_factor;
+    long draw_probability;
+    float beta;
+    float tau;
     long experience_base_increment;
     long experience_penalty_decrement;
     bool require_hosts_on_multiple_teams;
-    unsigned long system_seconds;
+    unsigned long selection_time;
     long maximum_party_size;
-    long rematch_timer;
+    long rematch_countdown_timer;
     long repeated_opponents_to_consider_for_penalty;
     long repeated_opponents_experience_threshold;
     long repeated_opponents_skill_throttle_start;
     long repeated_opponents_skill_throttle_stop;
-    long stats_write;
-    long language_filter;
-    long country_code_filter;
-    bool gamerzone_filter;
+    long pre_match_voice_configuration;
+    long in_match_voice_configuration;
+    long post_match_voice_configuration;
+    bool restrict_open_channel;
 };
 typedef char network_session_matchmaking_hopper_size_check[(sizeof(s_network_session_matchmaking_hopper) == 76) ? 1 : -1];
 
@@ -122,6 +132,18 @@ struct s_replicated_life_cycle_matchmaking_progress_assembling_match
     long qos_listener_data_replies_sent;
 };
 
+// values of s_replicated_life_cycle_matchmaking_progress_configuring_match::state
+enum e_matchmaking_configuring_match_state
+{
+    _matchmaking_configuring_match_loading = 0,
+    _matchmaking_configuring_match_veto,
+    _matchmaking_configuring_match_vetoed_loading,
+    _matchmaking_configuring_match_countdown,
+    _matchmaking_configuring_match_veto_failed_countdown,
+    _matchmaking_configuring_match_vetoed_countdown,
+    k_matchmaking_configuring_match_state_count
+};
+
 struct s_replicated_life_cycle_matchmaking_progress_configuring_match
 {
     long state;
@@ -129,23 +151,23 @@ struct s_replicated_life_cycle_matchmaking_progress_configuring_match
     long countdown_timer;
     long current_veto_count;
     long max_veto_count;
-    long game_map_index;
-    bool load_failure_encountered;
+    long current_game_map_index;
+    bool encountered_load_failure;
 };
 
 struct s_replicated_life_cycle_progress_post_match
 {
     bool countdown_running;                         // March encode "countdown-running"
-    long countdown;                                 // March encode "countdown"
+    long countdown_timer;                                 // March encode "countdown"
 };
 
 struct s_replicated_life_cycle_matchmaking_progress
 {
-    long type;                                      // March "progress-type"
+    long progress_type;                                      // March "progress-type"
     union
     {
-        s_replicated_life_cycle_matchmaking_progress_searching_for_match searching_for_match;
-        s_replicated_life_cycle_matchmaking_progress_assembling_match assembling_match;
+        s_replicated_life_cycle_matchmaking_progress_searching_for_match searching;
+        s_replicated_life_cycle_matchmaking_progress_assembling_match assembling;
         s_replicated_life_cycle_matchmaking_progress_configuring_match configuring_match;
         s_replicated_life_cycle_progress_post_match post_match;
     };
@@ -169,8 +191,8 @@ typedef char replicated_life_cycle_matchmaking_progress_search_criteria_size_che
     == 36) ? 1 : -1];
 struct s_matchmaking_single_hopper_statistics
 {
-    long total_population;                          // user_interface_matchmaking.cpp, gui_screen_pregame_lobby_matchmaking.cpp
-    long hopper_population;                         // the postgame lobby shows it as the hopper's player count
+    long total_online_population;                          // user_interface_matchmaking.cpp, gui_screen_pregame_lobby_matchmaking.cpp
+    long current_hopper_population;                         // the postgame lobby shows it as the hopper's player count
 };
 
 #endif

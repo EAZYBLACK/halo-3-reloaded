@@ -1,4 +1,4 @@
-// @address 0x8e64e4 g_network_session_parameter_message_types
+// @address 0x8e64e4 g_network_session_parameter_type_collection
 // networkinglibxbox/network_globals.obj: from the records 0x8efe8 0x8f2b8 0x8f578 0x94ac8 0x122e40 0x3a3cb8 0x3a46e8 0x3a4b10 0x3a4b38
 // @flags /TP /O2 /J /Oc
 #include <xtl.h>
@@ -123,10 +123,11 @@
 #include "networking/logic/network_leaderboard_globals_types.h"
 #include "networking/messages/network_messages_session_parameters.h"
 #include "networking/messages/network_messages_synchronous_results.h"
+#include "networking/session/session_game_start_error_types.h"
 // @split_bss
 // @shared_bss 0x828274e0..0x8282be60
 // @shared_bss 0x828e64a4..0x828e64c8
-// Tail 0x828c446c..0x828c4470 unpooled: g_webstats_enabled is defined
+// Tail 0x828c446c..0x828c4470 unpooled: g_webstats_globals_initialized is defined
 // native-extern in network_webstats.cpp (shared ranges forbid native
 // storage); wpl places it by name via data-owners.tsv.
 // @shared_bss_zero_gaps
@@ -178,7 +179,7 @@ struct s_network_interfaces
 // match: 0x3b9b48: pooled online globals must share g_online_cached_users as their base anchor.
 struct network_globals_online_initialization_view
 {
-    online_xenon_user_state users[4];
+    s_online_user_globals users[4];
     real_orientation giant_scratch_orientations[255];
     s_simulation_globals simulation;
     s_achievement_globals achievements;
@@ -189,8 +190,8 @@ struct network_globals_online_initialization_view
     s_voice_interface_globals voice;
     __declspec(align(8)) s_online_url_name_globals url;
     s_transport_qos_globals qos;
-    s_bandwidth_globals bandwidth;
-    s_available_squad_globals searches;
+    s_network_bandwidth_globals bandwidth;
+    s_network_search_globals searches;
     s_online_lsp_globals lsp;
     s_network_broadcast_search_globals broadcast;
 };
@@ -211,7 +212,7 @@ typedef char network_globals_online_broadcast_offset[(offsetof(network_globals_o
 struct network_globals_online_initialization_view
 {
     s_transport_globals &transport;
-    s_bandwidth_globals &bandwidth;
+    s_network_bandwidth_globals &bandwidth;
     s_network_broadcast_search_globals &broadcast;
 };
 #endif
@@ -222,7 +223,7 @@ struct s_network_observer_setup_result
     c_network_observer *observer;
 };
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 
 class c_network_message_handler;
 
@@ -253,31 +254,31 @@ void network_receive(void)
     if (network_globals.initialized)
     {
         network_globals.entered = true;
-        g_network_time_globals.enabled = true;
-        g_network_time_globals.time = GetTickCount();
+        network_time_globals.time_locked = true;
+        network_time_globals.time_locked_timestamp = GetTickCount();
         network_link_process_incoming_packets(reinterpret_cast<void *>(g_network_link));
-        g_network_time_globals.enabled = false;
-        g_network_time_globals.time = GetTickCount();
+        network_time_globals.time_locked = false;
+        network_time_globals.time_locked_timestamp = GetTickCount();
         network_globals.entered = false;
     }
 }
 
 static __forceinline bool network_send_mode_is_custom(long mode)
 {
-    return mode == 7 || mode == 8;
+    return mode == _simulation_world_type_distributed_authority || mode == _simulation_world_type_distributed_client;
 }
 
 static __forceinline bool network_send_mode_allows_object(long mode)
 {
-    return mode != 4 && mode != 6 && mode != 8;
+    return mode != _simulation_world_type_synchronous_game_client && mode != _simulation_world_type_synchronous_playback_client && mode != _simulation_world_type_distributed_client;
 }
 
 void network_send(void)
 {
     if (network_globals.initialized) {
         network_globals.entered = true;
-        g_network_time_globals.enabled = 1;
-        g_network_time_globals.time = GetTickCount();
+        network_time_globals.time_locked = 1;
+        network_time_globals.time_locked_timestamp = GetTickCount();
 #if defined(_XBOX) && !defined(__clang__)
         s_network_send_state &interfaces = g_network_send_state;
         for (int i = 0; i < 3; i++)
@@ -288,10 +289,10 @@ void network_send(void)
             network_session_idle(&network_life_cycle_session_storage()[i]);
         c_network_observer::monitor(network_life_cycle_observer_storage());
 #endif
-        if (!simulation_globals_get()->aborted) {
+        if (!simulation_globals_get()->simulation_aborted) {
             c_simulation_world *session = simulation_globals_get()->world;
             long mode = session->m_world_type;
-            if (mode != 0 && simulation_starting_up() && network_send_mode_is_custom(mode) && network_send_mode_allows_object(mode))
+            if (mode != _simulation_world_type_none && game_in_progress() && network_send_mode_is_custom(mode) && network_send_mode_allows_object(mode))
                 session->m_distributed_world->m_entity_database.process_pending_updates();
         }
 #if defined(_XBOX) && !defined(__clang__)
@@ -302,8 +303,8 @@ void network_send(void)
         g_network_link->process_all_channels();
         network_globals_gateway_storage()->send_all_pending_messages();
 #endif
-        g_network_time_globals.enabled = 0;
-        g_network_time_globals.time = GetTickCount();
+        network_time_globals.time_locked = 0;
+        network_time_globals.time_locked_timestamp = GetTickCount();
         network_globals.entered = false;
     }
 }
@@ -311,14 +312,14 @@ void network_send(void)
 // --- 0x8f578 transport transition ---
 
 
-// @address 0x9f440 network_update_transport
+// @address 0x9f440 transport_global_update
 
-void network_update_transport(void)
+void transport_global_update(void)
 {
-    if (transport_startup_state.initialized) {
+    if (transport_globals.initialized) {
         bool available = transport_network_available();
-        if (transport_startup_state.network_available != available) {
-            transport_startup_state.network_available = available;
+        if (transport_globals.network_available != available) {
+            transport_globals.network_available = available;
             if (available)
                 transport_startup();
             else
@@ -331,7 +332,7 @@ void network_update_transport(void)
 extern "C" {
 // match: 0x3b9b48: this unit owns the shared cache that anchors the pooled online initialization globals.
 // @address 0x8274e0 g_online_cached_users
-online_xenon_user_state g_online_cached_users[4];
+s_online_user_globals g_online_cached_users[4];
 }
 
 // XUSER_SIGNIN_INFO
@@ -345,7 +346,7 @@ s_transport_security_globals g_transport_security_globals;
 
 static __forceinline const s_machine_identifier *transport_unique_identifier_get()
 {
-    return &g_transport_security_globals.local_machine_identifier;
+    return &g_transport_security_globals.local_unique_identifier;
 }
 // The final mix of fast_checksum_buffer (Bob Jenkins' lookup3).
 static __forceinline void fast_checksum_finalize(unsigned long &a, unsigned long &b, unsigned long &c)
@@ -411,8 +412,8 @@ static __forceinline unsigned __int64 online_user_make_identifier(unsigned long 
 #else
     unsigned long id_word0;
     unsigned short id_half2;
-    memcpy(&id_word0, identifier.bytes, sizeof(id_word0));
-    memcpy(&id_half2, identifier.bytes + 4, sizeof(id_half2));
+    memcpy(&id_word0, identifier.identifier, sizeof(id_word0));
+    memcpy(&id_half2, identifier.identifier + 4, sizeof(id_half2));
     a += id_word0;
     b += id_half2;
 #endif
@@ -433,7 +434,7 @@ void network_update_online_users(void)
     // Privilege 253 supplements the named XDK privilege checks.
     BOOL privilege_result;
     for (long user_index = 0; user_index < 4; user_index++) {
-        online_xenon_user_state *entry = &g_online_cached_users[user_index];
+        s_online_user_globals *entry = &g_online_cached_users[user_index];
         bool no_guest = false;
         long query_user = user_index;
         s_signin_info signin;
@@ -445,11 +446,11 @@ void network_update_online_users(void)
             if (status == 0)
                 signin.xuid = sponsor.xuid;
             if (XUserCheckPrivilege(query_user, (XPRIVILEGE_TYPE)253, &privilege_result) == 0)
-                no_guest = entry->online_enabled && privilege_result == 0;
+                no_guest = entry->is_online_enabled && privilege_result == 0;
         }
         if (status == 0) {
             bool changed = false;
-            if (signin.xuid != entry->offline_xuid
+            if (signin.xuid != entry->local_xuid
                 || ((signin.flags & 2) != 0 && entry->guest_number == -1))
                 changed = true;
             else if ((signin.flags & 2) == 0 && entry->guest_number != -1)
@@ -471,30 +472,30 @@ void network_update_online_users(void)
             ascii_string_to_wchar_string(signin.name, entry->gamertag, 16, 0);
             bool live = (signin.flags & 1) != 0;
             long state = signin.signin_state;
-            entry->offline_xuid = signin.xuid;
-            entry->signed_in = true;
-            entry->silver_or_gold = live;
+            entry->local_xuid = signin.xuid;
+            entry->is_signed_in = true;
+            entry->is_silver_or_gold_xbox_live = live;
             if (state == 2) {
                 if (overlapped_get_signin_info(user_index, 1, &sponsor) == 0)
                     entry->online_xuid = sponsor.xuid;
                 if (XUserCheckPrivilege(user_index, XPRIVILEGE_MULTIPLAYER_SESSIONS, &privilege_result) == 0) {
-                    entry->online_enabled = privilege_result == 1;
-                    if (!entry->online_enabled) {
+                    entry->is_online_enabled = privilege_result == 1;
+                    if (!entry->is_online_enabled) {
                         bool valid_slot = false;
-                        if (controller_globals().controllers[user_index].user_index >= 0 && controller_globals().controllers[user_index].user_index < 4)
-                            valid_slot = g_network_session_interface_local_users[controller_globals().controllers[user_index].user_index].state == 2;
+                        if (controller_globals().controller[user_index].m_user_index >= 0 && controller_globals().controller[user_index].m_user_index < 4)
+                            valid_slot = g_network_session_interface_local_users[controller_globals().controller[user_index].m_user_index].state == _network_session_interface_user_state_zombie;
                         if (valid_slot)
                             attention = true;
                     }
                 }
                 if (entry->guest_number == -1) {
                     if (XUserCheckPrivilege(user_index, (XPRIVILEGE_TYPE)253, &privilege_result) == 0)
-                        entry->online_restricted = entry->online_enabled && privilege_result == 0;
+                        entry->is_free_live_gold = entry->is_online_enabled && privilege_result == 0;
                 } else {
-                    entry->online_restricted = no_guest;
+                    entry->is_free_live_gold = no_guest;
                 }
-            } else if (!live || online_local_xuid_is_online_enabled()) {
-                entry->online_enabled = false;
+            } else if (!live || online_is_connected_to_live()) {
+                entry->is_online_enabled = false;
             }
             if (XUserCheckPrivilege(query_user, XPRIVILEGE_USER_CREATED_CONTENT, &privilege_result) == 0 && privilege_result == 0) {
                 online_allowed = false;
@@ -502,7 +503,7 @@ void network_update_online_users(void)
                     live_allowed = false;
             }
         } else {
-            if (entry->signed_in) {
+            if (entry->is_signed_in) {
                 memset(entry, 0, sizeof(*entry));
                 transport_secure_random(8, (unsigned char *)&entry->player_identifier);
                 if (entry->player_identifier == 0)
@@ -511,75 +512,75 @@ void network_update_online_users(void)
         }
     }
     for (long i = 0; i < 4; i++) {
-        online_xenon_user_state *user = &g_online_cached_users[i];
-        user->can_use_file_share = online_allowed;
-        user->can_use_friends_user_created_content = live_allowed;
-        if (attention && user->signed_in && user->silver_or_gold)
-            user->online_enabled = false;
+        s_online_user_globals *user = &g_online_cached_users[i];
+        user->is_user_created_content_allowed = online_allowed;
+        user->is_friend_created_content_allowed = live_allowed;
+        if (attention && user->is_signed_in && user->is_silver_or_gold_xbox_live)
+            user->is_online_enabled = false;
     }
 }
 
 // @address 0x9f178 network_update
 extern "C" void network_update(void)
 {
-    network_update_transport();
+    transport_global_update();
     if (network_globals.initialized)
     {
         network_globals.entered = true;
-        g_network_time_globals.enabled = true;
-        g_network_time_globals.time = GetTickCount();
+        network_time_globals.time_locked = true;
+        network_time_globals.time_locked_timestamp = GetTickCount();
         network_configuration_update();
         network_bandwidth_update();
         network_broadcast_search_update();
         network_recruiting_search_update();
-        ((c_session_tracker *)&session_tracker_globals)->update();
+        session_tracker_globals.session_tracker.update();
         network_session_interface_update();
         network_join_update();
         if (g_network_life_cycle_globals.initialized)
         {
             multiplayer_game_hopper_update();
             g_network_life_cycle_globals.manager.update();
-            if ((long)main_globals.recursion_count == 0)
+            if ((long)main_globals.main_loop_pregame_entered == 0)
             {
-                g_qos_reply_manager_globals.live_service_qos.update();
-                g_qos_reply_manager_globals.squad_session_qos_reply.update();
-                g_qos_reply_manager_globals.group_session_qos_reply.update();
+                g_logic_qos_reply_manager_globals.live_service_qos.update();
+                g_logic_qos_reply_manager_globals.squad_qos_reply_manager.update();
+                g_logic_qos_reply_manager_globals.group_qos_reply_manager.update();
             }
         }
-        network_banhammer_update_map_manifest();
+        network_banhammer_update_map_file_manifest();
         network_banhammer_update_machine();
         network_banhammer_update_controllers();
-        network_banhammer_find_cheaters_in_session();
+        network_banhammer_find_cheaters_in_current_session();
         network_banhammer_report_on_cheaters();
-        network_banhammer_update_banned_sessions();
+        network_banhammer_update_live_ban();
         for (unsigned long session_index = 0; session_index < 8; ++session_index)
         {
-            unsigned long flags = online_session_manager_globals.sessions[session_index].flags;
-            if ((flags & (1ul << _online_managed_session_created_bit)))
+            unsigned long flags = online_session_manager_globals.managed_sessions[session_index].flags;
+            if ((flags & (1ul << _online_managed_session_allocated_bit)))
                 managed_session_process_pending_operations(session_index);
         }
         network_update_online_users();
         voice_update();
         network_leaderboard_remove_users();
-        parse_player_gamertag_string();
+        network_leaderboard_add_users();
         network_leaderboard_update_leaderboards();
         network_leaderboard_update_queries();
         network_leaderboard_update_writes_in_progress();
-        network_session_update_team_indices();
-        if (network_arbitration_globals.status == 1)
+        network_leaderboard_update_highest_skill();
+        if (network_arbitration_globals.arbitration_status == _network_arbitration_status_registration_in_progress)
         {
-            switch (g_online_arbitration_globals.registration->get_task_state())
+            switch (g_online_arbitration_globals.arbitration_overlapped_task->get_task_state())
             {
-            case 0:
-            case 5:
-                network_arbitration_globals.status = 3;
+            case _overlapped_task_state_none:
+            case _overlapped_task_state_failed:
+                network_arbitration_globals.arbitration_status = _network_arbitration_status_registration_failed;
                 break;
-            case 1:
-            case 2:
-            case 3:
+            case _overlapped_task_state_starting:
+            case _overlapped_task_state_pending:
+            case _overlapped_task_state_completing:
                 break;
-            case 4:
-                network_arbitration_globals.status = 2 + !online_arbitration_registration_get_result(&network_arbitration_globals.result);
+            case _overlapped_task_state_succeeded:
+                network_arbitration_globals.arbitration_status = 2 + !online_arbitration_registration_get_result(&network_arbitration_globals.registration_result);
                 break;
             default:
                 // match: 0x9f178: unreachable hint omits dead branch check
@@ -591,17 +592,17 @@ extern "C" void network_update(void)
         if (storage_manifest)
             network_storage_manifest_update(storage_manifest);
         network_storage_cache_update(&g_network_storage_cache);
-        network_webstats_update_upload_state();
+        network_webstats_update();
         online_guide_update_gamercard_dynamic_actions();
         online_guide_update_get_game_details();
-        online_guide_update_service_record();
+        online_guide_update_get_service_record();
         g_rich_presence_manager.update();
         g_online_file_manager.update();
-        long last_time = g_network_request_cache_globals.first_entry_time;
-        unsigned long now = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
-        if ((long)(now - last_time) > g_network_configuration.request_cache_clear_interval)
+        long last_time = g_network_request_cache_globals.time_of_first_entry_add;
+        unsigned long now = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
+        if ((long)(now - last_time) > g_network_configuration.master_catalog_file_download_interval_msec)
             memset(&g_network_request_cache_globals, 0, sizeof(g_network_request_cache_globals));
-        network_banhammer_update_user_download(&g_online_service_record_manager);
+        online_service_record_manager_update(&g_online_service_record_manager);
         g_online_lsp_manager.update();
         if (g_game_state_pending_request.enabled)
         {
@@ -611,8 +612,8 @@ extern "C" void network_update(void)
         }
         else if (g_game_state_pending_request.state != 0)
             g_game_state_pending_request.state = 0;
-        g_network_time_globals.enabled = false;
-        g_network_time_globals.time = GetTickCount();
+        network_time_globals.time_locked = false;
+        network_time_globals.time_locked_timestamp = GetTickCount();
         network_globals.entered = false;
     }
 }
@@ -624,10 +625,10 @@ static c_network_link *network_globals_link;
 static c_network_message_type_collection *network_globals_message_types;
 #else
 c_network_link *g_network_link;
-c_network_message_type_collection *g_network_message_type_collection;
+c_network_message_type_collection *g_network_message_types;
 #endif
-static c_network_message_gateway *network_globals_message_gateway;
-static c_network_message_handler *network_globals_message_handler;
+static c_network_message_gateway *g_network_message_gateway;
+static c_network_message_handler *g_network_message_handler;
 
 c_network_link *&network_globals_link_storage()
 {
@@ -642,16 +643,16 @@ c_network_message_type_collection *&network_globals_message_types_storage()
 #if defined(_XBOX) && !defined(__clang__)
     return network_globals_message_types;
 #else
-    return g_network_message_type_collection;
+    return g_network_message_types;
 #endif
 }
 c_network_message_gateway *&network_globals_gateway_storage()
 {
-    return network_globals_message_gateway;
+    return g_network_message_gateway;
 }
 c_network_message_handler *&network_globals_handler_storage()
 {
-    return network_globals_message_handler;
+    return g_network_message_handler;
 }
 
 // @address 0x10ed580 g_online_url_name_globals
@@ -668,12 +669,12 @@ static __forceinline void network_globals_destroy_session(c_network_session *ses
         session->m_session_manager->m_sessions[session->m_session_index] = 0;
     if (session->m_local_state != -1)
     {
-        session->m_disconnect_reestablish_state = 1;
+        session->m_disconnection_policy = _network_session_disconnection_allow;
         session->disconnect();
     }
     session->m_local_state = static_cast<e_network_session_state>(-1);
     session->m_session_class = static_cast<e_network_session_class>(-1);
-    session->m_session_type = static_cast<e_network_session_type>(0);
+    session->m_session_type = _network_session_type_none;
     session->m_message_gateway = 0;
     session->m_observer = 0;
 }
@@ -683,60 +684,60 @@ static __forceinline network_globals_online_initialization_view &network_globals
 #if defined(_XBOX) && !defined(__clang__)
     return *reinterpret_cast<network_globals_online_initialization_view *>(g_online_cached_users);
 #else
-    static network_globals_online_initialization_view interfaces = {transport_startup_state,
+    static network_globals_online_initialization_view interfaces = {transport_globals,
         network_bandwidth_globals, g_broadcast_search_globals};
     return interfaces;
 #endif
 }
-// @address 0x7be270 g_network_configuration_state
+// @address 0x7be270 g_network_configuration_globals
 
 static __forceinline void network_globals_register_message(c_network_message_type_collection *collection, e_network_message_type index, const char *name,
     long flags, long minimum_size, long maximum_size,
     void (*encode)(c_bitstream *, long, const void *), bool (*decode)(c_bitstream *, long, void *),
     bool (*compare)(long, void *, void *), void (*dispose)(long, void *))
 {
-    s_network_message_type_definition *definition = &collection->m_message_types[index];
+    s_message_type *definition = &collection->m_message_types[index];
     definition->name = name;
     definition->flags = flags;
-    definition->minimum_size = minimum_size;
-    definition->maximum_size = maximum_size;
-    definition->encode = encode;
-    definition->decode = decode;
-    definition->compare = compare;
-    definition->dispose = dispose;
+    definition->message_size = minimum_size;
+    definition->message_size_maximum = maximum_size;
+    definition->encode_function = encode;
+    definition->decode_function = decode;
+    definition->compare_function = compare;
+    definition->dispose_function = dispose;
     definition->initialized = true;
 }
 static __forceinline bool network_globals_initialize_link(c_network_link *link)
 {
     c_network_link *storage = link;
-    storage->m_game_sent_statistics.initialize(2000);
-    storage->m_game_received_statistics.initialize(2000);
-    storage->m_wire_sent_statistics.initialize(2000);
-    storage->m_wire_received_statistics.initialize(2000);
+    storage->m_packets_transmitted.initialize(2000);
+    storage->m_packets_received.initialize(2000);
+    storage->m_upstream_bandwidth.initialize(2000);
+    storage->m_downstream_bandwidth.initialize(2000);
     if (transport_available(network_globals_online_storage().transport))
         link->create_endpoints();
     storage->m_initialized = true;
     return true;
 }
-static __forceinline bool network_globals_initialize_gateway(c_network_message_gateway *gateway, c_network_link *link, c_network_message_type_collection *types)
+static __forceinline bool network_globals_initialize_gateway(c_network_message_gateway *gateway, c_network_link *link, c_network_message_type_collection *message_types)
 {
     c_network_message_gateway *storage = gateway;
     storage->m_link = link;
     storage->m_link->m_out_of_band_consumer = gateway;
-    storage->m_message_types = types->m_message_types;
+    storage->m_message_types = message_types->m_message_types;
     storage->m_message_handler = 0;
     storage->m_outgoing_packet_pending = false;
     storage->m_initialized = true;
     return true;
 }
 static __forceinline bool network_globals_initialize_handler(
-    c_network_message_handler *handler, c_network_link *link, c_network_message_type_collection *types, c_network_message_gateway *gateway)
+    c_network_message_handler *handler, c_network_link *link, c_network_message_type_collection *message_types, c_network_message_gateway *message_gateway)
 {
     c_network_message_handler *storage = handler;
     storage->m_link = link;
-    storage->m_message_gateway = gateway;
-    storage->m_message_types = types;
-    gateway->m_message_handler = handler;
+    storage->m_message_gateway = message_gateway;
+    storage->m_message_types = message_types;
+    message_gateway->m_message_handler = handler;
     storage->m_observer = 0;
     storage->m_session_manager = 0;
     storage->m_initialized = true;
@@ -766,36 +767,36 @@ static __forceinline bool network_globals_initialize_recruiting()
 }
 static __forceinline bool network_globals_initialize_interface(c_network_session_manager *manager)
 {
-    network_session_interface_globals *storage = &g_network_session_interface_globals;
+    network_session_interface_globals *storage = &session_interface_globals;
     memset(storage, 0, sizeof(*storage));
     storage->sessions = reinterpret_cast<s_network_session **>(manager->m_sessions);
     storage->peer.initialized = true;
     storage->peer.map_hopper_identifier = 0xffff;
     storage->peer.hopper_identifier = 0xffff;
-    storage->peer.hopper_error = 0;
+    storage->peer.hopper_error = _session_game_start_error_none;
     storage->film_reset_time = -1;
     for (unsigned long index = 0; index < 4; ++index)
         storage->users[index].desired_team_index = -1;
     return storage->peer.initialized;
 }
-static __forceinline bool network_globals_initialize_leaderboard()
+static __forceinline bool network_leaderboard_initialize()
 {
     s_network_leaderboard_globals *storage = &network_leaderboard_globals;
     memset(storage, 0, sizeof(*storage));
     storage->initialized = true;
-    memset(storage->users, 0, sizeof(storage->users));
-    storage->global_leaderboard = static_cast<e_online_leaderboard_id>(1);
-    storage->custom_leaderboard = static_cast<e_online_leaderboard_id>(2);
-    storage->playlist = 0xffff;
-    storage->playlist_skill_leaderboard = k_online_leaderboard_id_invalid;
-    storage->playlist_leaderboard = k_online_leaderboard_id_invalid;
-    storage->refresh_time = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+    memset(storage->query_user_stats, 0, sizeof(storage->query_user_stats));
+    storage->global_arbitrated_leaderboard_id = _online_leaderboard_id_global_arbitrated;
+    storage->global_unarbitrated_leaderboard_id = _online_leaderboard_id_global_unarbitrated;
+    storage->hopper_identifier = 0xffff;
+    storage->hopper_leaderboard_id = k_online_leaderboard_id_none;
+    storage->hopper_skill_leaderboard_id = k_online_leaderboard_id_none;
+    storage->last_refresh_time = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
     return true;
 }
 static __forceinline bool network_globals_initialize_arbitration()
 {
     memset(&network_arbitration_globals, 0, sizeof(network_arbitration_globals));
-    network_arbitration_globals.index = -1;
+    network_arbitration_globals.arbitration_managed_session_index = -1;
     network_arbitration_globals.initialized = true;
     return true;
 }
@@ -810,14 +811,14 @@ static __forceinline void network_globals_register_observer(c_network_message_ha
 }
 static __forceinline bool network_globals_initialize_bandwidth(c_network_observer *observer)
 {
-    s_bandwidth_globals &storage = network_globals_online_storage().bandwidth;
+    s_network_bandwidth_globals &storage = network_globals_online_storage().bandwidth;
     storage.observer = observer;
-    storage.settings = &g_network_configuration.bandwidth;
-    storage.online_network_environment = false;
-    storage.estimated = false;
-    storage.bandwidth = -1;
-    storage.capacity = 16;
-    storage.history = &observer->m_network_quality_statistics.bandwidth_history;
+    storage.configuration = &g_network_configuration.bandwidth;
+    storage.online_environment = false;
+    storage.estimate_based_on_measurement = false;
+    storage.estimated_bps = -1;
+    storage.estimated_max_machine_count = 16;
+    storage.data = &observer->m_quality_statistics.bandwidth_data;
     storage.initialized = true;
     return true;
 }
@@ -848,7 +849,7 @@ static s_network_observer_setup_result network_globals_observer_setup(bool initi
 }
 
 // @address 0x3dafa0 ?print@?$c_static_string@$03@@QAAPBDPBDZZ
-// TU2: new instantiation, used by network_initialize for g_online_url_name_globals.title_ids.
+// TU2: new instantiation, used by network_initialize for g_online_url_name_globals.title_strings.
 template<>
 const char *c_static_string<4>::print(const char *format, ...)
 {
@@ -866,7 +867,7 @@ void network_initialize()
     if (initialize)
     {
         network_configuration_initialize_private(false);
-        g_network_configuration_state.download.m_downloader.m_automatic_retry_mode = 2;
+        g_network_configuration_globals.downloader.set_automatic_retries_enabled(true);
 #if defined(_XBOX) && !defined(__clang__)
         s_network_interfaces &interfaces = g_network_interfaces;
         c_network_link *&link = interfaces.link;
@@ -887,7 +888,7 @@ void network_initialize()
         c_network_session_parameter_type_collection *&parameter_types = network_life_cycle_parameter_storage();
         c_network_session_manager *&manager = network_life_cycle_manager_storage();
 #endif
-        bool memory_initialized = network_memory_initialize(&link, &message_types, &gateway,
+        bool memory_initialized = network_memory_base_initialize(&link, &message_types, &gateway,
             &handler, &observer, &sessions,
             &manager, &parameter_types);
         if (memory_initialized)
@@ -901,25 +902,25 @@ void network_initialize()
             network_message_types_register_session_membership(message_types);
             {
                 c_network_message_type_collection *types = message_types;
-                network_globals_register_message(types, static_cast<e_network_message_type>(34), "parameters-update", 0, 0x1820, 0x1820,
+                network_globals_register_message(types, _network_message_parameters_update, "parameters-update", 0, 0x1820, 0x1820,
                     c_network_message_parameters_update::encode, c_network_message_parameters_update::decode, 0, 0);
-                network_globals_register_message(types, static_cast<e_network_message_type>(35), "parameters-request", 0, 0x1810, 0x1810,
+                network_globals_register_message(types, _network_message_parameters_request, "parameters-request", 0, 0x1810, 0x1810,
                     c_network_message_parameters_request::encode, c_network_message_parameters_request::decode, 0, 0);
             }
             {
                 c_network_message_type_collection *types = message_types;
-                network_globals_register_message(types, static_cast<e_network_message_type>(36), "view-establishment", 0, 76, 76,
+                network_globals_register_message(types, _network_message_view_establishment, "view-establishment", 0, 76, 76,
                     c_network_message_view_establishment::encode, c_network_message_view_establishment::decode, 0, 0);
-                network_globals_register_message(types, static_cast<e_network_message_type>(37), "player-acknowledge", 0, 136, 136,
+                network_globals_register_message(types, _network_message_player_acknowledge, "player-acknowledge", 0, 136, 136,
                     c_network_message_player_acknowledge::encode, c_network_message_player_acknowledge::decode, 0, 0);
             }
             network_message_types_register_simulation_synchronous(message_types);
-            network_globals_register_message(message_types, static_cast<e_network_message_type>(43), "game-results", 0, 0x63e0,
+            network_globals_register_message(message_types, _network_message_distributed_game_results, "game-results", 0, 0x63e0,
                 0x63e0, reinterpret_cast<void (*)(c_bitstream *, long, const void *)>(network_message_synchronous_encode_game_results),
                     network_message_synchronous_decode_game_results, 0, 0);
 #if !defined(_XBOX) || defined(__clang__)
             // Up to a predicted campaign's script commands (simulation_campaign_state.h); retail's 8-byte message is unchanged.
-            network_globals_register_message(message_types, static_cast<e_network_message_type>(45), "test", 0, 8,
+            network_globals_register_message(message_types, _network_message_test, "test", 0, 8,
                 k_simulation_campaign_state_message_size_max,
                 network_message_test_encode, c_network_message_test::decode, 0, 0);
 #else
@@ -937,9 +938,9 @@ void network_initialize()
             network_globals_register_observer(handler, observer_result.observer);
             memset(parameter_types, 0, sizeof(*parameter_types));
             network_session_parameter_types_register(parameter_types);
-            g_network_session_parameter_message_types = parameter_types;
+            g_network_session_parameter_type_collection = parameter_types;
             success = success && network_globals_initialize_session_manager(manager);
-            g_network_time_globals.session_manager = manager;
+            network_time_globals.session_manager = manager;
             handler->m_session_manager = manager;
             success = success &&
                 sessions
@@ -957,15 +958,15 @@ void network_initialize()
                     &sessions[1],
                 &sessions[2]);
             success = success && network_globals_initialize_interface(manager);
-            success = success && network_globals_initialize_leaderboard();
+            success = success && network_leaderboard_initialize();
             success = success && network_globals_initialize_arbitration();
             success = success && network_globals_initialize_bandwidth(observer);
-            success = success && ((c_session_tracker *)&session_tracker_globals)->initialize(false);
+            success = success && session_tracker_globals.session_tracker.initialize(false);
             if (success)
             {
                 memset(&g_online_arbitration_globals, 0, sizeof(g_online_arbitration_globals));
                 transport_register_transition_functions(network_startup_transport, network_shutdown_transport, 0, 0);
-                g_online_arbitration_globals.registration
+                g_online_arbitration_globals.arbitration_overlapped_task
                     = new (0, 0, _overlapped_allocation_marker) c_arbitration_overlapped_task(0, 0);
                 g_online_arbitration_globals.initialized = true;
                 online_statistics_initialize();
@@ -975,22 +976,22 @@ void network_initialize()
                     transport_secure_random(8, reinterpret_cast<unsigned char *>(&g_online_cached_users[index].player_identifier));
                     if (!g_online_cached_users[index].player_identifier)
                         g_online_cached_users[index].player_identifier = 3;
-                    g_online_cached_users[index].can_use_file_share = true;
-                    g_online_cached_users[index].can_use_friends_user_created_content = true;
+                    g_online_cached_users[index].is_user_created_content_allowed = true;
+                    g_online_cached_users[index].is_friend_created_content_allowed = true;
                 }
                 memset(&g_online_url_name_globals, 0, sizeof(g_online_url_name_globals));
                 for (long title_index = 0; title_index < 5; ++title_index)
-                    reinterpret_cast<c_static_string<4> *>(g_online_url_name_globals.title_ids[title_index])->print("%d", title_index);
+                    reinterpret_cast<c_static_string<4> *>(g_online_url_name_globals.title_strings[title_index])->print("%d", title_index);
                 network_storage_queue_clear();
                 c_network_storage_manifest *storage_manifest = network_storage_manifest_get();
                 if (storage_manifest)
                 {
-                    storage_manifest->m_expiration_time = 0;
+                    storage_manifest->m_next_refresh_time_milliseconds = 0;
                     storage_manifest->m_manifest = 0;
                     storage_manifest->m_downloader.c_http_blf_simple_downloader<s_online_file_manifest>::c_http_blf_simple_downloader();
                     storage_manifest->m_downloader.set_automatic_retries_enabled(true);
                     memset(storage_manifest->m_untracked_entries, 0, sizeof(storage_manifest->m_untracked_entries));
-                    network_storage_cache_reset_manifest(storage_manifest);
+                    network_storage_manifest_reset(storage_manifest);
                 }
                 g_network_storage_cache.initialize(0x3200000);
                 voice_initialize();
@@ -1011,7 +1012,7 @@ void network_initialize()
             }
             if (success)
             {
-                network_globals_online_storage().bandwidth.online_network_environment = false;
+                network_globals_online_storage().bandwidth.online_environment = false;
                 network_globals_online_storage().bandwidth.observer->set_online_network_environment(false);
                 network_bandwidth_update_estimate();
                 transport_reset();
@@ -1033,39 +1034,39 @@ void network_dispose()
         network_storage_queue_clear();
         overlapped_task_block_until_finished(&g_online_guide_globals.compose);
         overlapped_task_block_until_finished(&g_online_guide_globals.find_friend);
-        g_online_lsp_globals.desired_state = 0;
-        if (g_online_lsp_globals.current_state == 2 || g_online_lsp_globals.current_state == 3)
+        g_online_lsp_globals.desired_state = _online_lsp_state_none;
+        if (g_online_lsp_globals.current_state == _online_lsp_state_search_succeeded || g_online_lsp_globals.current_state == _online_lsp_state_search_failed)
             reset_immediate();
         overlapped_task_block_until_finished(g_online_lsp_globals.search_task);
         reset_immediate();
         overlapped_track_delete(g_online_lsp_globals.search_task);
         g_online_lsp_globals.search_task = 0;
         memset(&g_online_url_name_globals, 0, sizeof(g_online_url_name_globals));
-        overlapped_track_delete(static_cast<c_overlapped_task *>(g_online_arbitration_globals.registration));
+        overlapped_track_delete(static_cast<c_overlapped_task *>(g_online_arbitration_globals.arbitration_overlapped_task));
         memset(&g_online_arbitration_globals, 0, sizeof(g_online_arbitration_globals));
         online_statistics_dispose();
-        overlapped_track_delete(online_session_search_globals.search_task);
-        overlapped_track_delete(online_session_search_globals.search_by_id_task);
+        overlapped_track_delete(online_session_search_globals.session_search_overlapped_task);
+        overlapped_track_delete(online_session_search_globals.session_search_by_id_overlapped_task);
         memset(&online_session_search_globals, 0, sizeof(online_session_search_globals));
         network_bandwidth_dispose();
         memset(&network_leaderboard_globals, 0, sizeof(network_leaderboard_globals));
         memset(&network_arbitration_globals, 0, sizeof(network_arbitration_globals));
-        network_arbitration_globals.index = -1;
-        memset(&g_network_session_interface_globals, 0, sizeof(g_network_session_interface_globals));
+        network_arbitration_globals.arbitration_managed_session_index = -1;
+        memset(&session_interface_globals, 0, sizeof(session_interface_globals));
         network_life_cycle_dispose();
         network_search_end();
         memset(&g_recruiting_search_globals, 0, sizeof(g_recruiting_search_globals));
         network_broadcast_search_dispose();
-        if (((c_session_tracker *)&session_tracker_globals)->m_flags.test(_session_tracker_initialized_bit))
-            ((c_session_tracker *)&session_tracker_globals)->release_storage();
+        if (session_tracker_globals.session_tracker.m_flags.test(_session_tracker_initialized_bit))
+            session_tracker_globals.session_tracker.release_storage();
         for (long session_index = 0; session_index < 3; ++session_index)
             network_globals_destroy_session(&network_life_cycle_session_storage()[session_index]);
         c_network_observer *observer = network_life_cycle_observer_storage();
         observer->destroy_observer();
         memset(network_life_cycle_parameter_storage(), 0, sizeof(c_network_session_parameter_type_collection));
-        memset(online_session_manager_globals.sessions, 0, sizeof(online_session_manager_globals.sessions));
+        memset(online_session_manager_globals.managed_sessions, 0, sizeof(online_session_manager_globals.managed_sessions));
         network_memory_shared_dispose();
-        c_network_message_handler *handler = network_globals_message_handler;
+        c_network_message_handler *handler = g_network_message_handler;
         if (handler->m_initialized)
         {
             if (handler->m_message_gateway)
@@ -1078,7 +1079,7 @@ void network_dispose()
             handler->m_link = 0;
             handler->m_initialized = false;
         }
-        c_network_message_gateway *gateway = network_globals_message_gateway;
+        c_network_message_gateway *gateway = g_network_message_gateway;
         if (gateway->m_initialized)
         {
             if (gateway->m_link)
@@ -1099,8 +1100,8 @@ void network_dispose()
         network_globals.initialized = false;
         network_globals_link_storage() = 0;
         network_globals_message_types_storage() = 0;
-        network_globals_message_gateway = 0;
-        network_globals_message_handler = 0;
+        g_network_message_gateway = 0;
+        g_network_message_handler = 0;
         network_life_cycle_observer_storage() = 0;
         network_life_cycle_session_storage() = 0;
         network_memory_base_dispose();

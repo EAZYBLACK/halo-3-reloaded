@@ -22,31 +22,13 @@ struct D3DDevice;
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
 // @address 0x8e6738 ?x_current_player_view@c_player_view@@1PAV1@A
 
-struct bitmap_group_sprite
-{
-    short bitmap_index;
-    short flags;
-    long alignment_flags;
-    float left;
-    float right;
-    float top;
-    float bottom;
-    real_point2d registration_point;
-};
-
 enum
 {
-    _sprite_input_in_view_space_bit = 0,
-    _sprite_mirror_horizontal_bit = 1,
-    _sprite_mirror_vertical_bit = 2,
+    _build_sprite_viewer_space_bit = 0,
+    _build_sprite_u_mirror_bit = 1,
+    _build_sprite_v_mirror_bit = 2,
 };
 
-enum
-{
-    _sprite_orientation_screen_facing = 0,
-    _sprite_orientation_parallel,
-    _sprite_orientation_perpendicular,
-};
 
 
 // match: 0x47e7d8: inline sampler update preserves the device-state call sequence.
@@ -56,7 +38,7 @@ static __forceinline void render_sprite_set_sampler_filter_mode(long sampler, c_
     {
         if (VALID_INDEX(sampler, NUMBEROF(g_rasterizer_sampler_filter_modes)))
             g_rasterizer_sampler_filter_modes[sampler] = mode;
-        if ((unsigned long)mode <= 7)
+        if ((unsigned long)mode <= c_rasterizer::_sampler_filter_lightprobe_texture_array)
             rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), sampler, mode, mode);
     }
 }
@@ -72,9 +54,9 @@ static __forceinline real_point3d *render_sprite_matrix4x3_transform_point(const
     x *= matrix->scale;
     y *= matrix->scale;
     z *= matrix->scale;
-    result->x = x * matrix->rotation.forward.i + y * matrix->rotation.left.i + z * matrix->rotation.up.i + matrix->position.x;
-    result->y = x * matrix->rotation.forward.j + y * matrix->rotation.left.j + z * matrix->rotation.up.j + matrix->position.y;
-    result->z = x * matrix->rotation.forward.k + y * matrix->rotation.left.k + z * matrix->rotation.up.k + matrix->position.z;
+    result->x = x * matrix->matrix3x3.forward.i + y * matrix->matrix3x3.left.i + z * matrix->matrix3x3.up.i + matrix->position.x;
+    result->y = x * matrix->matrix3x3.forward.j + y * matrix->matrix3x3.left.j + z * matrix->matrix3x3.up.j + matrix->position.y;
+    result->z = x * matrix->matrix3x3.forward.k + y * matrix->matrix3x3.left.k + z * matrix->matrix3x3.up.k + matrix->position.z;
     return result;
 }
 
@@ -121,8 +103,8 @@ static void build_sprite_transform_input(unsigned long flags, const real_point3d
     __assume(transformed_origin != NULL);
     // match: 0x47e7d8: non-null direction outputs settle link-time schedule ties
     __assume(transformed_direction != NULL);
-    const render_projection *projection = c_player_view::get_current()->get_rasterizer_projection();
-    if (TEST_BIT(flags, _sprite_input_in_view_space_bit))
+    const render_projection *projection = c_player_view::get_global_player_view()->get_rasterizer_projection();
+    if (TEST_BIT(flags, _build_sprite_viewer_space_bit))
     {
         *transformed_origin = *untransformed_origin;
         if (untransformed_direction)
@@ -144,8 +126,8 @@ static void build_sprite_basis(short orientation, unsigned long flags, const rea
 {
     // match: 0x47e7d8: non-null origin settles link-time schedule ties
     __assume(origin != NULL);
-    const render_camera *camera = c_player_view::get_current()->get_rasterizer_camera();
-    if (orientation == _sprite_orientation_screen_facing)
+    const render_camera *camera = c_player_view::get_global_player_view()->get_rasterizer_camera();
+    if (orientation == _build_sprite_normal)
     {
         basis->forward.i = 1.0f;
         basis->forward.j = 0.0f;
@@ -154,7 +136,7 @@ static void build_sprite_basis(short orientation, unsigned long flags, const rea
         basis->left.j = 1.0f;
         basis->left.k = 0.0f;
     }
-    else if (orientation == _sprite_orientation_parallel)
+    else if (orientation == _build_sprite_parallel)
     {
         basis->forward = *direction;
         normalize3d(&basis->forward);
@@ -167,7 +149,7 @@ static void build_sprite_basis(short orientation, unsigned long flags, const rea
         left->k = k;
         normalize3d(left);
     }
-    else if (orientation == _sprite_orientation_perpendicular)
+    else if (orientation == _build_sprite_perpendicular)
     {
         const real_vector3d *axis = &camera->up;
         float dot = dot_product3d(direction, axis);
@@ -189,29 +171,29 @@ static void build_sprite_basis(short orientation, unsigned long flags, const rea
 
 static void build_sprite_scale(short orientation, unsigned long flags, const real_point3d *origin, const bitmap_data *bitmap, float *scale)
 {
-    const render_projection *projection = c_player_view::get_current()->get_rasterizer_projection();
-    if (orientation == _sprite_orientation_screen_facing && *scale == 0.0f)
+    const render_projection *projection = c_player_view::get_global_player_view()->get_rasterizer_projection();
+    if (orientation == _build_sprite_normal && *scale == 0.0f)
         *scale = -origin->z / projection->world_to_screen_size.i;
     *scale *= (float)bitmap->width;
 }
 
 // @address 0x47e7d8
-void build_sprite(long bitmap_tag_index, short orientation, short sequence_index, short sprite_index, const real_point3d *point, const real_vector3d *vector,
-    float rotation, float width, unsigned long flags, real_argb_color *color)
+void build_sprite(long bitmap_group_index, short orientation, short sequence_index, short sprite_index, const real_point3d *untransformed_origin, const real_vector3d *untransformed_direction,
+    float rotation, float scale, unsigned long flags, real_argb_color *color)
 {
     // Antenna sprites use a parallel basis without rotation or mirroring.
-    orientation = _sprite_orientation_parallel;
+    orientation = _build_sprite_parallel;
     sprite_index = 0;
     rotation = 0.0f;
     flags = 0;
 
-    const bitmap_group *bitmap = TAG_GET('bitm', const bitmap_group, bitmap_tag_index);
-    const bitmap_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap->sequences, sequence_index, const bitmap_sequence);
+    const bitmap_group *bitmap = TAG_GET('bitm', const bitmap_group, bitmap_group_index);
+    const bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap->sequences, sequence_index, const bitmap_group_sequence);
     const bitmap_group_sprite *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, sprite_index, const bitmap_group_sprite);
     // match: 0x47e7d8: value range assumption guides branch lowering
     __assume(VALID_INDEX(sprite->bitmap_index, bitmap->bitmaps.count));
     const bitmap_data *bitmap_entry = TAG_BLOCK_GET_ELEMENT(&bitmap->bitmaps, sprite->bitmap_index, const bitmap_data);
-    const render_projection *projection = c_player_view::get_current()->get_rasterizer_projection();
+    const render_projection *projection = c_player_view::get_global_player_view()->get_rasterizer_projection();
 
     float rotation_sine = 0.0f;
     float rotation_cosine = 1.0f;
@@ -225,29 +207,29 @@ void build_sprite(long bitmap_tag_index, short orientation, short sequence_index
     real_vector3d direction;
     real_vector3d world_direction;
     real_matrix4x3 basis;
-    build_sprite_transform_input(flags, point, vector, &origin, &direction, &world_direction);
+    build_sprite_transform_input(flags, untransformed_origin, untransformed_direction, &origin, &direction, &world_direction);
     build_sprite_basis(orientation, flags, &origin, &direction, &basis);
-    build_sprite_scale(orientation, flags, &origin, bitmap_entry, &width);
+    build_sprite_scale(orientation, flags, &origin, bitmap_entry, &scale);
 
     rasterizer_vertex_transparent vertices[4];
     for (short vertex_index = 0; vertex_index < 4; vertex_index++)
     {
-        float u = vertex_index < 2 ? sprite->right : sprite->left;
-        float v = !TEST_BIT(vertex_index, 0) ? sprite->top : sprite->bottom;
-        float x = u - (sprite->left + sprite->registration_point.x);
-        float y = (sprite->top + sprite->registration_point.y) - v;
+        float u = vertex_index < 2 ? sprite->bounds.x1 : sprite->bounds.x0;
+        float v = !TEST_BIT(vertex_index, 0) ? sprite->bounds.y0 : sprite->bounds.y1;
+        float x = u - (sprite->bounds.x0 + sprite->registration_point.x);
+        float y = (sprite->bounds.y0 + sprite->registration_point.y) - v;
         float temp = x * rotation_sine;
         x = x * rotation_cosine - y * rotation_sine;
         y = y * rotation_cosine + temp;
-        if (TEST_BIT(flags, _sprite_mirror_horizontal_bit))
+        if (TEST_BIT(flags, _build_sprite_u_mirror_bit))
             x = -x;
-        if (TEST_BIT(flags, _sprite_mirror_vertical_bit))
+        if (TEST_BIT(flags, _build_sprite_v_mirror_bit))
             y = -y;
 
         real_point3d vertex_point;
-        vertex_point.x = origin.x + width * (basis.forward.i * x + basis.left.i * y);
-        vertex_point.y = origin.y + width * (basis.forward.j * x + basis.left.j * y);
-        vertex_point.z = origin.z + width * (basis.forward.k * x + basis.left.k * y);
+        vertex_point.x = origin.x + scale * (basis.forward.i * x + basis.left.i * y);
+        vertex_point.y = origin.y + scale * (basis.forward.j * x + basis.left.j * y);
+        vertex_point.z = origin.z + scale * (basis.forward.k * x + basis.left.k * y);
         render_sprite_matrix4x3_transform_point(&projection->view_to_world, &vertex_point, &vertices[vertex_index].position);
         vertices[vertex_index].u = u;
         vertices[vertex_index].v = v;
@@ -255,9 +237,9 @@ void build_sprite(long bitmap_tag_index, short orientation, short sequence_index
     }
 
     c_rasterizer_texture_ref texture;
-    bitmap_group_get_bitmap_hardware_format(bitmap_tag_index, sprite->bitmap_index, &texture);
+    bitmap_group_get_bitmap_hardware_format(bitmap_group_index, sprite->bitmap_index, &texture);
     c_rasterizer::set_sampler_texture(0, texture);
     c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp);
-    render_sprite_set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_bilinear);
+    render_sprite_set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_bilinear);
     c_rasterizer::draw_textured_transparent_quad(vertices, c_rasterizer::_alpha_blend_alpha_blend);
 }

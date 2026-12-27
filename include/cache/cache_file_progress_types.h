@@ -3,19 +3,22 @@
 
 enum e_scenario_type
 {
-    _scenario_type_campaign = 0,
-    _scenario_type_multiplayer = 1,
-    _scenario_type_mainmenu = 2,
-    _scenario_type_shared = 3,
-    _scenario_type_single_player_shared = 4
+    _scenario_type_invalid = -1,
+    _scenario_type_solo,
+    _scenario_type_multiplayer,
+    _scenario_type_main_menu,
+    _scenario_type_multiplayer_shared,
+    _scenario_type_single_player_shared,
+    _scenario_type_sounds_shared,
+    k_scenario_type_count
 };
 
 enum e_cache_file_progress_type
 {
-    _cache_file_progress_fraction = 0,
-    _cache_file_progress_remaining = 1
+    _cache_file_progress_completed = 0,
+    _cache_file_megabytes_remaining = 1
 };
 
-float cache_file_map_progress_helper(e_scenario_type type, const char *path, e_cache_file_progress_type progress_type);
+float cache_file_map_progress_helper(e_scenario_type scenario_type, const char *map_name, e_cache_file_progress_type progress_type);
 
 #endif // CACHE_CACHE_FILE_PROGRESS_TYPES_H

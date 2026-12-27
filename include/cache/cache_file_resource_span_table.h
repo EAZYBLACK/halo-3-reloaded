@@ -6,39 +6,47 @@
 #include "tag_files/tag_types.h"
 #include "cache/cache_file_tag_resource_element_types.h"
 
-struct s_cache_file_resource_handle_pair
+struct s_cache_file_resource_sections_location
 {
-    short first;
-    short second;
-    long first_fixup_value;
-    long second_fixup_value;
-    short first_shared_page;
-    short second_shared_page;
+    short pageable_file_location_index;
+    short optional_file_location_index;
+    long pageable_location_offset;
+    long optional_location_offset;
+    short pageable_sublocation_table_index;
+    short optional_sublocation_table_index;
 };
-struct s_cache_file_span
+// The parts of a resource that are loaded when it is streamed: they are read as one run and spread out in memory.
+struct s_tag_resource_streaming_sublocation
 {
-    unsigned long start;
-    unsigned long size;
+    unsigned long memory_offset;
+    unsigned long memory_size;
+    __forceinline unsigned long end() const { unsigned long result = memory_size; result += memory_offset; return result; }
 };
-// A shared page: its total size (the runtime address once the page is resident) and its 16-byte subpage table.
-struct s_cache_file_resource_shared_page
+struct s_cache_file_resource_streaming_sublocation_table
 {
-    long size;
-    c_typed_tag_block<s_cache_file_span> subpages;
+    long total_memory_size;
+    c_typed_tag_block<s_tag_resource_streaming_sublocation> stream_locations;
 };
-struct s_cache_file_resource_fixed_array
+struct c_cache_file_resource_file_location_table
 {
-    c_wrapped_array<s_cache_file_resource_shared_page> shared_pages;
-    long count;
-    s_cache_file_tag_resource_element *elements;
-    long m_handle_count;
-    s_cache_file_resource_handle_pair *handles;
+    c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> m_streaming_sublocation_tables;
+    c_wrapped_array<const s_cache_file_resource_file_location> m_file_locations;
+    c_wrapped_array<const s_cache_file_resource_sections_location> m_resource_sections;
 
-    unsigned char find_direct(long index, unsigned long offset, long unused, unsigned char *alternate, unsigned long *result);
-    unsigned char find_with_offset(long index, unsigned long offset, long unused, unsigned char *alternate, unsigned long *result);
-    bool find_span(long list_index, unsigned long offset, long unused, unsigned long *result);
+    __forceinline void initialize_for_new_map(c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> streaming_sublocation_tables,
+        c_wrapped_array<const s_cache_file_resource_file_location> file_locations,
+        c_wrapped_array<const s_cache_file_resource_sections_location> resource_sections)
+    {
+        m_streaming_sublocation_tables = streaming_sublocation_tables;
+        m_file_locations = file_locations;
+        m_resource_sections = resource_sections;
+    }
+
+    unsigned char get_streaming_location_cached_offset(long resource_sections_index, unsigned long offset, long size, unsigned char *out_use_optional_stream, unsigned long *out_actual_offset);
+    unsigned char get_streaming_location_io_offset(long index, unsigned long offset, long unused, unsigned char *alternate, unsigned long *result);
+    bool get_streaming_sublocation_offset(long sublocation_table_index, unsigned long offset, long size, unsigned long *out_actual_offset);
 };
-STATIC_ASSERT_ABI32(sizeof(s_cache_file_resource_fixed_array) == 0x18, cache_file_resource_fixed_array_size);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_resource_fixed_array, elements) == 0xc, cache_file_resource_elements_offset);
+STATIC_ASSERT_ABI32(sizeof(c_cache_file_resource_file_location_table) == 0x18, cache_file_resource_fixed_array_size);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_file_location_table, m_file_locations) == 8, cache_file_resource_elements_offset);
 
 #endif

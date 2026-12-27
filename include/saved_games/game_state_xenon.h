@@ -4,18 +4,16 @@
 // Functions defined in tu/blamlibxbox/game_state_xenon.cpp.
 
 void game_state_create_or_open_file(void);
-extern "C" bool game_state_xenon_open_file(long file_index, const char *path);
-extern "C" char *game_state_xenon_try_and_get_data(const char *path);
-extern "C" long game_state_xenon_get_file_version(const char *path);
+extern "C" bool cached_map_file_open_for_running_off_dvd(long map_file_index, const char *scenario_name);
+extern "C" char *cache_file_try_to_get_shared_resource_usage(const char *dvd_path);
+extern "C" long cache_files_individual_map_size(const char *map_name);
 
-struct s_xenon_game_state_globals;
+struct s_cache_file_table_of_contents;
 struct s_cache_file_header;
 
-extern "C" s_xenon_game_state_globals *game_state_xenon_get_globals(void);
-extern "C" bool game_state_xenon_is_file_valid(long file_index);
-extern "C" bool game_state_read_from_file(long file_index);
-extern "C" bool game_state_xenon_compare_file_times(const s_cache_file_header *snapshot, unsigned long *mismatch_mask);
-extern "C" long game_state_xenon_find_file_by_path(const char *path);
-extern "C" void game_state_xenon_initialize_globals(void);
+extern "C" bool cache_map_file_can_use_for_io(long map_file_index);
+extern "C" bool cached_map_file_read_header(long map_file_index);
+extern "C" bool cached_map_file_dependencies_loaded(const s_cache_file_header *header, unsigned long *out_failed_maps);
+extern "C" long cached_map_files_find_map(const char *path);
 
 #endif // SAVED_GAMES_GAME_STATE_XENON_H

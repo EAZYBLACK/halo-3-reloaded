@@ -12,8 +12,8 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x820451f4	-	0	0	k_network_configuration_url_format	0	networkinglibxbox 360cache_release:network_configuration.obj
 0x820474c8	-	0	0	??_7c_simulation_slayer_engine_globals_definition@B@	0	networkinglibxbox 360cache_release:simulation_game_engine_slayer.obj
 0x82054138	-	0	0	??_7c_gui_screen_pregame_lobby_theater@@6B@	0	interfacelibxbox 360cache_release:gui_screen_pregame_lobby_theater.obj
-0x82055d28	-	0	0	??_7c_gui_screen_take_screenshot@@6B@	0	interfacelibxbox 360cache_release:gui_screen_take_screenshot.obj
-0x82055df0	-	0	0	??_7c_gui_screen_saved_film_snippet@@6B@	0	interfacelibxbox 360cache_release:gui_screen_take_screenshot.obj
+0x82055d28	-	0	0	??_7c_saved_film_take_screenshot@@6B@	0	interfacelibxbox 360cache_release:gui_screen_take_screenshot.obj
+0x82055df0	-	0	0	??_7c_saved_film_snippet_screen@@6B@	0	interfacelibxbox 360cache_release:gui_screen_take_screenshot.obj
 0x820561a8	-	1	1	??_C@_1BC@IACMHOGI@?$DM?$AAt?$AAi?$AAm?$AAe?$AA_?$AAh?$AAm?$AA?$AA?$AA@	0	interfacelibxbox 360cache_release:user_interface_global_text_parsers.obj
 0x82058370	-	1	1	??_7?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracking_data_allocator@@YAXPAX@Z@@6B@	0	ailibxbox 360cache_release:props.obj
 0x822f6fbc	0x822e0174	1	1	patterns	2378348	binkxenon:bitplane.obj
@@ -31,8 +31,8 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82825548	-	0	0	g_water_cluster_part_indices	0	graphicslibxbox 360cache_release:render_water.obj
 0x828368cc	-	0	0	g_command_buffer_device	0	graphicslibxbox 360cache_release:rasterizer_xenon_main.obj
 0x82897e18	0x8286cd2c	6	6	?global_script_context@@3Uai_script_context@@A	0	ailibxbox 360cache_release:ai_script.obj
-0x828c4688	-	0	0	g_rasterizer_viewport_offset	0	graphicslibxbox 360cache_release:rasterizer_render_targets.obj
-0x828c4713	-	0	0	g_main_render_force_default_tuning	0	blamlibxbox 360cache_release:main_render.obj
-0x828c48b8	-	0	0	g_lens_flare_previous_frame_texture_flags	0	graphicslibxbox 360cache_release:render_lens_flares.obj
+0x828c4688	-	0	0	c_rasterizer::g_tiling_viewport_offset	0	graphicslibxbox 360cache_release:rasterizer_render_targets.obj
+0x828c4713	-	0	0	c_performance_throttles::m_ignore_predefined_performance_throttles	0	blamlibxbox 360cache_release:main_render.obj
+0x828c48b8	-	0	0	c_render_flags::g_last_frame	0	graphicslibxbox 360cache_release:render_lens_flares.obj
 0x831db514	0x82ac12d4	1	1	__mbctype_initialized	0	<common>
 0x82050be8	-	0	0	??_7c_main_menu_screen_widget@@6B@	0	interfacelibxbox 360cache_release:user_interface_window_manager.obj

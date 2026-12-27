@@ -11,17 +11,16 @@ void matrix4x3_identity(real_matrix4x3 *matrix);
 // Verified C++-mangled out-of-line functions in matrix_math.obj:
 real_matrix3x3 *matrix3x3_rotation_from_quaternion(real_matrix3x3 *matrix, const real_quaternion *quaternion);
 real_quaternion *matrix3x3_rotation_to_quaternion(const real_matrix3x3 *matrix, real_quaternion *quaternion);
-real_matrix3x3 *matrix3x3_multiply(const real_matrix3x3 *a, const real_matrix3x3 *b, real_matrix3x3 *out);
+real_matrix3x3 *matrix3x3_multiply(const real_matrix3x3 *a, const real_matrix3x3 *b, real_matrix3x3 *result);
 real_matrix3x3 *matrix3x3_transpose(const real_matrix3x3 *matrix, real_matrix3x3 *result);
 real_vector3d *matrix3x3_transform_vector(const real_matrix3x3 *matrix, const real_vector3d *vector, real_vector3d *result);
 real_matrix3x3 *matrix3x3_from_axis_and_angle(real_matrix3x3 *matrix, const real_vector3d *axis, float sine, float cosine);
-bool matrix3x3_normalize(real_matrix3x3 *matrix3x3);
-real_matrix3x3 *matrix3x3_inverse(const real_matrix3x3 *matrix3x3, float determinant, real_matrix3x3 *result);
+bool matrix3x3_normalize(real_matrix3x3 *matrix);
+real_matrix3x3 *matrix3x3_inverse(const real_matrix3x3 *matrix, float determinant, real_matrix3x3 *result);
 real_vector3d *matrix3x3_inverse_transform_vector(const real_matrix3x3 *matrix, const real_vector3d *vector, real_vector3d *result);
 bool valid_real_vector3d_axes3(const real_vector3d *a, const real_vector3d *b, const real_vector3d *c);
 
 void matrix4x3_from_point_and_quaternion(real_matrix4x3 *matrix, const real_point3d *point, const real_quaternion *quaternion);
-void matrix4x3_multiply(const real_matrix4x3 *matrix1, const real_matrix4x3 *matrix2, real_matrix4x3 *result);
 real_point3d *matrix4x3_inverse_transform_point(const real_matrix4x3 *matrix, const real_point3d *point, real_point3d *result);
 real_vector3d *matrix4x3_inverse_transform_vector(const real_matrix4x3 *matrix, const real_vector3d *vector, real_vector3d *result);
 real_point3d *matrix4x3_transform_point(const real_matrix4x3 *matrix, const real_point3d *point, real_point3d *result);
@@ -38,9 +37,9 @@ static __forceinline real_point3d *inl_matrix4x3_transform_point(
     x *= scale;
     y *= scale;
     z *= scale;
-    result->x = x * matrix->rotation.forward.i + y * matrix->rotation.left.i + z * matrix->rotation.up.i + matrix->position.x;
-    result->y = x * matrix->rotation.forward.j + y * matrix->rotation.left.j + z * matrix->rotation.up.j + matrix->position.y;
-    result->z = x * matrix->rotation.forward.k + y * matrix->rotation.left.k + z * matrix->rotation.up.k + matrix->position.z;
+    result->x = x * matrix->matrix3x3.forward.i + y * matrix->matrix3x3.left.i + z * matrix->matrix3x3.up.i + matrix->position.x;
+    result->y = x * matrix->matrix3x3.forward.j + y * matrix->matrix3x3.left.j + z * matrix->matrix3x3.up.j + matrix->position.y;
+    result->z = x * matrix->matrix3x3.forward.k + y * matrix->matrix3x3.left.k + z * matrix->matrix3x3.up.k + matrix->position.z;
     return result;
 }
 real_plane3d *matrix4x3_transform_plane(const real_matrix4x3 *matrix, const real_plane3d *plane, real_plane3d *result);
@@ -67,10 +66,10 @@ void matrix4x3_inverse(const real_matrix4x3 *matrix, real_matrix4x3 *result);
 void matrix4x3_from_point_and_nonaxial_forward_and_left(real_matrix4x3 *matrix, const real_point3d *point,
     const real_vector3d *forward, const real_vector3d *left);
 void matrix4x3_from_point_and_nonaxial_vectors(real_matrix4x3 *matrix, const real_point3d *point, const real_vector3d *forward, const real_vector3d *up);
-void matrix4x3_rotation_from_angles(real_matrix4x3 *matrix, float x_angle, float y_angle, float z_angle);
+void matrix4x3_rotation_from_angles(real_matrix4x3 *matrix, float yaw, float pitch, float roll);
 void matrix4x3_rotation_from_axis_and_angle(real_matrix4x3 *matrix, const real_vector3d *axis, float sine, float cosine);
-void matrix4x3_transform_points(const real_matrix4x3 *matrix, long point_count, const real_point3d points[], real_point3d transformed_points[]);
-void matrix4x3_rotation_between_vectors(real_matrix4x3 *matrix, const real_vector3d *from, const real_vector3d *to);
+void matrix4x3_transform_points(const real_matrix4x3 *matrix, long point_count, const real_point3d points[], real_point3d results[]);
+void matrix4x3_rotation_between_vectors(real_matrix4x3 *matrix, const real_vector3d *from_vector, const real_vector3d *to_vector);
 void matrix4x3_from_point_and_nonaxial_vectors_using_up(real_matrix4x3 *matrix, const real_point3d *point,
     const real_vector3d *forward, const real_vector3d *up);
 real_plane3d *matrix4x3_inverse_transform_plane(const real_matrix4x3 *matrix, const real_plane3d *plane, real_plane3d *result);
@@ -79,10 +78,10 @@ real_plane3d *matrix4x3_inverse_transform_plane(const real_matrix4x3 *matrix, co
 
 struct real_matrix3x4;
 
-extern "C" void matrix4x3_compute_product(const real_matrix4x3 *matrix1, const real_matrix4x3 *matrix2, real_matrix4x3 *result);
-extern "C" void matrix4x3_rotation_to_angles(const real_quaternion *quaternion, real_euler_angles3d *angles);
+extern "C" void matrix4x3_multiply(const real_matrix4x3 *matrix1, const real_matrix4x3 *matrix2, real_matrix4x3 *result);
+extern "C" void quaternion_to_euler_angles(const real_quaternion *quaternion, real_euler_angles3d *euler);
 extern "C" void matrix4x3_multiply_to_matrix3x4(const real_matrix4x3 *matrix1, const real_matrix4x3 *matrix2, real_matrix3x4 *result);
-extern "C" void matrix3x3_rotation_from_angles(real_matrix3x3 *matrix, float yaw, float pitch, float roll);
-extern "C" void matrix4x3_multiply_by_orientation(const real_matrix4x3 *matrix, const real_orientation *orientation, real_matrix4x3 *result);
+extern "C" void matrix3x3_from_angles(real_matrix3x3 *matrix, float yaw, float pitch, float roll);
+extern "C" void matrix4x3_apply_orientation(const real_matrix4x3 *matrix, const real_orientation *orientation, real_matrix4x3 *result);
 
 #endif // MATH_MATRIX_MATH_FUNCTIONS_H

@@ -8,11 +8,11 @@
 
 enum e_reverb_speaker
 {
-    _reverb_speaker_front_left,
-    _reverb_speaker_front_right,
-    _reverb_speaker_rear_left,
-    _reverb_speaker_rear_right,
-    k_reverb_speaker_count
+    _reverb_front_left,
+    _reverb_front_right,
+    _reverb_back_left,
+    _reverb_back_right,
+    k_number_of_reverb_speakers
 };
 
 class c_xenon_audio_reverb_manager {

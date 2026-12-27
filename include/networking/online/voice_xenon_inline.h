@@ -3,7 +3,7 @@
 
 #include "networking/logic/life_cycle/life_cycle_globals_types.h"
 
-static __forceinline const s_life_cycle_globals &voice_life_cycle_globals()
+static __forceinline const s_network_life_cycle_globals &voice_life_cycle_globals()
 {
     return g_network_life_cycle_globals;
 }

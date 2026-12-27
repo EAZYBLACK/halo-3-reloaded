@@ -12,14 +12,14 @@ public:
     s_havok_ray_test *m_ray_test;
     long m_context;
     long m_hit_index;
-    bool m_hit_found;
+    bool m_hit;
     __forceinline c_collector(s_havok_ray_test *ray_test, long context, long hit_index)
     {
         m_ray_test = ray_test;
         m_context = context;
         m_hit_index = hit_index;
-        m_ray_test->fraction = k_real_max;
-        m_hit_found = false;
+        m_ray_test->t = k_real_max;
+        m_hit = false;
     }
     virtual ~c_collector() {}
     virtual void add_ray_hit(const phys_collision_proxy &, const phys_ray_collector_output &);

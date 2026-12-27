@@ -7,8 +7,8 @@ struct s_matchmaking_start_event { unsigned char leading_bytes[8]; long type; };
 // Entry data matchmaking start hands to the find-and-assemble handler.
 struct s_find_and_assemble_data
 {
-    bool force_desperation;
-    long initial_sessions_found_count;
-    long initial_session_search_count;
+    bool force_seeker_to_desperation;
+    long initial_desperation_sessions_found_count;
+    long initial_desperation_session_search_count;
 };
 #endif

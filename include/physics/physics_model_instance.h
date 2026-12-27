@@ -9,19 +9,19 @@
 struct s_physics_model_instance
 {
     long object_index;
-    long component_index;
-    real_matrix4x3 world_matrix;
-    long model_index;
-    long physics_model_index;
+    long havok_component_index;
+    real_matrix4x3 object_matrix;
+    long model_definition_index;
+    long physics_model_definition_index;
     s_model_definition *model;
     s_physics_model_definition *physics_model;
-    char *regions;
-    real_matrix4x3 *node_matrices;
+    char *region_permutation_indices;
+    real_matrix4x3 *matrices;
 
     // March physics_models.cpp:92 (82c10db8).
-    __forceinline const real_matrix4x3 *get_node_matrix(long node) const
+    __forceinline const real_matrix4x3 *get_node_matrix(long node_index) const
     {
-        return node == -1 ? &world_matrix : &node_matrices[node];
+        return node_index == -1 ? &object_matrix : &matrices[node_index];
     }
 };
 

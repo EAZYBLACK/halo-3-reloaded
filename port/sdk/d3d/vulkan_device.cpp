@@ -2695,7 +2695,7 @@ inline void copy_upload_bytes(uint8_t *dst, const uint8_t *src, uint32_t bytes)
 }
 
 // The upload ring takes every draw's data until the frame is presented. A frame that draws far more than a shown one
-// fills it: the tiled screenshot (main_screenshot_start_capture) renders 3840x2176 as dozens of tiles in one frame, each
+// fills it: the tiled screenshot (screenshot_to_memory) renders 3840x2176 as dozens of tiles in one frame, each
 // the whole scene, and with a full ring every later draw was skipped (the screenshot's own memexport draw among them).
 // Such a frame is submitted once its ring has less than k_ring_headroom left and recording goes on in the next slot,
 // with its own ring and descriptor sets, as after any mid-frame sync (finish_frame) but without waiting. Called at a
@@ -2906,7 +2906,7 @@ bool texture_camera_target(uint32_t logical_target)
 }
 
 // HALO3_RES_SCALE: host pixels per guest pixel of a render target's image. Halo 3's reduced-resolution post-process
-// surfaces (k_render_surface_group_descriptions: the bloom and exposure chain at 1/4 .. 1/64 and 1x1, the 1/4
+// surfaces (g_surface_group_descriptions: the bloom and exposure chain at 1/4 .. 1/64 and 1x1, the 1/4
 // 8_8_8_8_GAMMA blur behind translucent UI (c_screen_postprocess::blur_display), the 1/16 8_8_8_8, the 4-player
 // level of the depth-of-field target) run fixed-tap kernels whose offsets are guest texels (c1 = 1 / the guest size:
 // downsample_4x4_block +-1 texel, kernel_5 / blur_11 taps 1.8 texels apart). At N x N host texels per guest texel the
@@ -4202,7 +4202,7 @@ s_gpu_image *resolved_at_draw_scale(s_texture_entry *resolved, s_gpu_image *imag
 // resolve leaves the 24_8 words (depth << 8) | stencil in memory; the fetch splits each into X = the stencil and Y, Z,
 // W = the depth's bytes from the low one, then swizzles them as the header says (A8R8G8B8 0x18280186: R = Z, G = Y,
 // B = X). Halo 3's sniper_scope pass reads the stencil so: its stencil_sampler is surface 54, an A8R8G8B8 header over
-// surface 53's memory, the scope screens' depth resolve (player_view_resolve_depth_of_field_source), and .z >= 64/255
+// surface 53's memory, the scope screens' depth resolve (tron_effect_resolve_and_process_z_camera), and .z >= 64/255
 // marks the units that glow on the sniper rifle's scope screen and the Ghost's display. The depth image's sampled view
 // has the depth in every channel instead (what a version 2 pack's DX11 shaders read), so the words are packed into an
 // R8G8B8A8 image (depth_pack.hlsl) once per resolve and sampled through the header's swizzle.
@@ -9802,8 +9802,8 @@ static bool handoff_color_snapshot(s_target_entry *source, s_texture_entry *entr
     return true;
 }
 
-// The shadow map's logical target (k_render_surface_group_descriptions, surface 2). No other surface shares it, and
-// every use clears the depth of the area it draws and resolves (render_occlusions_setup_depth_target): what the
+// The shadow map's logical target (g_surface_group_descriptions, surface 2). No other surface shares it, and
+// every use clears the depth of the area it draws and resolves (rasterizer_setup_targets_shadow_generate): what the
 // surface holds after a resolve is never read again.
 constexpr uint32_t k_shadow_map_logical_target = 2;
 
@@ -11389,7 +11389,7 @@ bool memexport_draw(s_draw_geometry draw, s_shader_entry *vs, uint32_t start, ui
 //
 // On the Xbox (tu/graphicslibxbox/render_water.cpp c_water_renderer::render_water_part) a water part takes three
 // passes of one render method:
-//   - entry point water_tessellation (rasterizer_render_water, under BeginExport of the part's factor buffer, an
+//   - entry point water_tessellation (water_renderer_render_tessellation, under BeginExport of the part's factor buffer, an
 //     INDEX32 index buffer): a point list, one vertex per triangle, whose vertex shader (water_tessellation.fx, !pc)
 //     vfetches the triangle's (mesh, water) vertex indices from stream 2 (COLOR0..2) at `index + c131.x`, the three
 //     positions from stream 0, and memexports one level per edge: edge_tess_level(c132 camera position, edge, c134.x
@@ -11660,7 +11660,7 @@ void water_tessellation_factors(s_draw_geometry draw, uint32_t start, uint32_t c
     const float *camera = c + 4 * 132, *forward = c + 4 * 133;
     const float camera_sin = c[4 * 134];
     const int32_t offset = (int32_t)c[4 * 131];
-    // k_is_under_screenshot (b104, rasterizer_render_water: tiling on): every edge at the maximum
+    // k_is_under_screenshot (b104, water_renderer_render_tessellation: tiling on): every edge at the maximum
     const bool maximum = g_shadows.vertex_bool != 0 && (g_shadows.vertex_bool[104 / 32] >> (104 % 32) & 1u) != 0;
     s_water_factor_buffer *buffer = water_factor_buffer(g_export.base, g_export.size);
     if (buffer == 0) {
@@ -12338,7 +12338,7 @@ struct s_xe_buffer {
 // the Endian128 of the stream constants its draws export with, xe_stream_endian). The copy is made from the memory with
 // the swap applied; a CPU lock writes it back with the swap undone (xe_export_lock, xe_buffer_lock), and once the CPU
 // holds the whole copy so (cpu_current) the memory is its contents again: the CPU may rewrite it
-// (main_screenshot_start_capture clears the buffer before each screenshot; the water writes its interaction events
+// (screenshot_to_memory clears the buffer before each screenshot; the water writes its interaction events
 // into the buffer its previous ripple export wrote), so fetches read the memory (xe_export_holding) and the next export
 // of it starts from the memory (xe_export_for).
 struct s_xe_export {
@@ -14329,7 +14329,7 @@ struct s_xe_readbacks {
 // bytes, which here are in the exports' copies. The lock waits for those bytes and writes them into the level's
 // memory, the texture format's GPUENDIAN swap undone: the host order the CPU reads in (as a
 // resolve's write-back leaves it), which is what the Xbox CPU reads in its own order (the screenshot's
-// D3DXSaveSurfaceToFileInMemory, through gui_custom_bitmap_storage_capture_screenshot's own header over the buffer).
+// D3DXSaveSurfaceToFileInMemory, through saved_film_take_screenshot_start_screenshot's own header over the buffer).
 // A copy read back whole and so is held by the CPU (cpu_current, xe_export_for). Only on a lock of exported memory:
 // draws never pay for it.
 void xe_export_lock(const s_port_d3d_texture_source &source, uint32_t level_index, uint32_t layer)
@@ -14388,7 +14388,7 @@ void xe_export_lock(const s_port_d3d_texture_source &source, uint32_t level_inde
 // undone (`endian`: the host order the CPU reads in). A writing lock leaves the memory to the CPU (cpu_current): the
 // copy no longer holds it, so fetches read the memory (xe_export_holding) and the next export of it starts from the
 // memory (xe_export_for). The water writes its interaction events into the event buffer its previous frame's ripple
-// export wrote (water_renderer_handle_interaction_events), which the export after the lock reads; without this the copy
+// export wrote (water_renderer_ripple_add), which the export after the lock reads; without this the copy
 // kept the first events ever written. Only on a lock of exported memory: draws never pay for it. True when an export
 // was read back: the memory's bytes are now the export's, which a read-only lock must still count as a change.
 bool xe_buffer_lock(const void *base, uint32_t size, bool read_only)
@@ -15574,7 +15574,7 @@ bool xe_reflection_fill(const s_port_vk_draw *draw, bool two, xe_system *sys)
         if (entry != 0 && entry->reflection != 0 && g_reflections[entry->reflection - 1u].distances != 0)
             maps[i] = &g_reflections[entry->reflection - 1u];
     }
-    // Pixel shaders with both maps mix them by c15 (render_method_submit_set_lightmap_texture): first * c15 +
+    // Pixel shaders with both maps mix them by c15 (render_method_submit_dynamic_cubemap): first * c15 +
     // second * (1 - c15). Nothing is followed for the one that does not show.
     if (two && g_shadows.pixel_float != 0) {
         const float *blend = g_shadows.pixel_float + 4 * 15;

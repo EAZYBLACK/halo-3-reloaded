@@ -42,6 +42,7 @@
 #include "interface/file_share_category_dependencies.h"
 #include "cseries/xenon_platform_api.h"
 #include "interface/gui_screens/start_menu/panes/hq_service_record_file_share/gui_start_menu_hq_service_record_file_share_choose_item.h"
+#include "tag_files/string_ids.h"
 // @address 0x197538 ?print@?$c_static_wchar_string@$0BAA@@@QAAPB_WPB_WZZ
 // @address 0x1cfcc8 ?set@?$c_static_wchar_string@$0BAA@@@QAAXPB_W@Z
 // @address 0x1fbfc8 ?length@?$c_static_wchar_string@$0EAA@@@QBAJXZ
@@ -53,36 +54,26 @@
 // @address 0x4cc098 ?get_string_id_value@c_gui_file_share_selected_item_datasource@@UAA_NJJPAJ@Z
 // @address 0x4cc6c8 ?handle_dialog_result@c_gui_start_menu_hq_service_record_file_share_item_selected@@UAA_NPBVc_dialog_result_message@@@Z
 
-enum e_file_share_selected_action
-{
-    _file_share_confirm_recommendation = 0x3002b,
-    _file_share_confirm_download = 0x3002c,
-    _file_share_action_recommend = 0x10240,
-    _file_share_action_recommend_to_friend = 0x10241,
-    _file_share_action_download = 0x1023f,
-    _file_share_action_view_screenshot = 0x1029d,
-};
-
 class c_gui_file_share_selected_item_datasource : public c_gui_ordered_data
 {
 public:
-    virtual bool get_string_id_value(long index, long string_id, long *value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool initialize(long name);
-    __forceinline c_gui_file_share_selected_item_datasource(s_file_share_slot file_share_slot, bool is_owner);
+    __forceinline c_gui_file_share_selected_item_datasource(s_file_share_slot file_share_slot, bool user_is_slot_administrator);
 protected:
     virtual long get_current_item_count_internal();
 
     s_file_share_slot m_file_share_slot;
-    bool m_has_extra;
-    long m_string_ids[8];
+    bool m_user_is_slot_administrator;
+    long m_items[8];
     long m_item_count;
 };
 
 struct s_file_share_localized_name
 {
-    long index;
-    c_static_wchar_string<256> string;
+    long language;
+    c_static_wchar_string<256> text;
 };
 
 typedef bool (*t_storage_device_query)(
@@ -97,7 +88,7 @@ typedef char gui_file_share_description_offset[(offsetof(s_file_share_slot, desc
 typedef char gui_file_share_request_offset[(offsetof(c_online_files_deleter, m_request_cookie) == 0x38) ? 1 : -1];
 
 typedef char gui_file_share_overlapped_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_gui_start_menu_hq_service_record_file_share_item_selected, m_find_friend_task) == 0x2074) )
+    (sizeof(void *) != 4 || ((offsetof(c_gui_start_menu_hq_service_record_file_share_item_selected, m_friends_enumerator) == 0x2074) )
     ) ? 1 : -1];
 
 static __forceinline void append_column_name(long *names, long *count, long name)
@@ -106,20 +97,20 @@ static __forceinline void append_column_name(long *names, long *count, long name
     (*count)++;
 }
 
-__forceinline void c_gui_screen_download_widget::set_file_share_item(
-    unsigned __int64 owner, unsigned __int64 target, long slot, const char *filename, const s_online_file_description *description)
+__forceinline void c_screenshots_file_share_previewer_screen_widget::setup(
+    unsigned __int64 owner_xuid, unsigned __int64 share_xuid, long slot_index, const char *server_identifier, const s_online_file_description *description)
 {
-    m_owner_xuid = owner;
-    m_target_xuid = target;
-    m_slot = slot;
-    memcpy(m_filename, filename, sizeof(m_filename));
+    m_owner_xuid = owner_xuid;
+    m_share_xuid = share_xuid;
+    m_slot_index = slot_index;
+    memcpy(m_server_identifier, server_identifier, sizeof(m_server_identifier));
     m_description = *description;
 }
 
-void c_load_screenshots_file_share_previewer_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+void c_load_screenshots_file_share_previewer_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    static_cast<c_gui_screen_download_widget *>(screen)->set_file_share_item(
-        m_owner_xuid, m_target_xuid, m_slot, m_filename, &m_description);
+    static_cast<c_screenshots_file_share_previewer_screen_widget *>(screen_widget)->setup(
+        m_owner_xuid, m_share_xuid, m_slot_index, m_server_identifier, &m_description);
 }
 
 long c_gui_file_share_selected_item_datasource::get_current_item_count_internal()
@@ -130,7 +121,7 @@ long c_gui_file_share_selected_item_datasource::get_current_item_count_internal(
 void c_gui_file_share_selected_item_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    append_column_name(column_names, column_count, _start_menu_string_name);
+    append_column_name(column_names, column_count, _string_id_global__name);
 }
 
 bool c_gui_file_share_selected_item_datasource::initialize(long name)
@@ -138,20 +129,20 @@ bool c_gui_file_share_selected_item_datasource::initialize(long name)
     bool result = false;
     m_name = name;
     m_item_count = 0;
-    if (m_file_share_slot.state == 2) {
-        if (m_has_extra) {
-            if (m_file_share_slot.description.metadata.file_type == 13) {
-                m_string_ids[m_item_count++] = _file_share_action_view_screenshot;
+    if (m_file_share_slot.file_state == _file_share_slot_state_ready) {
+        if (m_user_is_slot_administrator) {
+            if (m_file_share_slot.description.metadata.file_type == _saved_game_screen_shot) {
+                m_items[m_item_count++] = _string_id_gui__screenshots_preview;
             }
-            m_string_ids[m_item_count++] = _file_share_action_recommend;
-            m_string_ids[m_item_count++] = _file_share_action_download;
-            m_string_ids[m_item_count++] = _file_share_action_recommend_to_friend;
+            m_items[m_item_count++] = _string_id_gui__recommend;
+            m_items[m_item_count++] = _string_id_gui__download;
+            m_items[m_item_count++] = _string_id_gui__delete;
         } else {
-            if (m_file_share_slot.description.metadata.file_type == 13) {
-                m_string_ids[m_item_count++] = _file_share_action_view_screenshot;
+            if (m_file_share_slot.description.metadata.file_type == _saved_game_screen_shot) {
+                m_items[m_item_count++] = _string_id_gui__screenshots_preview;
             }
-            m_string_ids[m_item_count++] = _file_share_action_download;
-            m_string_ids[m_item_count++] = _file_share_action_recommend;
+            m_items[m_item_count++] = _string_id_gui__download;
+            m_items[m_item_count++] = _string_id_gui__recommend;
         }
         result = true;
     }
@@ -159,11 +150,11 @@ bool c_gui_file_share_selected_item_datasource::initialize(long name)
 }
 
 bool c_gui_file_share_selected_item_datasource::get_string_id_value(
-    long index, long string_id, long *value)
+    long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (index >= 0 && index < m_item_count && string_id == _start_menu_string_name) {
-        *value = m_string_ids[index];
+    if (element_handle >= 0 && element_handle < m_item_count && value_name == _string_id_global__name) {
+        *value = m_items[element_handle];
         found = true;
     }
     return found;
@@ -190,10 +181,10 @@ const wchar_t k_file_share_recommendation_title_format[8] = L"%s\r\n%s";
 
 // @address 0x49c140 ?user_interface_malloc_tracked@@YAPAXIPBDJ@Z
 // @address 0x49c238 ?user_interface_free@@YAXPBX@Z
-__forceinline c_gui_file_share_selected_item_datasource::c_gui_file_share_selected_item_datasource(s_file_share_slot file_share_slot, bool is_owner)
+__forceinline c_gui_file_share_selected_item_datasource::c_gui_file_share_selected_item_datasource(s_file_share_slot file_share_slot, bool user_is_slot_administrator)
 {
     m_file_share_slot = file_share_slot;
-    m_has_extra = is_owner;
+    m_user_is_slot_administrator = user_is_slot_administrator;
     m_item_count = 0;
 }
 
@@ -203,9 +194,9 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::initialize_dat
     this->c_gui_screen_widget::initialize_datasource();
     c_gui_file_share_selected_item_datasource *datasource =
         new(0, 0, _ui_allocation_marker_dummy)
-        c_gui_file_share_selected_item_datasource(m_file_share_slot, m_owner_xuid == m_player_xuid);
+        c_gui_file_share_selected_item_datasource(m_file_share_slot, m_owner_xuid == m_share_xuid);
     if (datasource) {
-        if (datasource->initialize(_start_menu_string_display_name))
+        if (datasource->initialize(_string_id_gui__item))
             m_datasource[m_datasource_count++] = (c_gui_data *)datasource;
         else {
             datasource->~c_gui_file_share_selected_item_datasource();
@@ -223,18 +214,18 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::dispose()
 {
     c_online_files_deleter *deleter = &m_deleter;
     if (deleter->m_request_cookie != 0) {
-        g_network_http_request_queues[_network_http_request_queue_files].cancel_request(deleter->m_request_cookie);
+        g_network_http_request_queues[_network_http_request_queue_type_optional].cancel_request(deleter->m_request_cookie);
         deleter->m_request_cookie = 0;
-        deleter->m_xuid = 0;
-        deleter->m_owner_xuid = 0;
+        deleter->m_user_xuid = 0;
+        deleter->m_share_xuid = 0;
         deleter->m_slot_index = -1;
-        deleter->m_status = 3;
+        deleter->m_request_result = _network_http_request_result_reset;
     }
-    if (m_keyboard->busy()) {
-        overlapped_task_terminate(m_keyboard);
-        overlapped_task_block_until_finished(m_keyboard);
+    if (m_keyboard_task->busy()) {
+        overlapped_task_terminate(m_keyboard_task);
+        overlapped_task_block_until_finished(m_keyboard_task);
     }
-    c_overlapped_task *task = &m_find_friend_task;
+    c_overlapped_task *task = &m_friends_enumerator;
     if (task->busy()) {
         overlapped_task_terminate(task);
         overlapped_task_block_until_finished(task);
@@ -249,64 +240,64 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
     wchar_t description_text[1024];
     bool handled = false;
     switch (message->get_dialog_name()) {
-    case _file_share_confirm_recommendation:
+    case _string_id_gui_dialog__file_share_confirm_delete_from_share:
         if (message->get_dialog_result() == _gui_dialog_choice_first) {
             // match: 0x4cc6c8: volatile pins the m_size load first in the deleter field schedule
-            long size = ((volatile c_gui_start_menu_hq_service_record_file_share_item_selected *)this)->m_size;
-            unsigned __int64 file = this->m_player_xuid;
+            long size = ((volatile c_gui_start_menu_hq_service_record_file_share_item_selected *)this)->m_slot_index;
+            unsigned __int64 file = this->m_share_xuid;
             unsigned __int64 owner = m_owner_xuid;
-            m_deleting = true;
+            m_deletion_running = true;
             c_online_files_deleter *deleter = &m_deleter;
             deleter->m_slot_index = size;
-            deleter->m_owner_xuid = file;
-            deleter->m_xuid = owner;
-            char *name = deleter->m_name;
-            strncpy(name, m_file_share_slot.filename, 33);
+            deleter->m_share_xuid = file;
+            deleter->m_user_xuid = owner;
+            char *name = deleter->m_server_identifier;
+            strncpy(name, m_file_share_slot.server_identifier, 33);
             name[32] = 0;
-            deleter->m_status = 0;
+            deleter->m_request_result = _network_http_request_result_pending;
         }
         handled = true;
         break;
-    case _file_share_confirm_download:
-        m_state = 0;
+    case _string_id_gui_dialog__file_share_name_conflict:
+        m_prepare_to_download_state = _prepare_to_download_state_none;
         switch (message->get_dialog_result()) {
         case _gui_dialog_choice_first: {
             title[0] = 0;
             description_text[0] = 0;
-            get_string_by_string_id(_start_menu_string_rename_file, (c_static_wchar_string<1024> *)title);
-            get_string_by_string_id(_start_menu_string_rename_file_description, (c_static_wchar_string<1024> *)description_text);
-            m_keyboard->m_controller_index = message->get_controller();
-            m_keyboard->set_default_text(m_new_name);
-            m_keyboard->set_title_text(title);
-            m_keyboard->set_description_text(description_text);
-            m_keyboard->m_maximum_input_characters = 16;
-            m_keyboard->m_character_flags = 0x4001;
-            if (overlapped_task_start_internal(m_keyboard, k_file_share_keyboard_task_name, 364))
-                m_state = 6;
+            get_string_by_string_id(_string_id_gui__rename_file, (c_static_wchar_string<1024> *)title);
+            get_string_by_string_id(_string_id_gui__rename_file_description, (c_static_wchar_string<1024> *)description_text);
+            m_keyboard_task->m_controller_index = message->get_controller();
+            m_keyboard_task->set_default_text(m_requested_display_name);
+            m_keyboard_task->set_title_text(title);
+            m_keyboard_task->set_description_text(description_text);
+            m_keyboard_task->m_maximum_input_characters = 16;
+            m_keyboard_task->m_character_flags = (FLAG(_virtual_keyboard_default_bit) | FLAG(_virtual_keyboard_highlight_initial_text_bit));
+            if (overlapped_task_start_internal(m_keyboard_task, k_file_share_keyboard_task_name, 364))
+                m_prepare_to_download_state = _prepare_to_download_state_waiting_on_vkeyboard;
             else
-                m_keyboard->reset();
+                m_keyboard_task->reset();
             break;
         }
         case _gui_dialog_choice_second: {
             description = m_file_share_slot.description;
-            description.named = true;
-            wchar_t *destination = description.metadata.name;
-            const wchar_t *source = m_new_name;
+            description.overwrite_if_needed = true;
+            wchar_t *destination = description.metadata.display_name;
+            const wchar_t *source = m_requested_display_name;
             for (long i = 0; i <= 16; i++) {
                 if (!(destination[i] = *source))
                     break;
                 source++;
             }
-            description.owner_xuid = m_owner_xuid;
+            description.task_owner = m_owner_xuid;
             c_online_file_manager::get()->enqueue_for_transfer(_queued_work_item_type_download, &description,
-                "", m_file_share_slot.filename,
-                m_owner_xuid, m_player_xuid, m_size, false);
-            m_state = 0;
-            transition_out_with_transition_type(0, _screen_transition_normal);
+                "", m_file_share_slot.server_identifier,
+                m_owner_xuid, m_share_xuid, m_slot_index, false);
+            m_prepare_to_download_state = _prepare_to_download_state_none;
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             break;
         }
         default:
-            m_state = 0;
+            m_prepare_to_download_state = _prepare_to_download_state_none;
             break;
         }
         handled = true;
@@ -314,7 +305,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
     }
     if (!handled) {
         handled = false;
-        if (message->get_dialog_name() == _start_menu_string_device_selection) {
+        if (message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
             if (message->get_dialog_result() == _gui_dialog_choice_first)
                 content_catalogue_display_device_selection_guide_interface(message->get_controller());
             handled = true;
@@ -325,11 +316,11 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
 
 static __forceinline c_content_catalogue *get_controller_content_catalogue(long controller)
 {
-    return &content_catalogues().catalogues[(controller * 0x9d0) / 0x9d0];
+    return &content_catalogues().user_catalogues[(controller * 0x9d0) / 0x9d0];
 }
 static __forceinline c_storage_device *get_controller_storage_device(long controller)
 {
-    return (unsigned long)controller <= 3 ? &content_catalogues().storage_devices[controller] : 0;
+    return (unsigned long)controller <= _controller3 ? &content_catalogues().user_storage_devices[controller] : 0;
 }
 static __forceinline unsigned __int64 get_catalogue_free_bytes(c_content_catalogue *catalogue)
 {
@@ -354,25 +345,25 @@ static __forceinline void copy_file_share_name(wchar_t *destination, const wchar
 }
 // @address 0x4cc920 ?handle_list_item_chosen@c_gui_start_menu_hq_service_record_file_share_item_selected@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_item_chosen(
-    const c_controller_input_message *message, long list, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list == _start_menu_string_display_name) {
+    if (list_name == _string_id_gui__item) {
         long selected;
-        if (data->get_string_id_value(item->get_element_handle(), _start_menu_string_name, &selected)) {
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &selected)) {
             e_controller_index controller = message->get_controller();
             bool allowed = online_cached_user_can_use_file_share(controller);
             switch (selected) {
-            case _file_share_action_recommend:
-                file_share_item_selected_show_recommendation(this);
-                transition_out_with_transition_type(0, _screen_transition_normal);
+            case _string_id_gui__recommend:
+                gui_start_menu_hq_service_record_file_share_item_selected_recommend_file(this);
+                transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
                 break;
-            case _file_share_action_recommend_to_friend: {
+            case _string_id_gui__delete: {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                 if (memory) {
                     long name = get_name();
                     c_load_dialog_screen_message *dialog = new(memory) c_load_dialog_screen_message(controller,
-                        get_render_window(), name, _file_share_confirm_recommendation, name);
+                        get_render_window(), name, _string_id_gui_dialog__file_share_confirm_delete_from_share, name);
                     if (dialog) {
                         dialog->set_parent_screen_index(get_screen_index());
                         ::user_interface_messaging_post((c_message const *)(c_deletable *)dialog);
@@ -380,32 +371,32 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_it
                 }
                 break;
             }
-            case _file_share_action_download: {
+            case _string_id_gui__download: {
                 unsigned __int64 required =
                     m_file_share_slot.description.metadata.size_in_bytes + 0x100000;
                 c_content_catalogue *catalogue = get_controller_content_catalogue(controller);
                 if (!content_catalogue_has_storage_device(catalogue)) {
-                    user_interface_show_device_selection_dialog(controller, get_name(), get_screen_index());
+                    user_interface_offer_opportunity_to_select_storage_device(controller, get_name(), get_screen_index());
                 } else if (get_catalogue_free_bytes(catalogue) < required) {
-                    g_gui_error_manager.post_error_with_custom_message(0x2008d, 0, 0, controller, false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__online_files_not_enough_space_for_download, 0, 0, controller, false, true);
                 } else if (allowed) {
                     copy_file_share_name(
-                        m_new_name, m_file_share_slot.description.metadata.name);
-                    m_state = 3;
+                        m_requested_display_name, m_file_share_slot.description.metadata.display_name);
+                    m_prepare_to_download_state = _prepare_to_download_state_download_running;
                 } else {
-                    g_gui_error_manager.post_error_with_custom_message(0x20011, 0, 0, controller, false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__content_download_not_allowed, 0, 0, controller, false, true);
                 }
                 break;
             }
-            case _file_share_action_view_screenshot:
+            case _string_id_gui__screenshots_preview:
                 if (!content_catalogue_has_storage_device(get_controller_content_catalogue(controller))) {
-                    user_interface_show_device_selection_dialog(controller, get_name(), get_screen_index());
+                    user_interface_offer_opportunity_to_select_storage_device(controller, get_name(), get_screen_index());
                 } else if (allowed) {
                     copy_file_share_name(
-                        m_new_name, m_file_share_slot.description.metadata.name);
-                    m_state = 4;
+                        m_requested_display_name, m_file_share_slot.description.metadata.display_name);
+                    m_prepare_to_download_state = _prepare_to_download_state_preview_running;
                 } else {
-                    g_gui_error_manager.post_error_with_custom_message(0x20011, 0, 0, controller, false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__content_download_not_allowed, 0, 0, controller, false, true);
                 }
                 break;
             }
@@ -419,17 +410,17 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_it
 // 0x4b5228: fills a 256-character text from a string id, substituting one argument for "%s" when the string has it (unnamed)
 
 // @address 0x4cd050 ?set_string_with_substitute@c_gui_start_menu_hq_service_record_file_share_item_selected@@AAA_NJW4e_saved_game_file_type@@PB_WPAV?$c_static_wchar_string@$0BAA@@@@Z
-bool c_gui_start_menu_hq_service_record_file_share_item_selected::set_string_with_substitute(long string_id, e_saved_game_file_type unused,
-    const wchar_t *argument, c_static_wchar_string<256> *text)
+bool c_gui_start_menu_hq_service_record_file_share_item_selected::set_string_with_substitute(long format_string_id, e_saved_game_file_type saved_game_file_type,
+    const wchar_t *file_type_name, c_static_wchar_string<256> *text)
 {
     bool result = false;
     c_static_wchar_string<1024> string;
-    if (get_string_by_string_id(string_id, (c_static_wchar_string<1024> *)&string))
+    if (get_string_by_string_id(format_string_id, (c_static_wchar_string<1024> *)&string))
     {
         if (string.index_of(L"%s") == -1)
             text->set(string.get_string());
         else
-            text->print(string.get_string(), argument);
+            text->print(string.get_string(), file_type_name);
         result = true;
     }
     return result;
@@ -442,84 +433,84 @@ extern "C" bool file_share_item_selected_get_category_text(
 {
     bool result = false;
     long string_id;
-    if (category >= 1 && category <= 9)
+    if (category >= _saved_game_variant_ctf && category <= _saved_game_variant_vip)
     {
         switch (language)
         {
-        case _language_japanese: string_id = _start_menu_string_recommend_game_variant_japanese; break;
-        case _language_german: string_id = _start_menu_string_recommend_game_variant_german; break;
-        case _language_french: string_id = _start_menu_string_recommend_game_variant_french; break;
-        case _language_spanish: string_id = _start_menu_string_recommend_game_variant_spanish; break;
-        case _language_mexican: string_id = _start_menu_string_recommend_game_variant_mexican; break;
-        case _language_italian: string_id = _start_menu_string_recommend_game_variant_italian; break;
-        case _language_korean: string_id = _start_menu_string_recommend_game_variant_korean; break;
-        case _language_chinese_traditional: case _language_chinese_simplified: string_id = _start_menu_string_recommend_game_variant_chinese; break;
-        case _language_portuguese: string_id = _start_menu_string_recommend_game_variant_portuguese; break;
-        default: string_id = _start_menu_string_recommend_game_variant_english; break;
+        case _language_japanese: string_id = _string_id_gui__recommend_game_variant_jpn; break;
+        case _language_german: string_id = _string_id_gui__recommend_game_variant_de; break;
+        case _language_french: string_id = _string_id_gui__recommend_game_variant_fr; break;
+        case _language_spanish: string_id = _string_id_gui__recommend_game_variant_es; break;
+        case _language_mexican_spanish: string_id = _string_id_gui__recommend_game_variant_mx; break;
+        case _language_italian: string_id = _string_id_gui__recommend_game_variant_it; break;
+        case _language_korean: string_id = _string_id_gui__recommend_game_variant_kor; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _string_id_gui__recommend_game_variant_cht; break;
+        case _language_portuguese: string_id = _string_id_gui__recommend_game_variant_pt; break;
+        default: string_id = _string_id_gui__recommend_game_variant_en; break;
         }
     }
-    else if (category == 10)
+    else if (category == _saved_game_map_variant)
     {
         switch (language)
         {
-        case _language_japanese: string_id = _start_menu_string_recommend_map_variant_japanese; break;
-        case _language_german: string_id = _start_menu_string_recommend_map_variant_german; break;
-        case _language_french: string_id = _start_menu_string_recommend_map_variant_french; break;
-        case _language_spanish: string_id = _start_menu_string_recommend_map_variant_spanish; break;
-        case _language_mexican: string_id = _start_menu_string_recommend_map_variant_mexican; break;
-        case _language_italian: string_id = _start_menu_string_recommend_map_variant_italian; break;
-        case _language_korean: string_id = _start_menu_string_recommend_map_variant_korean; break;
-        case _language_chinese_traditional: case _language_chinese_simplified: string_id = _start_menu_string_recommend_map_variant_chinese; break;
-        case _language_portuguese: string_id = _start_menu_string_recommend_map_variant_portuguese; break;
-        default: string_id = _start_menu_string_recommend_map_variant_english; break;
+        case _language_japanese: string_id = _string_id_gui__recommend_map_variant_jpn; break;
+        case _language_german: string_id = _string_id_gui__recommend_map_variant_de; break;
+        case _language_french: string_id = _string_id_gui__recommend_map_variant_fr; break;
+        case _language_spanish: string_id = _string_id_gui__recommend_map_variant_es; break;
+        case _language_mexican_spanish: string_id = _string_id_gui__recommend_map_variant_mx; break;
+        case _language_italian: string_id = _string_id_gui__recommend_map_variant_it; break;
+        case _language_korean: string_id = _string_id_gui__recommend_map_variant_kor; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _string_id_gui__recommend_map_variant_cht; break;
+        case _language_portuguese: string_id = _string_id_gui__recommend_map_variant_pt; break;
+        default: string_id = _string_id_gui__recommend_map_variant_en; break;
         }
     }
-    else if (category == 11)
+    else if (category == _saved_game_film)
     {
         switch (language)
         {
-        case _language_japanese: string_id = _start_menu_string_recommend_film_japanese; break;
-        case _language_german: string_id = _start_menu_string_recommend_film_german; break;
-        case _language_french: string_id = _start_menu_string_recommend_film_french; break;
-        case _language_spanish: string_id = _start_menu_string_recommend_film_spanish; break;
-        case _language_mexican: string_id = _start_menu_string_recommend_film_mexican; break;
-        case _language_italian: string_id = _start_menu_string_recommend_film_italian; break;
-        case _language_korean: string_id = _start_menu_string_recommend_film_korean; break;
-        case _language_chinese_traditional: case _language_chinese_simplified: string_id = _start_menu_string_recommend_film_chinese; break;
-        case _language_portuguese: string_id = _start_menu_string_recommend_film_portuguese; break;
-        default: string_id = _start_menu_string_recommend_film_english; break;
+        case _language_japanese: string_id = _string_id_gui__recommend_film_jpn; break;
+        case _language_german: string_id = _string_id_gui__recommend_film_de; break;
+        case _language_french: string_id = _string_id_gui__recommend_film_fr; break;
+        case _language_spanish: string_id = _string_id_gui__recommend_film_es; break;
+        case _language_mexican_spanish: string_id = _string_id_gui__recommend_film_mx; break;
+        case _language_italian: string_id = _string_id_gui__recommend_film_it; break;
+        case _language_korean: string_id = _string_id_gui__recommend_film_kor; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _string_id_gui__recommend_film_cht; break;
+        case _language_portuguese: string_id = _string_id_gui__recommend_film_pt; break;
+        default: string_id = _string_id_gui__recommend_film_en; break;
         }
     }
-    else if (category == 12)
+    else if (category == _saved_game_film_clip)
     {
         switch (language)
         {
-        case _language_japanese: string_id = _start_menu_string_recommend_film_clip_japanese; break;
-        case _language_german: string_id = _start_menu_string_recommend_film_clip_german; break;
-        case _language_french: string_id = _start_menu_string_recommend_film_clip_french; break;
-        case _language_spanish: string_id = _start_menu_string_recommend_film_clip_spanish; break;
-        case _language_mexican: string_id = _start_menu_string_recommend_film_clip_mexican; break;
-        case _language_italian: string_id = _start_menu_string_recommend_film_clip_italian; break;
-        case _language_korean: string_id = _start_menu_string_recommend_film_clip_korean; break;
-        case _language_chinese_traditional: case _language_chinese_simplified: string_id = _start_menu_string_recommend_film_clip_chinese; break;
-        case _language_portuguese: string_id = _start_menu_string_recommend_film_clip_portuguese; break;
-        default: string_id = _start_menu_string_recommend_film_clip_english; break;
+        case _language_japanese: string_id = _string_id_gui__recommend_film_clip_jpn; break;
+        case _language_german: string_id = _string_id_gui__recommend_film_clip_de; break;
+        case _language_french: string_id = _string_id_gui__recommend_film_clip_fr; break;
+        case _language_spanish: string_id = _string_id_gui__recommend_film_clip_es; break;
+        case _language_mexican_spanish: string_id = _string_id_gui__recommend_film_clip_mx; break;
+        case _language_italian: string_id = _string_id_gui__recommend_film_clip_it; break;
+        case _language_korean: string_id = _string_id_gui__recommend_film_clip_kor; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _string_id_gui__recommend_film_clip_cht; break;
+        case _language_portuguese: string_id = _string_id_gui__recommend_film_clip_pt; break;
+        default: string_id = _string_id_gui__recommend_film_clip_en; break;
         }
     }
-    else if (category == 13)
+    else if (category == _saved_game_screen_shot)
     {
         switch (language)
         {
-        case _language_japanese: string_id = _start_menu_string_recommend_screenshot_japanese; break;
-        case _language_german: string_id = _start_menu_string_recommend_screenshot_german; break;
-        case _language_french: string_id = _start_menu_string_recommend_screenshot_french; break;
-        case _language_spanish: string_id = _start_menu_string_recommend_screenshot_spanish; break;
-        case _language_mexican: string_id = _start_menu_string_recommend_screenshot_mexican; break;
-        case _language_italian: string_id = _start_menu_string_recommend_screenshot_italian; break;
-        case _language_korean: string_id = _start_menu_string_recommend_screenshot_korean; break;
-        case _language_chinese_traditional: case _language_chinese_simplified: string_id = _start_menu_string_recommend_screenshot_chinese; break;
-        case _language_portuguese: string_id = _start_menu_string_recommend_screenshot_portuguese; break;
-        default: string_id = _start_menu_string_recommend_screenshot_english; break;
+        case _language_japanese: string_id = _string_id_gui__recommend_screenshot_jpn; break;
+        case _language_german: string_id = _string_id_gui__recommend_screenshot_de; break;
+        case _language_french: string_id = _string_id_gui__recommend_screenshot_fr; break;
+        case _language_spanish: string_id = _string_id_gui__recommend_screenshot_es; break;
+        case _language_mexican_spanish: string_id = _string_id_gui__recommend_screenshot_mx; break;
+        case _language_italian: string_id = _string_id_gui__recommend_screenshot_it; break;
+        case _language_korean: string_id = _string_id_gui__recommend_screenshot_kor; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _string_id_gui__recommend_screenshot_cht; break;
+        case _language_portuguese: string_id = _string_id_gui__recommend_screenshot_pt; break;
+        default: string_id = _string_id_gui__recommend_screenshot_en; break;
         }
     }
     else
@@ -529,10 +520,10 @@ extern "C" bool file_share_item_selected_get_category_text(
     return result;
 }
 
-// @address 0x3b44f8 ?online_guide_show_file_share_recommendation@@YAXW4e_controller_index@@_KJPBDPBUs_service_record_identity@@PBUs_compose_text@@@Z
+// @address 0x3b44f8 ?online_guide_show_file_share_recommendation@@YAXW4e_controller_index@@_KJPBDPBUs_service_record_identity@@PBUs_custom_message_text@@@Z
 
-// @address 0x4ccdf8 file_share_item_selected_show_recommendation
-extern "C" void file_share_item_selected_show_recommendation(c_gui_start_menu_hq_service_record_file_share_item_selected *screen)
+// @address 0x4ccdf8 gui_start_menu_hq_service_record_file_share_item_selected_recommend_file
+extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_recommend_file(c_gui_start_menu_hq_service_record_file_share_item_selected *screen)
 {
     c_gui_screen_widget *source =
         (c_gui_screen_widget *)screen;
@@ -553,20 +544,20 @@ extern "C" void file_share_item_selected_show_recommendation(c_gui_start_menu_hq
         l.description[0] = 0;
         s_file_share_localized_name entries[12];
         if (screen->set_string_with_substitute(
-                _start_menu_string_recommend_file_title,
+                _string_id_gui__recommend_file_title,
                 (e_saved_game_file_type)screen->m_file_share_slot.description.metadata.file_type, l.key,
                 (c_static_wchar_string<256> *)l.name) &&
             screen->set_string_with_substitute(
-                _start_menu_string_recommend_file_player_message,
+                _string_id_gui__recommend_file_player_message,
                 (e_saved_game_file_type)screen->m_file_share_slot.description.metadata.file_type, l.key,
                 (c_static_wchar_string<256> *)l.description))
         {
             ((c_static_wchar_string<256> *)l.title)
-                ->print(k_file_share_recommendation_title_format, screen->m_file_share_slot.description.metadata.name,
+                ->print(k_file_share_recommendation_title_format, screen->m_file_share_slot.description.metadata.display_name,
                     l.key);
-            long i = 0;
+            long i = _language_english;
             s_file_share_localized_name *entry = entries;
-            for (; i < 12; i++)
+            for (; i < k_language_count; i++)
             {
                 l.item_key[0] = 0;
                 if (file_share_item_selected_get_category_text(source, i,
@@ -576,32 +567,32 @@ extern "C" void file_share_item_selected_show_recommendation(c_gui_start_menu_hq
                     long id;
                     switch (i)
                     {
-                    case _language_japanese: id = _start_menu_string_recommend_file_view_file_japanese; break;
-                    case _language_german: id = _start_menu_string_recommend_file_view_file_german; break;
-                    case _language_french: id = _start_menu_string_recommend_file_view_file_french; break;
-                    case _language_spanish: id = _start_menu_string_recommend_file_view_file_spanish; break;
-                    case _language_mexican: id = _start_menu_string_recommend_file_view_file_mexican; break;
-                    case _language_italian: id = _start_menu_string_recommend_file_view_file_italian; break;
-                    case _language_korean: id = _start_menu_string_recommend_file_view_file_korean; break;
-                    case _language_chinese_traditional: case _language_chinese_simplified: id = _start_menu_string_recommend_file_view_file_chinese; break;
-                    case _language_portuguese: id = _start_menu_string_recommend_file_view_file_portuguese; break;
-                    default: id = _start_menu_string_recommend_file_view_file_english; break;
+                    case _language_japanese: id = _string_id_gui__recommend_file_view_file_jpn; break;
+                    case _language_german: id = _string_id_gui__recommend_file_view_file_de; break;
+                    case _language_french: id = _string_id_gui__recommend_file_view_file_fr; break;
+                    case _language_spanish: id = _string_id_gui__recommend_file_view_file_es; break;
+                    case _language_mexican_spanish: id = _string_id_gui__recommend_file_view_file_mx; break;
+                    case _language_italian: id = _string_id_gui__recommend_file_view_file_it; break;
+                    case _language_korean: id = _string_id_gui__recommend_file_view_file_kor; break;
+                    case _language_traditional_chinese: case _language_simplified_chinese: id = _string_id_gui__recommend_file_view_file_cht; break;
+                    case _language_portuguese: id = _string_id_gui__recommend_file_view_file_pt; break;
+                    default: id = _string_id_gui__recommend_file_view_file_en; break;
                     }
                     if (screen->set_string_with_substitute( id, (e_saved_game_file_type)screen->m_file_share_slot.description.metadata.file_type, l.item_key,
                             (c_static_wchar_string<256> *)l.value))
                     {
-                        entry->index = i;
-                        entry->string.set(l.value);
+                        entry->language = i;
+                        entry->text.set(l.value);
                     }
                     else
-                        entry->index = -1;
+                        entry->language = -1;
                     entry++;
                 }
             }
             e_controller_index controller = ((c_gui_widget *)screen)->get_any_responding_controller();
             online_guide_show_file_share_recommendation(controller,
-                screen->m_player_xuid, screen->m_size, screen->m_file_share_slot.filename,
-                &screen->m_identity.identity, (const s_compose_text *)l.name);
+                screen->m_share_xuid, screen->m_slot_index, screen->m_file_share_slot.server_identifier,
+                &screen->m_identity.identity, (const s_custom_message_text *)l.name);
         }
     }
 }
@@ -610,7 +601,7 @@ extern "C" void file_share_item_selected_show_recommendation(c_gui_start_menu_hq
 // @address 0x52230 ??_7c_load_screenshots_file_share_previewer_screen_message@@6B@
 // @address 0x49a518 ??0c_load_screen_message@@QAA@JW4e_controller_index@@W4e_window_index@@J@Z
 // @address 0x1f88a8 ?saved_game_file_type_to_game_content_type@@YA?AW4e_game_content_type@@W4e_saved_game_file_type@@@Z
-// @address 0x295638 ?try_and_get_personal_storage_item@c_content_catalogue@@QAAJPB_WW4e_content_item_status@@@Z
+// @address 0x295638 ?find_content_item_index_from_name_and_type@c_content_catalogue@@QAAJPB_WW4e_game_content_type@@@Z
 
 // @address 0x3d2738 ?update@c_online_files_deleter@@QAAXXZ
 // @address 0x9af20 ?is_signed_in_to_live@c_controller_interface@@QBA_NXZ
@@ -626,8 +617,8 @@ static __forceinline bool file_share_item_selected_online(e_controller_index con
 
 static __forceinline void file_share_selected_screen_dismiss(c_gui_start_menu_hq_service_record_file_share_item_selected *screen)
 {
-    screen->m_state = 0;
-    screen->transition_out_with_transition_type(0, _screen_transition_normal);
+    screen->m_prepare_to_download_state = c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_none;
+    screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 }
 
 static __forceinline wchar_t *file_share_item_selected_ustrncpy(wchar_t *dest, const wchar_t *source, long count)
@@ -639,30 +630,30 @@ static __forceinline wchar_t *file_share_item_selected_ustrncpy(wchar_t *dest, c
     }
     return dest;
 }
-// @address 0x4cd528 file_share_selected_update_pending_action
-extern "C" void file_share_selected_update_pending_action(c_gui_start_menu_hq_service_record_file_share_item_selected * screen)
+// @address 0x4cd528 gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download
+extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download(c_gui_start_menu_hq_service_record_file_share_item_selected * screen)
 {
-    switch (screen->m_state)
+    switch (screen->m_prepare_to_download_state)
     {
-    case 6:
+    case c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_waiting_on_vkeyboard:
     {
-        if (!screen->m_keyboard || screen->m_keyboard->busy()) return;
-        if (screen->m_keyboard->get_task_state() == 4)
+        if (!screen->m_keyboard_task || screen->m_keyboard_task->busy()) return;
+        if (screen->m_keyboard_task->get_task_state() == _overlapped_task_state_succeeded)
         {
-            file_share_item_selected_ustrncpy(screen->m_new_name, screen->m_keyboard->m_result_text, 16);
-            screen->m_state = 3;
+            file_share_item_selected_ustrncpy(screen->m_requested_display_name, screen->m_keyboard_task->m_result_text_buffer, 16);
+            screen->m_prepare_to_download_state = c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_download_running;
         }
-        else screen->m_state = 0;
-        screen->m_keyboard->reset();
-        screen->m_keyboard->m_controller_index = k_no_controller;
+        else screen->m_prepare_to_download_state = c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_none;
+        screen->m_keyboard_task->reset();
+        screen->m_keyboard_task->m_controller_index = k_no_controller;
         return;
     }
-    case 4:
+    case c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_preview_running:
     {
         s_online_file_description description = screen->m_file_share_slot.description;
-        description.named = false;
-        file_share_item_selected_ustrncpy(description.metadata.name, screen->m_new_name, 16);
-        description.owner_xuid = screen->m_owner_xuid;
+        description.overwrite_if_needed = false;
+        file_share_item_selected_ustrncpy(description.metadata.display_name, screen->m_requested_display_name, 16);
+        description.task_owner = screen->m_owner_xuid;
         void *memory = user_interface_malloc_tracked(sizeof(c_load_screenshots_file_share_previewer_screen_message), 0, 0);
         if (memory)
         {
@@ -670,22 +661,22 @@ extern "C" void file_share_selected_update_pending_action(c_gui_start_menu_hq_se
             e_controller_index active = screen->get_any_responding_controller();
             c_load_screenshots_file_share_previewer_screen_message *load = new (memory)
                 c_load_screenshots_file_share_previewer_screen_message(active, screen->get_render_window(), name,
-                screen->m_owner_xuid, screen->m_player_xuid, screen->m_size, &description, screen->m_file_share_slot.filename);
+                screen->m_owner_xuid, screen->m_share_xuid, screen->m_slot_index, &description, screen->m_file_share_slot.server_identifier);
             load->m_parent_screen_index = screen->get_parent_screen()->get_screen_index();
             ::user_interface_messaging_post(load);
         }
         file_share_selected_screen_dismiss(screen);
         return;
     }
-    case 3:
+    case c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_download_running:
     {
         e_saved_game_file_type file_type = (e_saved_game_file_type)screen->m_file_share_slot.description.metadata.file_type;
         e_game_content_type type = saved_game_file_type_to_game_content_type(file_type);
         e_controller_index controller = screen->get_any_responding_controller();
         bool exists = false;
-        if (type != _game_content_type_none)
-            exists = content_catalogues().catalogues[controller]
-                         .try_and_get_personal_storage_item(screen->m_new_name, (e_content_item_status)type) != -1;
+        if (type != _game_content_type_unknown)
+            exists = content_catalogues().user_catalogues[controller]
+                         .find_content_item_index_from_name_and_type(screen->m_requested_display_name, type) != -1;
         if (exists)
         {
             void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
@@ -694,20 +685,20 @@ extern "C" void file_share_selected_update_pending_action(c_gui_start_menu_hq_se
                 long name = screen->m_name;
                 e_controller_index active = screen->get_any_responding_controller();
                 c_load_dialog_screen_message *dialog = new (memory) c_load_dialog_screen_message(active,
-                    screen->get_render_window(), name, _start_menu_string_file_share_name_conflict, name);
-                if (dialog) { dialog->m_parent_screen_index = screen->get_screen_index(); ::user_interface_messaging_post(dialog); screen->m_state = 5; }
+                    screen->get_render_window(), name, _string_id_gui_dialog__file_share_name_conflict, name);
+                if (dialog) { dialog->m_parent_screen_index = screen->get_screen_index(); ::user_interface_messaging_post(dialog); screen->m_prepare_to_download_state = c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_waiting_on_dialog; }
             }
             return;
         }
         s_online_file_description description = screen->m_file_share_slot.description;
-        description.named = false;
-        file_share_item_selected_ustrncpy(description.metadata.name, screen->m_new_name, 16);
+        description.overwrite_if_needed = false;
+        file_share_item_selected_ustrncpy(description.metadata.display_name, screen->m_requested_display_name, 16);
         unsigned __int64 requester;
         XNetRandom((unsigned char *)&requester, 8);
         description.metadata.unique_id = requester;
-        description.owner_xuid = screen->m_owner_xuid;
-        c_online_file_manager::get()->enqueue_for_transfer(_queued_work_item_type_download, &description, "", screen->m_file_share_slot.filename,
-            screen->m_owner_xuid, screen->m_player_xuid, screen->m_size, false);
+        description.task_owner = screen->m_owner_xuid;
+        c_online_file_manager::get()->enqueue_for_transfer(_queued_work_item_type_download, &description, "", screen->m_file_share_slot.server_identifier,
+            screen->m_owner_xuid, screen->m_share_xuid, screen->m_slot_index, false);
         file_share_selected_screen_dismiss(screen);
         return;
     }
@@ -716,18 +707,18 @@ extern "C" void file_share_selected_update_pending_action(c_gui_start_menu_hq_se
 }
 
 // @address 0x4cc338
-void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigned long milliseconds)
+void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigned long current_milliseconds)
 {
-    gui_screen_widget_update(this, milliseconds);
-    c_gui_text_widget *text = get_child_text_widget(_file_share_item_string_title);
+    gui_screen_widget_update(this, current_milliseconds);
+    c_gui_text_widget *text = get_child_text_widget(_string_id_global__title);
     if (text)
-        text->set_text(m_file_share_slot.description.metadata.name);
+        text->set_text(m_file_share_slot.description.metadata.display_name);
 
     m_deleter.update();
 
-    if (m_deleting)
+    if (m_deletion_running)
     {
-        c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen_widget, _start_menu_string_in_progress));
+        c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _string_id_gui__in_progress));
         if (m_deleter.m_request_cookie != 0)
         {
             if (!child)
@@ -735,7 +726,7 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), 0, 0);
                 c_load_in_progress_screen_message *message = memory
                     ? new (memory) c_load_in_progress_screen_message(k_any_controller, _console_window,
-                        _start_menu_string_file_share_deleting_title, _start_menu_string_file_share_deleting_message)
+                        _string_id_gui__file_share_deleting_title, _string_id_gui__file_share_deleting_message)
                     : 0;
                 if (message)
                 {
@@ -747,40 +738,40 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
         else
         {
             if (child)
-                child->transition_out_with_transition_type(0, _screen_transition_normal);
+                child->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             c_online_file_manager *manager = c_online_file_manager::get();
-            manager->m_refresh_queue = false;
-            manager->m_active_transfer_tracker.m_status_dirty = true;
-            manager->m_active_transfer_tracker.m_refresh_count++;
-            transition_out_with_transition_type(0, _screen_transition_normal);
-            m_deleting = false;
+            manager->m_upload_directory_dirty = false;
+            manager->m_active_transfer_tracker.m_need_refresh = true;
+            manager->m_active_transfer_tracker.m_file_share_changed_dirty_token++;
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
+            m_deletion_running = false;
         }
     }
 
-    long state = m_state;
-    if ((state == 1 || state == 2) && !m_find_friend_task.busy())
+    long state = m_prepare_to_download_state;
+    if ((state == _prepare_to_download_state_enumerating_friends_for_download || state == _prepare_to_download_state_enumerating_friends_for_preview) && !m_friends_enumerator.busy())
     {
-        bool was_upload = state == 2;
-        m_state = 0;
-        c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen_widget, _start_menu_string_in_progress));
+        bool was_upload = state == _prepare_to_download_state_enumerating_friends_for_preview;
+        m_prepare_to_download_state = _prepare_to_download_state_none;
+        c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _string_id_gui__in_progress));
         if (child)
-            child->transition_out_with_transition_type(0, _screen_transition_normal);
-        if (m_find_friend_task.get_task_state() != _overlapped_task_state_success)
+            child->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
+        if (m_friends_enumerator.get_task_state() != _overlapped_task_state_succeeded)
         {
-            g_gui_error_manager.post_error_with_custom_message(0x20010, 0, 0, m_find_friend_task.get_controller_index(), false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__content_download_friends_check_failed, 0, 0, m_friends_enumerator.get_controller_index(), false, true);
         }
         else
         {
             bool found = false;
             XONLINE_FRIEND record;
-            unsigned long count = m_find_friend_task.get_friend_count();
+            unsigned long count = m_friends_enumerator.get_friends_count();
             for (unsigned long index = 0; index < count; ++index)
             {
-                record = *m_find_friend_task.get_friend(index);
+                record = *m_friends_enumerator.get_friend(index);
                 // skip pending friend requests
                 bool sent_request = (record.dwFriendState & XONLINE_FRIENDSTATE_FLAG_SENTREQUEST) != 0;
                 bool received_request = (record.dwFriendState & XONLINE_FRIENDSTATE_FLAG_RECEIVEDREQUEST) != 0;
-                if (record.xuid == m_player_xuid && !sent_request && !received_request)
+                if (record.xuid == m_share_xuid && !sent_request && !received_request)
                 {
                     found = true;
                     break;
@@ -788,21 +779,21 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
             }
             if (found)
             {
-                file_share_item_selected_ustrncpy(m_new_name, m_file_share_slot.description.metadata.name, 16);
-                m_state = was_upload ? 4 : 3;
-                transition_out_with_transition_type(0, _screen_transition_normal);
+                file_share_item_selected_ustrncpy(m_requested_display_name, m_file_share_slot.description.metadata.display_name, 16);
+                m_prepare_to_download_state = was_upload ? _prepare_to_download_state_preview_running : _prepare_to_download_state_download_running;
+                transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             }
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(0x20012, 0, 0, m_find_friend_task.get_controller_index(), false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__content_download_restricted_to_friends, 0, 0, m_friends_enumerator.get_controller_index(), false, true);
             }
         }
-        m_find_friend_task.reset();
+        m_friends_enumerator.reset();
     }
 
-    file_share_selected_update_pending_action(this);
+    gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download(this);
 
     bool online = file_share_item_selected_online(get_any_responding_controller());
     if (!online)
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 }

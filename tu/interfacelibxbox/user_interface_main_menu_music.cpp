@@ -12,8 +12,8 @@ struct s_user_interface_main_menu_music_globals
 };
 
 
-// @address 0x4b8170 user_interface_main_menu_music_get_delay
-extern "C" int user_interface_main_menu_music_get_delay(void)
+// @address 0x4b8170 ?get_music_fade_time_milliseconds@c_user_interface_main_menu_music@@SAHXZ
+int c_user_interface_main_menu_music::get_music_fade_time_milliseconds(void)
 {
     int delay = 0;
     const s_user_interface_main_menu_music_globals *globals =

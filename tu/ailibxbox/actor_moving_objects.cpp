@@ -1,5 +1,6 @@
 // ailibxbox/actor_moving_objects.obj: from the records 0x567ec8 0x567f30 0x568098
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "units/action_request.h"
 #include "memory/tls_globals.h"
 #include "memory/data.h"
@@ -19,6 +20,7 @@
 #include "ai/recent_obstacle.h"
 #include "game/game_time_inline.h"
 #include "ai/special_movement_types.h"
+#include "ai/pathfinding_geometry.h"
 
 
 extern "C" {
@@ -28,13 +30,13 @@ extern "C" {
 #include "ai/character_properties_types.h"
 
 // March 82f84cf8. Keep the time-helper dependency in the owning unit.
-__forceinline void c_recent_obstacle::set(long index, float seconds, bool success)
+__forceinline void c_recent_obstacle::set(long index, float delay, bool successful)
 {
     clear();
     object_index = index;
-    ticks = (short)game_seconds_to_ticks_round(seconds);
-    flags.set(_recent_obstacle_successful, success);
-    flags.set(_recent_obstacle_valid, true);
+    ticks = (short)game_seconds_to_ticks_round(delay);
+    flags.set(_recent_obstacle_successful_bit, successful);
+    flags.set(_recent_obstacle_valid_bit, true);
 }
 
 
@@ -45,7 +47,7 @@ c_recent_obstacle *actor_find_recent_obstacle(long actor_index, long object_inde
     return c_recent_obstacle::find_recent_obstacle(actor->recent_obstacles, 3, object_index);
 }
 
-void ignored_obstacle_register(long actor_index, long object_index, short unused, bool success)
+void ignored_obstacle_register(long actor_index, long object_index, short type, bool successful)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     short selected_index = -1;
@@ -65,8 +67,8 @@ void ignored_obstacle_register(long actor_index, long object_index, short unused
     }
     if (selected_index != -1) {
         c_recent_obstacle *obstacle = &actor->recent_obstacles[selected_index];
-        float seconds = success ? 3.0f : 5.0f;
-        obstacle->set(object_index, seconds, success);
+        float seconds = successful ? 3.0f : 5.0f;
+        obstacle->set(object_index, seconds, successful);
     }
 }
 
@@ -80,37 +82,37 @@ static inline void actor_moving_objects_action_request_clear(action_request *req
 
 static __forceinline void actor_moving_objects_clear_obstacle(actor_datum *actor)
 {
-    actor->path.obstacle_object_index = -1;
-    actor->path.result_value = 0;
+    actor->path.ignorable_object_index = -1;
+    actor->path.ignorable_object_flags.clear();
 }
 
 
 // @address 0x581f28 ?actor_moving_handle_object_hint@@YA_NJJPBFPATreal_vector3d@@1@Z
-bool actor_moving_handle_object_hint(long actor_index, long object_index, const short *hint_flags, real_vector3d *avoidance_vector, real_vector3d *throttle)
+bool actor_moving_handle_object_hint(long actor_index, long object_index, const short *obstacle_flags, real_vector3d *desired_facing_vector, real_vector3d *desired_throttle)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
+    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_definition_index);
     bool handled = false;
     bool can_jump = false;
     float minimum_alignment = 0.5f;
     short hint_type = -1;
     short type = -1;
-    if (flag_test((unsigned long)*hint_flags, 3L))
-        type = 3;
-    else if (flag_test((unsigned long)*hint_flags, 5L))
-        type = 5;
+    if (flag_test((unsigned long)*obstacle_flags, (long)_obstacle_vaultable_bit))
+        type = _hint_type_vault;
+    else if (flag_test((unsigned long)*obstacle_flags, (long)_obstacle_hoistable_bit))
+        type = _hint_type_hoist;
     switch (type) {
-    case 3:
-        if (movement->hoist_flags & 0x3) {
+    case _hint_type_vault:
+        if (movement->movement_hint_flags & (FLAG(_movement_hint_vault_step_bit) | FLAG(_movement_hint_vault_crouch_bit))) {
             minimum_alignment = 0.95f;
-            hint_type = 3;
+            hint_type = _hint_type_vault;
             can_jump = true;
         }
         break;
-    case 5:
-        if (movement->hoist_flags & 0x1800) {
+    case _hint_type_hoist:
+        if (movement->movement_hint_flags & (FLAG(_movement_hint_hoist_crouch_bit) | FLAG(_movement_hint_hoist_stand_bit))) {
             minimum_alignment = 0.8660254f;
-            hint_type = 5;
+            hint_type = _hint_type_hoist;
         }
         break;
     }
@@ -121,13 +123,13 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
         object_marker marker;
         real_point3d point;
         switch (hint_type) {
-        case 3:
+        case _hint_type_vault:
             found = ai_hint_find_vault_marker(actor_index, object_index, radius, &marker, &point);
             break;
-        case 4:
+        case _hint_type_mount:
             found = ai_hint_find_mount_marker(actor_index, object_index, radius, &marker, &point);
             break;
-        case 5:
+        case _hint_type_hoist:
             found = ai_hint_find_hoist_marker(actor_index, object_index, radius, &marker, &point);
             break;
         }
@@ -137,32 +139,32 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
             bool has_animation = false;
             real_matrix4x3 root_matrix;
             switch (hint_type) {
-            case 3:
-                animation = 0x117;
+            case _hint_type_vault:
+                animation = _string_id_global__vault;
                 break;
-            case 5:
-                switch (((long)::ai_hint_get_best_hoist_height(actor->unit_index, point.z - actor->position.body.z))) {
-                case 1:
-                    animation = 0x1cd;
-                    fallback_animation = 0x1cc;
+            case _hint_type_hoist:
+                switch (((long)::ai_hint_get_best_hoist_height(actor->unit_index, point.z - actor->position.body_position.z))) {
+                case _action_hoist_crouch:
+                    animation = _string_id_global__hoist_crouch;
+                    fallback_animation = _string_id_global__hoist;
                     break;
-                case 2:
-                    animation = 0x1ce;
-                    fallback_animation = 0x1cc;
+                case _action_hoist_stand:
+                    animation = _string_id_global__hoist_stand;
+                    fallback_animation = _string_id_global__hoist;
                     break;
                 default:
-                    animation = 0x1cc;
+                    animation = _string_id_global__hoist;
                     break;
                 }
                 break;
             }
-            if (unit_animation_build_root_matrix_by_seat_and_state(actor->unit_index, animation, 84, false, 3, &root_matrix))
+            if (unit_animation_build_root_matrix_by_seat_and_state(actor->unit_index, animation, _string_id_global__enter, false, 3, &root_matrix))
                 has_animation = true;
-            else if (unit_animation_build_root_matrix_by_seat_and_state(actor->unit_index, fallback_animation, 84, false, 3, &root_matrix))
+            else if (unit_animation_build_root_matrix_by_seat_and_state(actor->unit_index, fallback_animation, _string_id_global__enter, false, 3, &root_matrix))
                 has_animation = true;
             if (has_animation) {
                 real_vector3d direction;
-                vector_from_points3d(&actor->position.body, &point, &direction);
+                vector_from_points3d(&actor->position.body_position, &point, &direction);
                 direction.k = 0.0f;
                 float distance = normalize3d(&direction);
                 if (distance > 0.0f && distance < root_matrix.position.x * -1.3f &&
@@ -173,26 +175,24 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                             actor_moving_objects_action_request_clear(&request);
                             bool submitted = false;
                             switch (hint_type) {
-                            case 3: {
+                            case _hint_type_vault: {
                                 special_movement special;
                                 actor_special_movement_new(actor_index, &special);
-                                if (ai_hint_vault_range_valid(&actor->position.body, &point, &special)) {
-                                    request.action = 40;
+                                if (ai_hint_vault_range_valid(&actor->position.body_position, &point, &special)) {
+                                    request.type = _action_vault;
                                     submitted = true;
-                                    request.hint.object_index = object_index;
-                                    request.hint.hint = true;
-                                    request.hint.direction = direction;
-                                    request.hint.point = point;
+                                    request.vault.target.set_object(object_index);
+                                    request.vault.alignment = direction;
+                                    request.vault.point = point;
                                 }
                                 break;
                             }
-                            case 5:
-                                request.action = 41;
+                            case _hint_type_hoist:
+                                request.type = _action_hoist;
                                 submitted = true;
-                                request.hint.object_index = object_index;
-                                request.hint.hint = true;
-                                request.hint.direction = direction;
-                                request.hint.point = point;
+                                request.hoist.target.set_object(object_index);
+                                request.hoist.alignment = direction;
+                                request.hoist.point = point;
                                 break;
                             }
                             if (submitted) {
@@ -206,10 +206,10 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                             if (!submitted)
                                 failed = true;
                         } else {
-                            *avoidance_vector = direction;
-                            *throttle = *global_zero_vector3d;
-                            actor->flags &= ~1;
-                            actor->flags = (actor->flags & ~0x600) | 0x400;
+                            *desired_facing_vector = direction;
+                            *desired_throttle = *global_zero_vector3d;
+                            actor->flags &= ~FLAG(_actor_control_moving_bit);
+                            actor->flags = (actor->flags & ~(FLAG(_actor_control_free_facing_vector_bit) | FLAG(_actor_control_face_exactly_bit))) | FLAG(_actor_control_face_exactly_bit);
                         }
                         handled = true;
                     } else {
@@ -223,7 +223,7 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
             failed = true;
         }
         if (failed) {
-            *throttle = *global_zero_vector3d;
+            *desired_throttle = *global_zero_vector3d;
             ignored_obstacle_register(actor_index, object_index, hint_type, false);
         }
     }

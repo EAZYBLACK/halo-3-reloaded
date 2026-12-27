@@ -17,39 +17,39 @@ class c_settings_controls_sidebar_items_datasource : public c_gui_data_proxy
 {
 public:
     __forceinline c_settings_controls_sidebar_items_datasource(c_gui_data *base_datasource,
-        c_player_profile_interface *profile_interface, c_gui_screen_widget *owner_screen)
+        c_player_profile_interface *player_profile, c_gui_screen_widget *owner_screen)
     {
         m_base_datasource = base_datasource;
-        profile = profile_interface;
+        m_player_profile = player_profile;
         screen = owner_screen;
     }
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_string_id_value(long element, long value_name, long *value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 
-    c_player_profile_interface *profile;
+    c_player_profile_interface *m_player_profile;
     c_gui_screen_widget *screen;
 };
 
-extern "C" bool parse_xml_profile_name(void *context, wchar_t *output, long capacity);
-extern "C" bool parse_xml_crouch_lock_description(void *context, wchar_t *output, long capacity);
-extern "C" bool parse_xml_appearance_description(void *context, wchar_t *output, long capacity);
-extern "C" bool parse_xml_flags_description(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_service_tag(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_gender(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_voice_setting_description(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_film_autosave_setting_description(void *context, wchar_t *buffer, long buffer_length);
 
 // The voice and film auto-save settings panes proxy the same 0x1010f list; each answers its own current values.
 class c_settings_voice_sidebar_items_datasource : public c_gui_data_proxy
 {
 public:
     __forceinline c_settings_voice_sidebar_items_datasource(c_gui_data *base_datasource,
-        c_player_profile_interface *profile_interface, c_gui_screen_widget *owner_screen)
+        c_player_profile_interface *player_profile, c_gui_screen_widget *owner_screen)
     {
         m_base_datasource = base_datasource;
-        profile = profile_interface;
+        m_player_profile = player_profile;
         screen = owner_screen;
     }
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_string_id_value(long element, long value_name, long *value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 
-    c_player_profile_interface *profile;
+    c_player_profile_interface *m_player_profile;
     c_gui_screen_widget *screen;
 };
 
@@ -57,16 +57,16 @@ class c_settings_film_autosave_sidebar_items_datasource : public c_gui_data_prox
 {
 public:
     __forceinline c_settings_film_autosave_sidebar_items_datasource(c_gui_data *base_datasource,
-        c_player_profile_interface *profile_interface, c_gui_screen_widget *owner_screen)
+        c_player_profile_interface *player_profile, c_gui_screen_widget *owner_screen)
     {
         m_base_datasource = base_datasource;
-        profile = profile_interface;
+        m_player_profile = player_profile;
         screen = owner_screen;
     }
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_string_id_value(long element, long value_name, long *value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 
-    c_player_profile_interface *profile;
+    c_player_profile_interface *m_player_profile;
     c_gui_screen_widget *screen;
 };
 
@@ -75,16 +75,16 @@ class c_settings_camera_sidebar_items_datasource : public c_gui_data_proxy
 {
 public:
     __forceinline c_settings_camera_sidebar_items_datasource(c_gui_data *base_datasource,
-        c_player_profile_interface *profile_interface, c_gui_screen_widget *owner_screen)
+        c_player_profile_interface *player_profile, c_gui_screen_widget *owner_screen)
     {
         m_base_datasource = base_datasource;
-        profile = profile_interface;
+        m_player_profile = player_profile;
         screen = owner_screen;
     }
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_string_id_value(long element, long value_name, long *value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 
-    c_player_profile_interface *profile;
+    c_player_profile_interface *m_player_profile;
     c_gui_screen_widget *screen;
 };
 #include "interface/player_profile_global_settings.h"
@@ -98,9 +98,9 @@ class c_start_menu_settings_controls : public c_start_menu_pane_screen_widget
 public:
     __forceinline c_start_menu_settings_controls(long name) : c_start_menu_pane_screen_widget(name)
     {
-        m_automatic_button_key = _string_id_a_confirm_b_cancel;
-        m_translation = 0.0f;
-        m_rotation = 0.0f;
+        m_automatic_button_key = _string_id_gui__a_confirm_b_cancel;
+        m_appearance_camera_zoom = 0.0f;
+        m_appearance_camera_yaw = 0.0f;
     }
     virtual ~c_start_menu_settings_controls() {}
 #if !defined(_XBOX) || defined(__clang__)
@@ -111,7 +111,7 @@ public:
     virtual void initialize();
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
     virtual void initialize_datasource();
-    virtual void submenu_invoked(c_gui_list_widget *list_widget);
+    virtual void submenu_invoked(c_gui_list_widget *submenu_widget);
 
 protected:
     virtual bool controller_event_should_go_to_parent(const c_controller_input_message *message) { return false; }
@@ -122,15 +122,15 @@ class c_start_menu_settings_voice : public c_start_menu_pane_screen_widget
 public:
     __forceinline c_start_menu_settings_voice(long name) : c_start_menu_pane_screen_widget(name)
     {
-        m_automatic_button_key = _string_id_a_confirm_b_cancel;
-        m_translation = 0.0f;
-        m_rotation = 0.0f;
+        m_automatic_button_key = _string_id_gui__a_confirm_b_cancel;
+        m_appearance_camera_zoom = 0.0f;
+        m_appearance_camera_yaw = 0.0f;
     }
     virtual void initialize();
     virtual void update(unsigned long current_milliseconds);
     virtual void initialize_datasource();
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
-    virtual void submenu_invoked(c_gui_list_widget *list_widget);
+    virtual void submenu_invoked(c_gui_list_widget *submenu_widget);
 
 protected:
     virtual bool controller_event_should_go_to_parent(const c_controller_input_message *) { return false; }
@@ -141,14 +141,14 @@ class c_start_menu_settings_film_autosave : public c_start_menu_pane_screen_widg
 public:
     __forceinline c_start_menu_settings_film_autosave(long name) : c_start_menu_pane_screen_widget(name)
     {
-        m_automatic_button_key = _string_id_a_confirm_b_cancel;
-        m_translation = 0.0f;
-        m_rotation = 0.0f;
+        m_automatic_button_key = _string_id_gui__a_confirm_b_cancel;
+        m_appearance_camera_zoom = 0.0f;
+        m_appearance_camera_yaw = 0.0f;
     }
     virtual void initialize();
     virtual void initialize_datasource();
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
-    virtual void submenu_invoked(c_gui_list_widget *list_widget);
+    virtual void submenu_invoked(c_gui_list_widget *submenu_widget);
 
 protected:
     virtual bool controller_event_should_go_to_parent(const c_controller_input_message *) { return false; }

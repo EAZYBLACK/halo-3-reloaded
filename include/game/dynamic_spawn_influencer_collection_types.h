@@ -5,7 +5,7 @@
 
 struct s_dynamic_spawn_influencer_collection
 {
-    short player_index;
+    short absolute_player_index;
     volatile short count;
     s_dynamic_spawn_influencer influencers[222];
 };

@@ -38,7 +38,8 @@ def fragment(path, first, after):
 if __name__ == "__main__":
     # Keep the engine records, but use host pointers for the fixture's tag blocks.
     records = fragment("include/units/vehicle_engine.h", "struct s_toruqe", "// Functions defined")
-    constants = fragment("tu/objectslibxbox/vehicle_engine.cpp", "enum\n{", "static __forceinline float fade_elapsed")
+    constants = fragment("tu/objectslibxbox/vehicle_engine.cpp", "const float k_fade_duration",
+                         "static __forceinline float fade_elapsed")
     constants += fragment("tu/objectslibxbox/vehicle_engine.cpp", "#define real_abs", "float vehicle_get_torque")
     constants += fragment("tu/blamlibxbox/havok_vehicle_physics.cpp", "static const float k_havok_vehicle_physics_linear_damping",
                           "static __forceinline float havok_vehicle_physics_damping_scale")

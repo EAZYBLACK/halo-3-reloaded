@@ -12,13 +12,13 @@ struct bsp2d
     TAG_POINTER(bsp2d_node) nodes;
 };
 
-long bsp2d_test_point(const bsp2d *bsp, const real_point2d *point, long index)
+long bsp2d_test_point(const bsp2d *bsp, const real_point2d *point, long child_index)
 {
-    while (!(index & 0x8000))
+    while (!(child_index & 0x8000))
     {
-        const bsp2d_node *node = &bsp->nodes[index & 0x7fff];
+        const bsp2d_node *node = &bsp->nodes[child_index & 0x7fff];
         float distance = plane2d_distance_to_point(&node->plane, point);
-        index = node->children[distance >= 0.0f];
+        child_index = node->child_indices[distance >= 0.0f];
     }
-    return index != -1 ? (index & 0x7fff) : -1;
+    return child_index != -1 ? (child_index & 0x7fff) : -1;
 }

@@ -3,9 +3,9 @@
 
 enum e_multiplayer_powerup_flavor
 {
-    _multiplayer_powerup_flavor_red = 0,
-    _multiplayer_powerup_flavor_blue,
-    _multiplayer_powerup_flavor_yellow,
+    _powerup_flavor_red = 0,
+    _powerup_flavor_blue,
+    _powerup_flavor_yellow,
     k_multiplayer_powerup_flavor_count
 };
 

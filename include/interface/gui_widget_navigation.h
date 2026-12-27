@@ -5,9 +5,9 @@
 
 class c_gui_widget;
 
-extern "C" c_gui_widget *gui_widget_create_and_add_child_list_widget(c_gui_widget *parent, const void *source);
-extern "C" c_gui_widget *gui_widget_get_previous_list_item(c_gui_widget *widget, bool require_valid);
-extern "C" c_gui_widget *gui_widget_get_next_list_item(c_gui_widget *widget, bool require_valid);
-extern "C" c_gui_widget *gui_widget_get_next_sibling_of_type(c_gui_widget *widget, e_gui_widget_type type);
+extern "C" c_gui_widget *gui_widget_create_and_add_child_list_widget(c_gui_widget *parent, const void *list_widget_block);
+extern "C" c_gui_widget *gui_widget_get_previous_list_item_widget(c_gui_widget *widget, bool only_consider_valid_items);
+extern "C" c_gui_widget *gui_widget_get_next_list_item_widget(c_gui_widget *widget, bool only_consider_valid_items);
+extern "C" c_gui_widget *gui_widget_get_next_widget_of_type(c_gui_widget *widget, e_gui_widget_type type);
 
 #endif // INTERFACE_GUI_WIDGET_NAVIGATION_H

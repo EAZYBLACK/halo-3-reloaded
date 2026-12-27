@@ -2,8 +2,8 @@
 #define OBJECTS_DAMAGE_GLOBALS_H
 
 extern "C" {
-extern float g_damage_acceleration_threshold;
-extern float g_damage_acceleration_threshold_biped;
+extern float minimum_havok_object_acceleration;
+extern float minimum_havok_biped_object_acceleration;
 extern const float k_damage_minimum_vehicle_vitality;
 }
 

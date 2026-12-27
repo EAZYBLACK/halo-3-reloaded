@@ -3,8 +3,8 @@
 
 // Functions defined in tu/ailibxbox/swarm_behavior.cpp.
 
-bool support_attackers(long actor_index,float threshold);
-bool prop_ref_infectable(long prop_index);
+bool support_attackers(long actor_index,float radius);
+bool prop_ref_infectable(long prop_ref_index);
 
 class c_behavior_state;
 struct s_behavior_input;

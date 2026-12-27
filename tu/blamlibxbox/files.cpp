@@ -4,7 +4,7 @@
 // @address 0x1beca0 ?file_reference_set_name@@YAPAUs_file_reference@@PAU1@PBD@Z
 // @address 0x1bed00 ?file_reference_get_name@@YAPADPBUs_file_reference@@KPADJ@Z
 // @address 0x1bee40 ?file_create_parent_directories_if_not_present@@YA_NPBUs_file_reference@@@Z
-// @address 0x238df8 file_initialize_save_directory
+// @address 0x238df8 autosave_queue_initialize
 #include <string.h>
 #include "tag_files/files.h"
 #include "tag_files/files_windows.h"
@@ -13,6 +13,7 @@
 
 #include "tag_files/file_reference.h"
 #include "interface/gui_pregame_selection_transfer_storage.h"
+#include "cseries/cseries.h"
 
 extern "C" {
 char g_pregame_selection_file_transfer_storage[800];
@@ -50,24 +51,24 @@ s_file_reference *file_reference_set_name(s_file_reference *reference, const cha
     return reference;
 }
 
-char *file_reference_get_name(const s_file_reference *reference, unsigned long parts, char *buffer, long size)
+char *file_reference_get_name(const s_file_reference *reference, unsigned long parts, char *out_name, long name_length)
 {
     struct { char *root; char *drive; char *extension; char *directory; } p;
     char path[256] = {0};
     file_location_get_full_path(reference->location, reference->path, path, 256);
-    file_path_split(path, &p.drive, &p.directory, &p.root, &p.extension, reference->flags & 1);
-    buffer[0] = 0;
-    if (parts & 1)
-        file_path_add_name(buffer, 256, p.drive);
-    if (parts & 2)
-        file_path_add_name(buffer, 256, p.directory);
-    if (parts & 4)
-        file_path_add_name(buffer, 256, p.root);
-    if ((parts & 8) && *p.extension) {
-        int length = strlen(buffer);
+    file_path_split(path, &p.drive, &p.directory, &p.root, &p.extension, reference->flags & FLAG(_has_filename_bit));
+    out_name[0] = 0;
+    if (parts & FLAG(_name_directory_bit))
+        file_path_add_name(out_name, 256, p.drive);
+    if (parts & FLAG(_name_parent_directory_bit))
+        file_path_add_name(out_name, 256, p.directory);
+    if (parts & FLAG(_name_filename_bit))
+        file_path_add_name(out_name, 256, p.root);
+    if ((parts & FLAG(_name_extension_bit)) && *p.extension) {
+        int length = strlen(out_name);
         char *extension = p.extension;
-        char *end = buffer + length;
-        if (end != buffer) {
+        char *end = out_name + length;
+        if (end != out_name) {
             *end++ = '.';
             *end = 0;
             length++;
@@ -76,7 +77,7 @@ char *file_reference_get_name(const s_file_reference *reference, unsigned long p
         strncpy(end, extension, remaining);
         end[remaining - 1] = 0;
     }
-    return buffer;
+    return out_name;
 }
 
 bool file_create_parent_directories_if_not_present(const s_file_reference *reference)
@@ -85,7 +86,7 @@ bool file_create_parent_directories_if_not_present(const s_file_reference *refer
     char full_path[256];
     s_file_reference directory_reference;
     bool success = true;
-    file_reference_get_name(reference, 1, full_path, sizeof(full_path));
+    file_reference_get_name(reference, FLAG(_name_directory_bit), full_path, sizeof(full_path));
     char *component_start = full_path;
     for (;;)
     {
@@ -126,7 +127,7 @@ bool file_create_parent_directories_if_not_present(const s_file_reference *refer
 }
 
 // 0x228248
-void file_initialize_save_directory(void)
+void autosave_queue_initialize(void)
 {
     s_file_reference reference;
 

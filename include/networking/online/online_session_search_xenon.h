@@ -12,12 +12,12 @@ class c_session_search_by_id_overlapped_task;
 struct s_online_session_search_globals
 {
     bool initialized;
-    c_session_search_overlapped_task *search_task;
-    c_session_search_by_id_overlapped_task *search_by_id_task;
+    c_session_search_overlapped_task *session_search_overlapped_task;
+    c_session_search_by_id_overlapped_task *session_search_by_id_overlapped_task;
 };
 #pragma pack(pop)
 typedef char online_session_search_globals_size[(sizeof(void *) != 4 || ((sizeof(s_online_session_search_globals) == 12) )) ? 1 : -1];
-typedef char online_session_search_task_offset[(offsetof(s_online_session_search_globals, search_task) == 4) ? 1 : -1];
+typedef char online_session_session_search_overlapped_task_offset[(offsetof(s_online_session_search_globals, session_search_overlapped_task) == 4) ? 1 : -1];
 
 e_online_session_search_status online_session_search_by_id_get_status();
 
@@ -26,13 +26,13 @@ e_online_session_search_status online_session_search_by_id_get_status();
 struct s_online_session_search_parameters;
 
 void online_session_search_initialize();
-bool online_session_search_initiate(const s_online_session_search_parameters *parameters);
+bool online_session_search_initiate(const s_online_session_search_parameters *search_parameters);
 
-struct s_online_search_query_internal;
+struct s_online_session_search_parameters_internal;
 
 extern "C" bool online_session_search_build_internal_search_parameters(
     // match: 0x3eb728: restricted parameter pointers prevent alias reloads.
-    const s_online_session_search_parameters *__restrict parameters, s_online_search_query_internal *__restrict internal_parameters);
+    const s_online_session_search_parameters *__restrict search_parameters, s_online_session_search_parameters_internal *__restrict internal_parameters_out);
 
 // Data defined in tu/networkinglibxbox/online_session_search_xenon.cpp that other units use.
 extern s_online_session_search_globals online_session_search_globals;

@@ -5,12 +5,21 @@
 #include "tag_files/tag_types.h"
 #include "physics/soft_ceiling_triangle_types.h"
 
-struct s_soft_ceiling_group {
+// values of s_structure_soft_ceiling::type
+enum e_soft_ceiling_type
+{
+    _soft_ceiling_type_acceleration = 0,
+    _soft_ceiling_type_soft_kill,
+    _soft_ceiling_type_slip_surface,
+    k_soft_ceiling_type_count
+};
+
+struct s_structure_soft_ceiling {
     long name;
     unsigned short type;
     short pad6;
-    long triangle_count;
-    TAG_POINTER(s_soft_ceiling_triangle) triangles;
+    long triangles_count;
+    TAG_POINTER(s_structure_soft_ceiling_triangle) triangles;
     long pad10;
 };
 

@@ -24,7 +24,7 @@ void s_bot_now::route()
     bot_slot = (int)(player_absolute_index & 15);
     tx_speed = 1.0f; tx_gravity = 1.0f;
     {
-        auto *mt = me->traits.get_movement_traits();
+        auto *mt = me->player_traits.get_movement_traits();
         tx_speed = clampf(mt->get_speed(), 0.25f, 3.0f);
         tx_gravity = clampf(mt->get_gravity(), 0.25f, 3.0f);
     }
@@ -239,7 +239,7 @@ void s_bot_now::route()
                 // a run for cover: that takes the nearest.)
                 prefs.who = &brain;
                 prefs.exploring = intent_kind == _intent_roam && task.kind == _bot_task_none;
-                auto *motion_traits = me->traits.get_movement_traits();
+                auto *motion_traits = me->player_traits.get_movement_traits();
                 float speed = clampf(motion_traits->get_speed(), 0.25f, 3.0f);
                 float gravity = clampf(motion_traits->get_gravity(), 0.25f, 3.0f);
                 prefs.gravity = tx_phys.gravity;

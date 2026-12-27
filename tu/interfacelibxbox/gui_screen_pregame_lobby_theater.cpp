@@ -31,11 +31,12 @@
 #include <new>
 #include "interface/game_tag_parser.h"
 #include "interface/gui_widget.h"
+#include "interface/user_interface_timespan_format_types.h"
 
 // @address 0x4ded58 ?initialize@c_gui_screen_pregame_lobby_theater@@UAAXXZ
 // @address 0x4df2d0 ?handle_list_item_chosen@c_gui_screen_pregame_lobby_theater@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
-// @address 0x4df410 gui_screen_pregame_lobby_theater_get_film_name
-// @address 0x4df498 gui_screen_pregame_lobby_theater_get_map_name
+// @address 0x4df410 parse_xml_lobby_theater_film
+// @address 0x4df498 parse_xml_lobby_theater_game
 // @address 0x1cfd40 ?set@?$c_static_wchar_string@$0EAA@@@QAAXPB_W@Z
 // @address 0x49c140 ?user_interface_malloc_tracked@@YAPAXIPBDJ@Z
 // @address 0x49a518 ??0c_load_screen_message@@QAA@JW4e_controller_index@@W4e_window_index@@J@Z
@@ -68,30 +69,30 @@ const wchar_t k_theater_film_duration_tag[] = {
 }
 // @rdata-end
 
-// @address 0x4ded08 ?get_start_status_text@c_gui_screen_pregame_lobby_theater@@UAAJ_N@Z
-long c_gui_screen_pregame_lobby_theater::get_start_status_text(bool is_leader)
+// @address 0x4ded08 ?get_options_button_name@c_gui_screen_pregame_lobby_theater@@UAAJ_N@Z
+long c_gui_screen_pregame_lobby_theater::get_options_button_name(bool is_leader)
 {
     if (is_leader)
-        return _pregame_lobby_theater_string_options_leader_theater;
-    return _pregame_lobby_theater_string_options_member_theater;
+        return _string_id_gui__options_leader_theater;
+    return _string_id_gui__options_member_theater;
 }
 
 // @address 0x4ded28 ?get_lobby_header@c_gui_screen_pregame_lobby_theater@@UAAJXZ
 long c_gui_screen_pregame_lobby_theater::get_lobby_header()
 {
-    return _pregame_lobby_theater_string_header_theater;
+    return _string_id_gui__header_theater;
 }
 
 // @address 0x4ded38 ?get_lobby_title@c_gui_screen_pregame_lobby_theater@@UAAJXZ
 long c_gui_screen_pregame_lobby_theater::get_lobby_title()
 {
-    return _pregame_lobby_theater_string_title_theater;
+    return _string_id_gui__title_theater;
 }
 
 // @address 0x4ded48 ?get_start_button_name@c_gui_screen_pregame_lobby_theater@@UAAJXZ
 long c_gui_screen_pregame_lobby_theater::get_start_button_name()
 {
-    return _pregame_lobby_theater_string_start_theater;
+    return _string_id_gui__start_theater;
 }
 
 void c_gui_screen_pregame_lobby_theater::initialize()
@@ -99,36 +100,36 @@ void c_gui_screen_pregame_lobby_theater::initialize()
     c_gui_screen_pregame_lobby::initialize();
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         k_theater_film_name_tag, this,
-        gui_screen_pregame_lobby_theater_get_film_name));
+        parse_xml_lobby_theater_film));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         k_theater_map_name_tag, this,
-        gui_screen_pregame_lobby_theater_get_map_name));
+        parse_xml_lobby_theater_game));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         k_theater_film_map_title_tag, this,
-        gui_pregame_setup_manager_get_film_map_title));
+        parse_xml_lobby_theater_map));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         k_theater_film_duration_tag, this,
-        gui_screen_pregame_lobby_theater_get_film_duration));
-    set_initial_focus(_pregame_lobby_theater_string_lobby_list, 3);
+        parse_xml_lobby_theater_film_length));
+    set_initial_focus(_string_id_gui__lobby_list, 3);
 }
 
 bool c_gui_screen_pregame_lobby_theater::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _pregame_lobby_theater_string_lobby_list)
+    if (list_name == _string_id_gui__lobby_list)
     {
         long selected = -1;
-        if (data->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_theater_string_target, &selected))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_gui__target, &selected))
         {
-            e_gui_selected_item_type type = _gui_selected_item_none;
+            e_gui_selected_item_type type = _gui_selection_type_none;
             switch (selected)
             {
-            case _pregame_lobby_theater_string_film:
-                type = _gui_selected_item_film;
+            case _string_id_gui__film:
+                type = _gui_selection_type_film;
                 break;
             }
-            if (type != _gui_selected_item_none)
+            if (type != _gui_selection_type_none)
             {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_pregame_selection_screen_message), 0, 0);
                 if (memory)
@@ -146,31 +147,31 @@ bool c_gui_screen_pregame_lobby_theater::handle_list_item_chosen(
         }
     }
     if (!handled)
-        handled = c_gui_screen_pregame_lobby::handle_list_item_chosen(message, list_name, list_item_widget, data);
+        handled = c_gui_screen_pregame_lobby::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return handled;
 }
 
-bool gui_screen_pregame_lobby_theater_get_film_name(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_theater_film(void *context, wchar_t *buffer, long buffer_length)
 {
     (void)context;
     c_static_wchar_string<1024> string;
     const s_saved_film_description *film = user_interface_game_settings_get_film();
-    if (film && film->film_type != 0 && film->film_type != 6)
+    if (film && film->category != _saved_film_category_none && film->category != _saved_film_category_invalid)
     {
-        string.set(film->name);
+        string.set(film->film_name);
     }
-    string.copy_to(output, capacity);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
-bool gui_screen_pregame_lobby_theater_get_map_name(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_theater_game(void *context, wchar_t *buffer, long buffer_length)
 {
     (void)context;
     bool result = false;
     const s_saved_film_description *film = user_interface_game_settings_get_film();
     if (film)
     {
-        if (film->film_type != 0 && film->film_type != 6)
+        if (film->category != _saved_film_category_none && film->category != _saved_film_category_invalid)
         {
             c_static_wchar_string<1024> string;
             const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
@@ -178,30 +179,30 @@ bool gui_screen_pregame_lobby_theater_get_map_name(void *context, wchar_t *outpu
             {
                 string.set(game_variant->get_name());
             }
-            string.copy_to(output, capacity);
+            string.copy_to(buffer, buffer_length);
             result = true;
         }
     }
     return result;
 }
 
-// @address 0x4df5a0 gui_screen_pregame_lobby_theater_get_film_duration
-bool gui_screen_pregame_lobby_theater_get_film_duration(void *context, wchar_t *output, long capacity)
+// @address 0x4df5a0 parse_xml_lobby_theater_film_length
+bool parse_xml_lobby_theater_film_length(void *context, wchar_t *buffer, long buffer_length)
 {
     (void)context;
     bool result = false;
     const s_saved_film_description *film = user_interface_game_settings_get_film();
     if (film)
     {
-        if (film->film_type != 0 && film->film_type != 6)
+        if (film->category != _saved_film_category_none && film->category != _saved_film_category_invalid)
         {
             c_static_wchar_string<1024> string;
-            if (user_interface_get_timespan_string(film->length_seconds, 0, false, &string))
+            if (user_interface_get_timespan_string(film->length_seconds, _user_interface_timespan_format_days_hours_minutes_seconds, false, &string))
             {
-                long copy_size = capacity;
+                long copy_size = buffer_length;
                 if ((unsigned long)copy_size > 0x400)
                     copy_size = 0x400;
-                ustrnzcpy(output, string.m_string, copy_size);
+                ustrnzcpy(buffer, string.m_string, copy_size);
                 result = true;
             }
         }
@@ -222,11 +223,11 @@ void c_gui_screen_pregame_lobby_theater::initialize_datasource()
     void *memory = user_interface_malloc_tracked(sizeof(c_gui_saved_film_subitem_datasource), 0, 0);
     c_gui_data *data = memory != 0
         ? static_cast<c_gui_data *>(static_cast<void *>(new (memory)
-              c_gui_saved_film_subitem_datasource(get_any_responding_controller(), 1)))
+              c_gui_saved_film_subitem_datasource(get_any_responding_controller(), _saved_film_category_recent_films)))
         : 0;
     if (data != 0)
     {
-        if (data->initialize(_pregame_lobby_theater_string_recent_films))
+        if (data->initialize(_string_id_gui__recent_films))
             add_datasource(data);
         else
             gui_screen_pregame_lobby_theater_delete_data(data);
@@ -242,26 +243,26 @@ static __forceinline void gui_screen_pregame_lobby_theater_set_widget_visible(
 }
 
 // @address 0x4defb8 ?update@c_gui_screen_pregame_lobby_theater@@UAAXK@Z
-void c_gui_screen_pregame_lobby_theater::update(unsigned long milliseconds)
+void c_gui_screen_pregame_lobby_theater::update(unsigned long current_milliseconds)
 {
     c_gui_data *film_data = 0;
     for (long i = 0; i < m_datasource_count; i++)
     {
-        if (m_datasource[i]->m_name == _pregame_lobby_theater_string_recent_films)
+        if (m_datasource[i]->m_name == _string_id_gui__recent_films)
         {
             film_data = m_datasource[i];
             break;
         }
     }
 
-    c_gui_screen_pregame_lobby::update(milliseconds);
+    c_gui_screen_pregame_lobby::update(current_milliseconds);
 
-    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap_widget, _pregame_lobby_theater_string_gametype_image, false);
-    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap_widget, _pregame_lobby_theater_string_difficulty_image, false);
-    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap_widget, _pregame_lobby_theater_string_map_image, false);
-    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text_widget, _pregame_lobby_theater_string_game_name, false);
-    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text_widget, _pregame_lobby_theater_string_theater_no_film, false);
-    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text_widget, _pregame_lobby_theater_string_theater_invalid_film, false);
+    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap, _string_id_gui__gametype_image, false);
+    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap, _string_id_gui__difficulty_image, false);
+    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap, _string_id_gui__map_image, false);
+    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text, _string_id_gui__game_name, false);
+    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text, _string_id_gui__theater_no_film, false);
+    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text, _string_id_gui__theater_invalid_film, false);
 
     if (user_interface_squad_exists() && user_interface_get_session_game_mode() == _session_game_mode_pregame)
     {
@@ -269,19 +270,19 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long milliseconds)
         if (film != 0)
         {
             long text_name;
-            if (film->film_type == 0)
+            if (film->category == _saved_film_category_none)
             {
-                text_name = _pregame_lobby_theater_string_theater_no_film;
+                text_name = _string_id_gui__theater_no_film;
             }
-            else if (film->film_type == 6)
+            else if (film->category == _saved_film_category_invalid)
             {
-                text_name = _pregame_lobby_theater_string_theater_invalid_film;
+                text_name = _string_id_gui__theater_invalid_film;
             }
             else
             {
                 if (film->campaign_id == -1)
                 {
-                    c_gui_widget *sprite = get_child_widget(_gui_bitmap_widget, _pregame_lobby_theater_string_gametype_image);
+                    c_gui_widget *sprite = get_child_widget(_gui_bitmap, _string_id_gui__gametype_image);
                     const c_game_variant *variant = gui_pregame_lobby_get_current_variant();
                     if (sprite != 0 && variant != 0)
                     {
@@ -291,7 +292,7 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long milliseconds)
                 }
                 else
                 {
-                    c_gui_widget *sprite = get_child_widget(_gui_bitmap_widget, _pregame_lobby_theater_string_difficulty_image);
+                    c_gui_widget *sprite = get_child_widget(_gui_bitmap, _string_id_gui__difficulty_image);
                     if (sprite != 0)
                     {
                         sprite->set_visible(true);
@@ -299,17 +300,17 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long milliseconds)
                             user_interface_game_settings_get_campaign_difficulty());
                     }
                 }
-                gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap_widget, _pregame_lobby_theater_string_map_image, true);
-                text_name = _pregame_lobby_theater_string_game_name;
+                gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap, _string_id_gui__map_image, true);
+                text_name = _string_id_gui__game_name;
             }
-            gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text_widget, text_name, true);
+            gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text, text_name, true);
         }
     }
 
-    if (!m_initial_film_selected)
+    if (!m_recent_film_set)
     {
         const s_saved_film_description *film = user_interface_game_settings_get_film();
-        if (film == 0 || film->film_type == 0)
+        if (film == 0 || film->category == _saved_film_category_none)
         {
             if (film_data == 0 || film_data->is_busy())
                 return;
@@ -319,9 +320,9 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long milliseconds)
             {
                 const c_gui_selected_item *item = film_data->get_gui_selected_item(item_index);
                 if (item != 0)
-                    g_pregame_setup_manager.set_selected_item(get_any_responding_controller(), item, true, -1);
+                    g_gui_pregame_setup_manager.set_selected_item(get_any_responding_controller(), item, true, -1);
             }
         }
-        m_initial_film_selected = true;
+        m_recent_film_set = true;
     }
 }

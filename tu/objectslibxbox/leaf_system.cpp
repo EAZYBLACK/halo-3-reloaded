@@ -68,17 +68,24 @@
 #include "multithreading/thread_tls.h"
 #include "animations/animation_definition_storage.h"
 #include "visibility/visibility_projections_and_volumes.h"
+#include "rasterizer/rasterizer_global_definitions.h"
+// bits of s_leaf::flags
+enum
+{
+    _leaf_flag_active_bit = 0
+};
+
 struct s_leaf {
     c_word_quantized_position position;
     unsigned char flags;
-    unsigned char type;
-    unsigned long direction;
-    unsigned long axis;
-    c_short_quaternion rotation;
-    float speed;
-    unsigned long velocity_direction;
-    unsigned short age;
-    unsigned short rotation_age;
+    unsigned char leaf_type_index;
+    unsigned long physics_normal;
+    unsigned long pendulum_axis;
+    c_short_quaternion render_orientation;
+    float velocity_scale;
+    unsigned long unit_velocity;
+    unsigned short age_in_quarter_ticks;
+    unsigned short rotation;
 
     __forceinline float get_age_in_seconds() const;
     __forceinline void get_velocity(real_vector3d *velocity) const;
@@ -87,72 +94,72 @@ struct s_leaf {
 struct s_leaf_system_datum {
     s_datum_header header;
     long object_index;
-    long tag_index;
+    long definition_index;
     s_leaf leaves[64];
-    real_rectangle3d bounds;
-    real_point3d position;
+    real_rectangle3d movement_bounding_box;
+    real_point3d origin;
     s_location location;
-    float age;
-    float lifetime;
-    unsigned char lighting_sampled;
-    real_vector3d lighting;
+    float next_emission_time_left;
+    float total_leaf_frequency;
+    unsigned char valid_lighting_sample;
+    real_vector3d lighting_sample;
 };
 
 
 
-struct leaf_system_new_leaf_definition
+struct s_leaf_type
 {
-    unsigned short sprite_index;
-    float lifetime;
-    float velocity_bias;
-    real_bounds scale;
-    float swing_scale;
-    float swing_length;
-    float swing_magnitude;
-    float swing_frequency;
-    float swing_phase;
+    unsigned short bitmap_sprite_index;
+    float frequency;
+    float mass;
+    real_bounds geometry_scale;
+    float flitteriness;
+    float flitteriness_swing_arm_length;
+    float flittery_random_scale;
+    float flittery_random_speed;
+    float flittery_random_phase;
     float tumble_scale;
-    float spin_scale;
-    float initial_speed;
-    float horizontal_drag;
-    float vertical_drag;
+    float rotation_scale;
+    float starting_velocity;
+    float air_friction_xy;
+    float air_friction_z;
 };
-struct leaf_system_new_definition
+struct s_leaf_system_definition
 {
     long flags;
-    long marker_name;
-    s_tag_reference bitmap;
-    real_bounds emission_interval;
+    long marker_attach_name;
+    s_tag_reference bitmap_group;
+    real_bounds emission_rate_range;
     float lifetime;
     float wind_minimum;
     float wind_maximum;
     float wind_scale;
     float time_scale;
     float fade_distance_minimum;
-    float render_distance;
-    float emission_radius;
-    float radius;
+    float fade_distance_maximum;
+    float emission_sphere_radius;
+    float movement_cylinder_radius;
     float fade_in_time;
     float fade_out_time;
-    s_tag_block leaves;
+    s_tag_block leaf_types;
 };
 
 typedef char leaf_datum_size[(sizeof(s_leaf_system_datum) == 0x94c) ? 1 : -1];
-typedef char leaf_lighting_offset[(offsetof(s_leaf_system_datum, lighting_sampled) == 0x93c) ? 1 : -1];
-typedef char leaf_definition_lifetime_offset[(offsetof(leaf_system_new_definition, lifetime) == 0x20) ? 1 : -1];
-typedef char leaf_definition_distance_offset[(offsetof(leaf_system_new_definition, render_distance) == 0x38) ? 1 : -1];
+typedef char leaf_lighting_offset[(offsetof(s_leaf_system_datum, valid_lighting_sample) == 0x93c) ? 1 : -1];
+typedef char leaf_definition_lifetime_offset[(offsetof(s_leaf_system_definition, lifetime) == 0x20) ? 1 : -1];
+typedef char leaf_definition_distance_offset[(offsetof(s_leaf_system_definition, fade_distance_maximum) == 0x38) ? 1 : -1];
 
 
 
 // @address 0x1852a8 ?leaf_system_unattached_visible_render@@YAXJ@Z
-void leaf_system_unattached_visible_render(long view)
+void leaf_system_unattached_visible_render(long entry_point)
 {
     for (long index = ::data_next_index(g_leaf_system_data, -1); index != -1;
         index = inl_data_next_index(g_leaf_system_data, index))
     {
         s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, index);
         if (datum->object_index == -1 && leaf_system_visible(index))
-            leaf_system_render_opaque(index, view);
+            leaf_system_render_opaque(index, entry_point);
     }
 }
 
@@ -206,7 +213,7 @@ static __forceinline bool lsv_game_invisible()
 {
     bool result = false;
     if (cinematic_globals)
-        result = cinematic_globals->in_progress;
+        result = cinematic_globals->cinematic_in_progress;
     return result;
 }
 static __forceinline c_visibility_collection *lsv_get_global_camera_collection()
@@ -216,15 +223,15 @@ static __forceinline c_visibility_collection *lsv_get_global_camera_collection()
 static __forceinline bool lsv_get_cluster_visible(c_visibility_collection *c, const s_cluster_reference *ref)
 {
     unsigned char cluster = ref->cluster_index;
-    const s_visibility_region_build *region = (const s_visibility_region_build *)c->get_region();
+    const s_visibility_input *region = c->get_input();
     unsigned long bit = 1UL << (cluster & 31);
-    return (region->visible_cluster_bits[ref->bsp_index][cluster >> 5] & bit) != 0;
+    return (region->visible_cluster_bitvector[ref->bsp_index][cluster >> 5] & bit) != 0;
 }
 // @address 0x380300 ?leaf_system_visible@@YA_NJ@Z
-bool leaf_system_visible(long index)
+bool leaf_system_visible(long leaf_system_index)
 {
     bool visible = false;
-    s_leaf_system_datum *s = datum_get<s_leaf_system_datum>(g_leaf_system_data, index);
+    s_leaf_system_datum *s = datum_get<s_leaf_system_datum>(g_leaf_system_data, leaf_system_index);
     if (!lsv_game_invisible() && s->object_index == -1 && s->location.cluster_reference.bsp_index != (signed char)-1 &&
         s->location.cluster_reference.cluster_index != -1)
     {
@@ -232,12 +239,12 @@ bool leaf_system_visible(long index)
         visible = lsv_get_cluster_visible(c, &s->location.cluster_reference);
         if (visible)
         {
-            float radius = MAX(s->bounds.x1 - s->bounds.x0, MAX(s->bounds.y1 - s->bounds.y0, s->bounds.z1 - s->bounds.z0));
-            leaf_system_new_definition *d = TAG_GET('lswd', leaf_system_new_definition, s->tag_index);
-            float distance = distance3d(&s->position, &((const s_visibility_region_build *)c->get_region())->sphere_center) - radius;
+            float radius = MAX(s->movement_bounding_box.x1 - s->movement_bounding_box.x0, MAX(s->movement_bounding_box.y1 - s->movement_bounding_box.y0, s->movement_bounding_box.z1 - s->movement_bounding_box.z0));
+            s_leaf_system_definition *d = TAG_GET('lswd', s_leaf_system_definition, s->definition_index);
+            float distance = distance3d(&s->origin, &c->get_input()->sphere_center) - radius;
             visible = false;
-            if (distance < d->render_distance)
-                visible = visibility_volume_test_sphere_planes(c->get_input()->projection.volume.vector_planes, &s->position, radius) != 0;
+            if (distance < d->fade_distance_maximum)
+                visible = visibility_volume_test_sphere_planes(c->get_input()->region.projections[0].volume.vector_planes, &s->origin, radius) != 0;
         }
     }
     return visible;
@@ -249,7 +256,7 @@ bool leaf_system_visible(long index)
 void leaf_system_get_location(long leaf_system_index, real_point3d *position, s_location *location, long *object_index)
 {
     s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, leaf_system_index);
-    *position = datum->position;
+    *position = datum->origin;
     *location = datum->location;
     *object_index = datum->object_index;
 }
@@ -259,15 +266,15 @@ void leaf_system_cleanup(long leaf_system_index, float delta)
 {
     s_data_array *data = g_leaf_system_data;
     s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(data, leaf_system_index);
-    leaf_system_new_definition *definition = TAG_GET('lswd', leaf_system_new_definition, datum->tag_index);
+    s_leaf_system_definition *definition = TAG_GET('lswd', s_leaf_system_definition, datum->definition_index);
     for (long leaf_index = 0; leaf_index < 64; leaf_index++)
     {
         s_leaf *leaf = &datum->leaves[leaf_index];
-        if (leaf->flags & 1)
+        if (leaf->flags & FLAG(_leaf_flag_active_bit))
         {
-            leaf->age = (unsigned short)((float)leaf->age + (float)TLS_GAME_TIME_GLOBALS->ticks_per_second * delta * 4.0f);
-            if ((float)leaf->age / 4.0f / (float)TLS_GAME_TIME_GLOBALS->ticks_per_second >= definition->lifetime)
-                leaf->flags = (unsigned char)(leaf->flags & 0xfe);
+            leaf->age_in_quarter_ticks = (unsigned short)((float)leaf->age_in_quarter_ticks + (float)TLS_GAME_TIME_GLOBALS->tick_rate * delta * 4.0f);
+            if ((float)leaf->age_in_quarter_ticks / 4.0f / (float)TLS_GAME_TIME_GLOBALS->tick_rate >= definition->lifetime)
+                leaf->flags = (unsigned char)(leaf->flags & ~FLAG(_leaf_flag_active_bit));
         }
     }
 }
@@ -280,25 +287,25 @@ void leaf_system_sample_lighting(long leaf_system_index)
 {
     s_data_array *data = g_leaf_system_data;
     s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(data, leaf_system_index);
-    if (datum->lighting_sampled)
+    if (datum->valid_lighting_sample)
         return;
     if (datum->object_index != -1)
     {
         long render_state_index = object_get_cached_render_state(datum->object_index);
         if (render_state_index != -1)
         {
-            s_visibility_cached_object_render_state *state =
-                datum_get<s_visibility_cached_object_render_state>((s_data_array *)g_cached_object_render_states, render_state_index);
-            datum->lighting.i = state->shader_info.lightprobe_sample.red[0] * 0.282095f;
-            datum->lighting.j = state->shader_info.lightprobe_sample.green[0] * 0.282095f;
-            datum->lighting.k = state->shader_info.lightprobe_sample.blue[0] * 0.282095f;
-            datum->lighting_sampled = 1;
+            object_render_state *state =
+                datum_get<object_render_state>((s_data_array *)g_cached_object_render_states, render_state_index);
+            datum->lighting_sample.i = state->render_info.lightprobe_sample.light_probe_r[0] * 0.282095f;
+            datum->lighting_sample.j = state->render_info.lightprobe_sample.light_probe_g[0] * 0.282095f;
+            datum->lighting_sample.k = state->render_info.lightprobe_sample.light_probe_b[0] * 0.282095f;
+            datum->valid_lighting_sample = 1;
         }
         else
         {
-            datum->lighting.i = 0.5f;
-            datum->lighting.j = 0.5f;
-            datum->lighting.k = 0.5f;
+            datum->lighting_sample.i = 0.5f;
+            datum->lighting_sample.j = 0.5f;
+            datum->lighting_sample.k = 0.5f;
         }
     }
     else
@@ -308,38 +315,38 @@ void leaf_system_sample_lighting(long leaf_system_index)
         direction.j *= 20.0f;
         direction.k *= 20.0f;
         s_geometry_sample samples;
-        if (geometry_sampling_sample_point_lighting(datum->position, direction, true, -1, true, false, samples) == 0)
+        if (geometry_sampler_sample(datum->origin, direction, true, -1, true, false, samples) == _geometry_sample_result_sampled)
         {
-            datum->lighting.i = samples.red[0] * 0.282095f;
-            datum->lighting.j = samples.green[0] * 0.282095f;
-            datum->lighting.k = samples.blue[0] * 0.282095f;
-            datum->lighting_sampled = 1;
+            datum->lighting_sample.i = samples.light_probe_r[0] * 0.282095f;
+            datum->lighting_sample.j = samples.light_probe_g[0] * 0.282095f;
+            datum->lighting_sample.k = samples.light_probe_b[0] * 0.282095f;
+            datum->valid_lighting_sample = 1;
         }
         else
         {
-            datum->lighting.i = 0.5f;
-            datum->lighting.j = 0.5f;
-            datum->lighting.k = 0.5f;
+            datum->lighting_sample.i = 0.5f;
+            datum->lighting_sample.j = 0.5f;
+            datum->lighting_sample.k = 0.5f;
         }
     }
 }
 
 // @address 0x381bf8 ?leaf_system_setup_shader@@YA_NJ@Z
-bool leaf_system_setup_shader(long index)
+bool leaf_system_setup_shader(long leaf_system_index)
 {
-    bool result = c_rasterizer::set_explicit_shaders(55, _vertex_type_world, _transfer_vector_vertex_none, _entry_point_default);
-    ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)0);
-    s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, index);
+    bool result = c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_alpha_test, _vertex_type_world, _transfer_vertex_none, _entry_point_default);
+    ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
+    s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, leaf_system_index);
     struct { float x, y, z, w; } color;
     color.x = 0.0f;
     color.y = 0.0f;
     color.z = 0.0f;
     color.w = 1.0f;
-    if (datum->lighting_sampled != 0)
+    if (datum->valid_lighting_sample != 0)
     {
-        color.x = datum->lighting.i;
-        color.y = datum->lighting.j;
-        color.z = datum->lighting.k;
+        color.x = datum->lighting_sample.i;
+        color.y = datum->lighting_sample.j;
+        color.z = datum->lighting_sample.k;
     }
     g_rasterizer_device->SetVertexShaderConstantF(229, &color.x, 1);
     return result;
@@ -348,36 +355,36 @@ bool leaf_system_setup_shader(long index)
 namespace {
 static __forceinline long restricted_region_add_leaf_member(const char *name, unsigned int size)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[3], name, "", size, 0,
-        __tls_set_g_decal_system_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member_index);
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, "", size, 0,
+        __tls_set_g_leaf_system_data_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member_index);
     data_set_new_base_address(&g_leaf_system_data, (s_data_array *)address);
     return member_index;
 }
 }
 
 // @address 0x381ce0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_leaf_system_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_leaf_system_data_allocator>::allocate(unsigned int size, const char *name)
 {
     long member_index = restricted_region_add_leaf_member(name, size);
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, member_index);
 }
 
 // @address 0x381d80 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_leaf_system_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_leaf_system_data_allocator>::deallocate(void *address)
 {
     g_leaf_system_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
-// @address 0x563ef0 ?__tls_set_g_leaf_system_data_allocator@@YAXPAX@Z
-void __tls_set_g_leaf_system_data_allocator(void *address)
+// @address 0x563ef0 ?__tls_set_g_squad_group_data_allocator@@YAXPAX@Z
+void __tls_set_g_squad_group_data_allocator(void *new_address)
 {
-    data_set_new_base_address((s_data_array **)&g_ai_squad_group_data, (s_data_array *)address);
+    data_set_new_base_address((s_data_array **)&g_ai_squad_group_data, (s_data_array *)new_address);
 }
 
 
@@ -397,52 +404,52 @@ void leaf_system_update(float delta)
 static __forceinline void leaf_system_new_get_bounding_sphere(long object_index, real_point3d *center, float *radius)
 {
     object_datum *object = object_get(object_index);
-    *center = object->bounding_center;
-    *radius = object->bounding_radius;
+    *center = object->bounding_sphere_center;
+    *radius = object->bounding_sphere_radius;
 }
 // @address 0x380078 ?leaf_system_new@@YAJJJPAUreal_matrix4x3@@@Z
-long leaf_system_new(long definition_index, long object_index, real_matrix4x3 *matrix)
+long leaf_system_new(long leaf_system_definition_index, long object_index, real_matrix4x3 *unattached_matrix)
 {
     long result = -1;
-    if (definition_index != -1)
+    if (leaf_system_definition_index != -1)
     {
         result = datum_new(g_leaf_system_data);
         if (result != -1)
         {
             s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, result);
-            leaf_system_new_definition *definition = TAG_GET('lswd', leaf_system_new_definition, definition_index);
+            s_leaf_system_definition *definition = TAG_GET('lswd', s_leaf_system_definition, leaf_system_definition_index);
             memset(datum->leaves, 0, sizeof(datum->leaves));
-            for (long index = 0; index < definition->leaves.count; ++index)
+            for (long index = 0; index < definition->leaf_types.count; ++index)
             {
-                leaf_system_new_leaf_definition *leaf = TAG_BLOCK_GET_ELEMENT(&definition->leaves, index, leaf_system_new_leaf_definition);
-                datum->lifetime += leaf->lifetime;
+                s_leaf_type *leaf = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, index, s_leaf_type);
+                datum->total_leaf_frequency += leaf->frequency;
             }
             if (object_index != -1)
             {
                 object_marker marker;
-                if (internal_object_get_markers_by_string_id(object_index, definition->marker_name, &marker, 1, false) > 0)
-                    datum->position = marker.matrix.position;
+                if (internal_object_get_markers_by_string_id(object_index, definition->marker_attach_name, &marker, 1, false) > 0)
+                    datum->origin = marker.matrix.position;
                 else
                 {
                     float radius;
-                    leaf_system_new_get_bounding_sphere(object_index, &datum->position, &radius);
+                    leaf_system_new_get_bounding_sphere(object_index, &datum->origin, &radius);
                 }
             }
             else
-                datum->position = matrix->position;
-            float radius = definition->radius;
-            datum->bounds.x0 = datum->position.x - radius;
-            datum->bounds.x1 = datum->position.x + radius;
-            datum->bounds.y0 = datum->position.y - radius;
-            datum->bounds.y1 = datum->position.y + radius;
-            datum->bounds.z0 = datum->position.z - radius;
-            datum->bounds.z1 = datum->position.z + radius;
-            datum->lighting_sampled = false;
-            set_real_vector3d(&datum->lighting, 0.0f, 0.0f, 0.0f);
+                datum->origin = unattached_matrix->position;
+            float radius = definition->movement_cylinder_radius;
+            datum->movement_bounding_box.x0 = datum->origin.x - radius;
+            datum->movement_bounding_box.x1 = datum->origin.x + radius;
+            datum->movement_bounding_box.y0 = datum->origin.y - radius;
+            datum->movement_bounding_box.y1 = datum->origin.y + radius;
+            datum->movement_bounding_box.z0 = datum->origin.z - radius;
+            datum->movement_bounding_box.z1 = datum->origin.z + radius;
+            datum->valid_lighting_sample = false;
+            set_real_vector3d(&datum->lighting_sample, 0.0f, 0.0f, 0.0f);
             datum->object_index = object_index;
-            datum->age = 0.0f;
-            datum->tag_index = definition_index;
-            scenario_location_from_point(&datum->location, &datum->position);
+            datum->next_emission_time_left = 0.0f;
+            datum->definition_index = leaf_system_definition_index;
+            scenario_location_from_point(&datum->location, &datum->origin);
         }
     }
     return result;
@@ -490,22 +497,22 @@ static __forceinline float normalize3d_inline_leaf_system(real_vector3d *vector)
 void leaf_system_emit(long leaf_system_index, float delta)
 {
     s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, leaf_system_index);
-    leaf_system_new_definition *definition = TAG_GET('lswd', leaf_system_new_definition, datum->tag_index);
-    datum->age -= delta;
-    if (!(datum->age > 0.0f) && datum->lifetime > 0.0f)
+    s_leaf_system_definition *definition = TAG_GET('lswd', s_leaf_system_definition, datum->definition_index);
+    datum->next_emission_time_left -= delta;
+    if (!(datum->next_emission_time_left > 0.0f) && datum->total_leaf_frequency > 0.0f)
     {
         for (long leaf_index = 0; leaf_index < 64; ++leaf_index)
         {
             s_leaf *leaf = &datum->leaves[leaf_index];
-            if (!TEST_BIT(leaf->flags, 0))
+            if (!TEST_BIT(leaf->flags, _leaf_flag_active_bit))
             {
-                leaf->flags |= FLAG(0);
+                leaf->flags |= FLAG(_leaf_flag_active_bit);
                 {
-                    real_point3d position = datum->position;
+                    real_point3d position = datum->origin;
                     real_vector3d offset;
                     leaf_system_random_direction3d(&offset);
-                    point_from_line3d(&position, &offset, leaf_system_random_fraction() * definition->emission_radius, &position);
-                    leaf->position.set_real_point3d(&datum->bounds, &position);
+                    point_from_line3d(&position, &offset, leaf_system_random_fraction() * definition->emission_sphere_radius, &position);
+                    leaf->position.set_real_point3d(&datum->movement_bounding_box, &position);
                 }
                 {
                     real_vector3d direction;
@@ -514,43 +521,43 @@ void leaf_system_emit(long leaf_system_index, float delta)
                     real_vector3d_exclude_from_pole_by_angle(&direction, 0.09817477f, &direction);
                     cross_product3d(&direction, global_up3d, &axis);
                     normalize3d(&axis);
-                    leaf->axis = rasterizer_pack_vector_dhenn3(&axis.i);
-                    leaf->direction = rasterizer_pack_vector_dhenn3(&direction.i);
+                    leaf->pendulum_axis = compress_real_vector3d_normalized_to_DHenN3(&axis.i);
+                    leaf->physics_normal = compress_real_vector3d_normalized_to_DHenN3(&direction.i);
                     real_quaternion rotation;
                     leaf_system_quaternion_from_half_angle_and_vector(&rotation, 0.0f, &direction);
-                    leaf->rotation.set_real_quaternion(&rotation);
+                    leaf->render_orientation.set_real_quaternion(&rotation);
                 }
-                leaf->type = 0;
-                leaf->age = 0;
-                leaf->rotation_age = 0;
-                float weight = leaf_system_random_fraction() * datum->lifetime;
-                for (long type_index = 0; type_index < definition->leaves.count; ++type_index)
+                leaf->leaf_type_index = 0;
+                leaf->age_in_quarter_ticks = 0;
+                leaf->rotation = 0;
+                float weight = leaf_system_random_fraction() * datum->total_leaf_frequency;
+                for (long type_index = 0; type_index < definition->leaf_types.count; ++type_index)
                 {
-                    leaf_system_new_leaf_definition *type = TAG_BLOCK_GET_ELEMENT(&definition->leaves, type_index, leaf_system_new_leaf_definition);
-                    if (weight < type->lifetime)
+                    s_leaf_type *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, type_index, s_leaf_type);
+                    if (weight < type->frequency)
                     {
-                        leaf->type = (unsigned char)type_index;
-                        leaf->speed = type->initial_speed;
+                        leaf->leaf_type_index = (unsigned char)type_index;
+                        leaf->velocity_scale = type->starting_velocity;
                         break;
                     }
-                    weight -= type->lifetime;
+                    weight -= type->frequency;
                 }
                 {
                     real_vector3d velocity;
                     leaf_system_random_direction3d(&velocity);
-                    if (leaf->type < definition->leaves.count)
+                    if (leaf->leaf_type_index < definition->leaf_types.count)
                     {
-                        leaf_system_new_leaf_definition *type = TAG_BLOCK_GET_ELEMENT(&definition->leaves, leaf->type, leaf_system_new_leaf_definition);
-                        if (type->velocity_bias > 0.0f)
-                            velocity.k -= type->velocity_bias;
+                        s_leaf_type *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, leaf->leaf_type_index, s_leaf_type);
+                        if (type->mass > 0.0f)
+                            velocity.k -= type->mass;
                     }
                     if (velocity.k > 0.0f)
                         velocity.k *= -1.0f;
                     normalize3d_inline_leaf_system(&velocity);
-                    leaf->velocity_direction = rasterizer_pack_vector_dhenn3(&velocity.i);
+                    leaf->unit_velocity = compress_real_vector3d_normalized_to_DHenN3(&velocity.i);
                 }
-                datum->age = leaf_system_random_fraction() * (definition->emission_interval.upper - definition->emission_interval.lower) +
-                    definition->emission_interval.lower;
+                datum->next_emission_time_left = leaf_system_random_fraction() * (definition->emission_rate_range.upper - definition->emission_rate_range.lower) +
+                    definition->emission_rate_range.lower;
                 break;
             }
         }
@@ -565,32 +572,32 @@ float g_leaf_system_time;
 
 static __forceinline short leaf_system_game_ticks_per_second(void)
 {
-    return TLS_GAME_TIME_GLOBALS->ticks_per_second;
+    return TLS_GAME_TIME_GLOBALS->tick_rate;
 }
 
 __forceinline float s_leaf::get_age_in_seconds() const
 {
-    float age_in_seconds = (float)age / 4.0f / (float)leaf_system_game_ticks_per_second();
+    float age_in_seconds = (float)age_in_quarter_ticks / 4.0f / (float)leaf_system_game_ticks_per_second();
     return age_in_seconds;
 }
 
 __forceinline void s_leaf::get_velocity(real_vector3d *velocity) const
 {
-    ((const c_dword_unit_vector *)&velocity_direction)->get_real_vector3d(velocity);
-    scale_vector3d(velocity, speed, velocity);
+    ((const c_dword_unit_vector *)&unit_velocity)->get_real_vector3d(velocity);
+    scale_vector3d(velocity, velocity_scale, velocity);
 }
 
 __forceinline void s_leaf::set_velocity(const real_vector3d *velocity)
 {
     real_vector3d direction = *velocity;
-    speed = normalize3d(&direction);
-    velocity_direction = rasterizer_pack_vector_dhenn3(&direction.i);
+    velocity_scale = normalize3d(&direction);
+    unit_velocity = compress_real_vector3d_normalized_to_DHenN3(&direction.i);
 }
 
 __forceinline void c_short_quaternion::set_real_matrix4x3(const real_matrix4x3 *matrix)
 {
     real_quaternion quaternion;
-    matrix3x3_rotation_to_quaternion(&matrix->rotation, &quaternion);
+    matrix3x3_rotation_to_quaternion(&matrix->matrix3x3, &quaternion);
     set_real_quaternion(&quaternion);
 }
 
@@ -598,7 +605,7 @@ __forceinline void c_short_quaternion::set_real_matrix4x3(const real_matrix4x3 *
 void leaf_system_update_physics(long leaf_system_index, float delta)
 {
     s_leaf_system_datum *datum = datum_get((s_leaf_system_datum *)g_leaf_system_data->data, leaf_system_index);
-    leaf_system_new_definition *definition = TAG_GET('lswd', leaf_system_new_definition, datum->tag_index);
+    s_leaf_system_definition *definition = TAG_GET('lswd', s_leaf_system_definition, datum->definition_index);
     float time_scale = definition->time_scale * delta * (float)leaf_system_game_ticks_per_second();
     g_leaf_system_time += delta * time_scale;
     delta *= time_scale;
@@ -606,7 +613,7 @@ void leaf_system_update_physics(long leaf_system_index, float delta)
     {
         float wind_scale = definition->wind_scale;
         real_vector3d wind;
-        cloth_update_wind(&datum->position, &wind, true);
+        cloth_update_wind(&datum->origin, &wind, true);
         float wind_speed = normalize3d(&wind) * wind_scale;
         if (wind.k > 0.0f)
             wind.k *= -1.0f;
@@ -620,34 +627,34 @@ void leaf_system_update_physics(long leaf_system_index, float delta)
         for (long leaf_index = 0; leaf_index < 64; leaf_index++)
         {
             s_leaf *leaf = &datum->leaves[leaf_index];
-            if (TEST_BIT(leaf->flags, 0))
+            if (TEST_BIT(leaf->flags, _leaf_flag_active_bit))
             {
                 real_vector3d displacement = *global_zero_vector3d;
                 real_vector3d direction;
-                ((const c_dword_unit_vector *)&leaf->direction)->get_real_vector3d(&direction);
+                ((const c_dword_unit_vector *)&leaf->physics_normal)->get_real_vector3d(&direction);
                 real_matrix4x3 matrix;
-                leaf->rotation.get_real_matrix4x3(&matrix);
-                leaf->position.get_real_point3d(&datum->bounds, &matrix.position);
+                leaf->render_orientation.get_real_matrix4x3(&matrix);
+                leaf->position.get_real_point3d(&datum->movement_bounding_box, &matrix.position);
                 real_vector3d velocity;
                 leaf->get_velocity(&velocity);
                 real_vector3d velocity_direction = velocity;
                 normalize3d(&velocity_direction);
                 normals_interpolate(&direction, &wind_direction, delta, &direction);
                 normalize3d(&direction);
-                leaf->direction = rasterizer_pack_vector_dhenn3(&direction.i);
-                if (leaf->type < definition->leaves.count)
+                leaf->physics_normal = compress_real_vector3d_normalized_to_DHenN3(&direction.i);
+                if (leaf->leaf_type_index < definition->leaf_types.count)
                 {
                     const float k_drag_scale = 5.0f;
-                    leaf_system_new_leaf_definition *type = TAG_BLOCK_GET_ELEMENT(&definition->leaves, leaf->type, leaf_system_new_leaf_definition);
-                    velocity.i = velocity.i * (1.0f - type->horizontal_drag) + k_drag_scale * wind.i * type->horizontal_drag / delta;
-                    velocity.j = velocity.j * (1.0f - type->horizontal_drag) + k_drag_scale * wind.j * type->horizontal_drag / delta;
-                    velocity.k = velocity.k * (1.0f - type->vertical_drag) + k_drag_scale * wind.k * type->vertical_drag / delta;
+                    s_leaf_type *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, leaf->leaf_type_index, s_leaf_type);
+                    velocity.i = velocity.i * (1.0f - type->air_friction_xy) + k_drag_scale * wind.i * type->air_friction_xy / delta;
+                    velocity.j = velocity.j * (1.0f - type->air_friction_xy) + k_drag_scale * wind.j * type->air_friction_xy / delta;
+                    velocity.k = velocity.k * (1.0f - type->air_friction_z) + k_drag_scale * wind.k * type->air_friction_z / delta;
 
-                    float swing_magnitude = type->swing_magnitude * 10.0f;
-                    float swing_frequency = type->swing_frequency;
-                    float swing_phase = type->swing_phase;
+                    float swing_magnitude = type->flittery_random_scale * 10.0f;
+                    float swing_frequency = type->flittery_random_speed;
+                    float swing_phase = type->flittery_random_phase;
                     float swing = swing_magnitude * (float)sin(((float)leaf_index * swing_phase + g_leaf_system_time) * swing_frequency);
-                    float swing_angle = (1.0f - wind_factor) * type->swing_scale * swing * delta;
+                    float swing_angle = (1.0f - wind_factor) * type->flitteriness * swing * delta;
                     swing_angle *= PIN(leaf->get_age_in_seconds() / 2.0f, 0.0f, 1.0f);
 
                     const float k_tumble_minimum = 0.01f;
@@ -655,20 +662,20 @@ void leaf_system_update_physics(long leaf_system_index, float delta)
                     const float k_tumble_scale = 5.0f;
                     const float k_tumble_range = 1.0f - k_tumble_minimum;
                     float tumble = MAX(PIN(wind_factor - k_tumble_minimum, 0.0f, k_tumble_range) / k_tumble_range, k_tumble_floor);
-                    float tumble_angle = type->tumble_scale * k_tumble_scale * tumble * delta * PIN(leaf->speed, 0.0f, 1.0f);
+                    float tumble_angle = type->tumble_scale * k_tumble_scale * tumble * delta * PIN(leaf->velocity_scale, 0.0f, 1.0f);
 
                     if (swing_angle != 0.0f)
                     {
                         real_vector3d axis;
-                        ((const c_dword_unit_vector *)&leaf->axis)->get_real_vector3d(&axis);
+                        ((const c_dword_unit_vector *)&leaf->pendulum_axis)->get_real_vector3d(&axis);
                         if (fabsf((axis.i * direction.i + direction.j * axis.j) + direction.k * axis.k - 1.0f) < k_real_epsilon)
                         {
-                            leaf->axis = rasterizer_pack_vector_dhenn3(&global_left3d->i);
+                            leaf->pendulum_axis = compress_real_vector3d_normalized_to_DHenN3(&global_left3d->i);
                             if (fabsf(dot_product3d(&axis, global_left3d) - 1.0f) < k_real_epsilon)
-                                leaf->axis = rasterizer_pack_vector_dhenn3(&global_forward3d->i);
+                                leaf->pendulum_axis = compress_real_vector3d_normalized_to_DHenN3(&global_forward3d->i);
                         }
                         real_vector3d offset = direction;
-                        float length = type->swing_length;
+                        float length = type->flitteriness_swing_arm_length;
                         const float k_flatten_height = 0.2f;
                         bool upright = true;
                         if (offset.k < 0.0f)
@@ -694,13 +701,13 @@ void leaf_system_update_physics(long leaf_system_index, float delta)
                         vector_from_points3d(&end, &pivot, &direction);
                         normalize3d(&direction);
                         direction.k *= upright ? 1.0f : -1.0f;
-                        leaf->direction = rasterizer_pack_vector_dhenn3(&direction.i);
+                        leaf->physics_normal = compress_real_vector3d_normalized_to_DHenN3(&direction.i);
                         displacement = new_displacement;
                         real_vector3d forward;
                         normals_interpolate(&matrix.forward, &direction, (1.0f - wind_factor) * delta, &forward);
                         real_matrix4x3 rotation;
                         matrix4x3_rotation_between_vectors(&rotation, &matrix.forward, &forward);
-                        matrix4x3_compute_product(&matrix, &rotation, &matrix);
+                        matrix4x3_multiply(&matrix, &rotation, &matrix);
                     }
                     if (tumble_angle > 0.0f)
                     {
@@ -710,25 +717,25 @@ void leaf_system_update_physics(long leaf_system_index, float delta)
                             tumble_axis = *global_left3d;
                         real_matrix4x3 rotation;
                         matrix4x3_rotation_from_axis_and_angle(&rotation, &tumble_axis, (float)sin(tumble_angle), (float)cos(tumble_angle));
-                        matrix4x3_compute_product(&matrix, &rotation, &matrix);
+                        matrix4x3_multiply(&matrix, &rotation, &matrix);
                     }
-                    if (type->spin_scale > 0.0f)
+                    if (type->rotation_scale > 0.0f)
                     {
                         const float k_spin_rate = -0.003f;
-                        leaf->rotation_age -= (unsigned short)(wind_factor * delta * k_spin_rate * 65535.0f * type->spin_scale);
-                        float spin_fraction = (float)leaf->rotation_age / 65535.0f;
+                        leaf->rotation -= (unsigned short)(wind_factor * delta * k_spin_rate * 65535.0f * type->rotation_scale);
+                        float spin_fraction = (float)leaf->rotation / 65535.0f;
                         float spin_angle = spin_fraction * 6.2831855f;
                         rotate_vector_about_axis(&matrix.left, &matrix.forward, (float)sin(spin_angle), (float)cos(spin_angle));
                         rotate_vector_about_axis(&matrix.up, &matrix.forward, (float)sin(spin_angle), (float)cos(spin_angle));
                     }
-                    leaf->rotation.set_real_matrix4x3(&matrix);
-                    velocity.k -= type->velocity_bias * delta;
+                    leaf->render_orientation.set_real_matrix4x3(&matrix);
+                    velocity.k -= type->mass * delta;
                 }
                 add_vectors3d(&velocity, &wind, &velocity);
                 leaf->set_velocity(&velocity);
                 point_from_line3d(&matrix.position, &velocity, delta, &matrix.position);
                 point_from_line3d(&matrix.position, &displacement, 1.0f, &matrix.position);
-                leaf->position.set_real_point3d(&datum->bounds, &matrix.position);
+                leaf->position.set_real_point3d(&datum->movement_bounding_box, &matrix.position);
             }
         }
     }
@@ -755,15 +762,15 @@ static __forceinline void leaf_system_render_dynamic_mesh_inline(void *vertices,
     bool valid = true;
     if (shader_extern_info != 0)
     {
-        render_method_submit_set_extern_info(
+        render_method_submit_data(
             31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)), shader_extern_info);
-        if (entry_point >= 5)
-            render_objects_set_lighting_constants(&shader_extern_info->lighting, 0, entry_point);
+        if (entry_point >= _entry_point_static_lighting_sh)
+            lighting_interface_setup_object_lighting_for_entry_point(&shader_extern_info->lighting, 0, entry_point);
     }
     leaf_system_set_cull_mode(cull_mode);
     if (render_method_index != -1)
         valid = render_method_submit(render_method_index, (const c_render_method *)tag_get('rm  ', render_method_index), _vertex_type_world,
-            _transfer_vector_vertex_none, (e_entry_point)entry_point, 0);
+            _transfer_vertex_none, (e_entry_point)entry_point, 0);
     if (valid != 0)
         g_rasterizer_device->DrawPrimitiveUP(g_primitive_types[c_rasterizer_index_buffer::_primitive_type_triangle_list], triangle_count, vertices, 32);
     if (shader_extern_info != 0)
@@ -783,10 +790,10 @@ static __forceinline float leaf_system_seeded_real_random(unsigned long *seed)
 // @address 0x3804c0 ?leaf_system_render_opaque@@YAXJJ@Z
 void leaf_system_render_opaque(long leaf_system_index, long entry_point)
 {
-    if (entry_point == 5)
+    if (entry_point == _entry_point_static_lighting_sh)
     {
         s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, leaf_system_index);
-        leaf_system_new_definition *definition = TAG_GET('lswd', leaf_system_new_definition, datum->tag_index);
+        s_leaf_system_definition *definition = TAG_GET('lswd', s_leaf_system_definition, datum->definition_index);
         long last_type = NONE;
         bool setup_shader = true;
         bool shader_valid = true;
@@ -809,7 +816,7 @@ void leaf_system_render_opaque(long leaf_system_index, long entry_point)
         for (long leaf_index = 0; leaf_index < 64; leaf_index++)
         {
             s_leaf *leaf = &datum->leaves[leaf_index];
-            if (TEST_BIT(leaf->flags, 0))
+            if (TEST_BIT(leaf->flags, _leaf_flag_active_bit))
             {
                 real_rectangle2d texcoord_bounds;
                 texcoord_bounds.x0 = 0.0f;
@@ -819,8 +826,8 @@ void leaf_system_render_opaque(long leaf_system_index, long entry_point)
                 unsigned long seed = leaf_index * 0x240b4b;
                 float scale = 0.02f;
                 real_matrix4x3 matrix;
-                leaf->rotation.get_real_matrix4x3(&matrix);
-                leaf->position.get_real_point3d(&datum->bounds, &matrix.position);
+                leaf->render_orientation.get_real_matrix4x3(&matrix);
+                leaf->position.get_real_point3d(&datum->movement_bounding_box, &matrix.position);
                 if (setup_shader)
                 {
                     setup_shader = false;
@@ -830,39 +837,39 @@ void leaf_system_render_opaque(long leaf_system_index, long entry_point)
                 {
                     long sprite_index = 0;
                     long bitmap_index = 0;
-                    if (leaf->type < definition->leaves.count)
+                    if (leaf->leaf_type_index < definition->leaf_types.count)
                     {
-                        leaf_system_new_leaf_definition *type = TAG_BLOCK_GET_ELEMENT(&definition->leaves, leaf->type, leaf_system_new_leaf_definition);
-                        sprite_index = type->sprite_index;
-                        if (type->scale.lower != 0.0f && type->scale.upper != 0.0f)
-                            scale = type->scale.lower + leaf_system_seeded_real_random(&seed) * (type->scale.upper - type->scale.lower);
+                        s_leaf_type *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, leaf->leaf_type_index, s_leaf_type);
+                        sprite_index = type->bitmap_sprite_index;
+                        if (type->geometry_scale.lower != 0.0f && type->geometry_scale.upper != 0.0f)
+                            scale = type->geometry_scale.lower + leaf_system_seeded_real_random(&seed) * (type->geometry_scale.upper - type->geometry_scale.lower);
                     }
-                    if (definition->bitmap.index != NONE)
+                    if (definition->bitmap_group.index != NONE)
                     {
-                        bitmap_group *bitmap = TAG_GET('bitm', bitmap_group, definition->bitmap.index);
+                        bitmap_group *bitmap = TAG_GET('bitm', bitmap_group, definition->bitmap_group.index);
                         if (bitmap->bitmaps.count > 0)
                         {
                             if (bitmap->sequences.count > 0)
                             {
-                                bitmap_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap->sequences, 0, bitmap_sequence);
+                                bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap->sequences, 0, bitmap_group_sequence);
                                 if (VALID_INDEX(sprite_index, sequence->sprites.count))
                                 {
-                                    bitmap_sprite *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, sprite_index, bitmap_sprite);
+                                    bitmap_group_sprite *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, sprite_index, bitmap_group_sprite);
                                     bitmap_index = sprite->bitmap_index;
                                     texcoord_bounds = sprite->bounds;
                                 }
                             }
-                            if (last_type != leaf->type)
+                            if (last_type != leaf->leaf_type_index)
                             {
-                                last_type = leaf->type;
+                                last_type = leaf->leaf_type_index;
                                 c_rasterizer_texture_ref texture;
                                 const bitmap_data *bitmap_entry;
-                                bitmap_group_get_xenon_hardware_format(definition->bitmap.index,
+                                bitmap_group_get_xenon_hardware_format(definition->bitmap_group.index,
                                     MIN(MAX(bitmap_index, 0), bitmap->bitmaps.count), &texture, &bitmap_entry, NULL);
                                 c_rasterizer::set_sampler_texture(0, texture);
                                 c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp,
                                     c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-                                leaf_system_set_sampler_filter(0, 2);
+                                leaf_system_set_sampler_filter(0, c_rasterizer::_sampler_filter_bilinear);
                             }
                         }
                     }
@@ -910,7 +917,7 @@ void leaf_system_render_opaque(long leaf_system_index, long entry_point)
     }
 }
 
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_leaf_system_data_allocator> t_leaf_system_data_allocator;
 t_leaf_system_data_allocator g_leaf_system_data_allocator;
 

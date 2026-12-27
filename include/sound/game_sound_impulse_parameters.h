@@ -4,20 +4,26 @@
 #include "sound/sound_source_types.h"
 
 struct s_sound_tracker;
-struct s_sound_tracking_data;
+struct s_sound_attachment_data;
 struct s_game_sound_deterministic_permutation;
+
+enum e_game_sound_impulse_additional_override_bit
+{
+    _game_sound_impulse_override_playback_bit = 0,
+    k_number_of_game_sound_impulse_additional_override_bits
+};
 
 // Parameters describing a single game sound impulse.
 struct s_game_sound_impulse_internal_parameters
 {
     s_sound_source source;
-    long playback_label;
+    long playback_designator;
     long object_index;
-    const s_sound_tracker *tracking;
-    const s_sound_tracking_data *tracking_data;
-    const s_game_sound_deterministic_permutation *permutation;
-    unsigned long additional_override_flags;
-    long source_type;
+    const s_sound_tracker *tracker;
+    const s_sound_attachment_data *attachment_data;
+    const s_game_sound_deterministic_permutation *deterministic_permutation;
+    unsigned long valid_overrides;
+    long override_playback_flags;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

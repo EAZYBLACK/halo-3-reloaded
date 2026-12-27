@@ -32,6 +32,6 @@ typedef char user_interface_content_globals_description_offset[
     (sizeof(void *) != 4 || ((offsetof(s_user_interface_content_globals::s_task_slot, description) == 0x868))) ? 1 : -1];
 typedef char user_interface_content_globals_size[(sizeof(void *) != 4 || ((sizeof(s_user_interface_content_globals) == 0x1c40))) ? 1 : -1];
 
-extern "C" s_user_interface_content_globals g_user_interface_content_globals;
+extern "C" s_user_interface_content_globals g_ui_session_globals;
 
 #endif

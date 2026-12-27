@@ -4,13 +4,14 @@
 #include "saved_games/content_synchronization_globals_types.h"
 #include "saved_games/content_critical_section_types.h"
 #include "cseries/crt_xdk.h"
+#include "cache/critical_sections_types.h"
 namespace {
 class c_saved_game_scope_lock
 {
 public:
     __forceinline c_saved_game_scope_lock()
     {
-        internal_critical_section_enter(21);
+        internal_critical_section_enter(k_crit_section_saved_game);
     }
     __forceinline ~c_saved_game_scope_lock()
     {

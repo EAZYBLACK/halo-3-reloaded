@@ -12,10 +12,10 @@
 #include "game/game_globals_storage.h"
 #include "interface/gui_widget.h"
 // @address 0x4adce8 ?update@c_gui_screen_terminal@@UAAXK@Z
-// @address 0x4ae2d8 gui_screen_terminal_has_string
-// @address 0x4ad140 gui_screen_terminal_try_and_get_string
+// @address 0x4ae2d8 gui_screen_terminal_test_screen_index
+// @address 0x4ad140 get_error_text
 // @address 0x4ae678 ?handle_controller_input_message@c_gui_screen_terminal@@UAA_NPBVc_controller_input_message@@@Z
-// @address 0x4ae708 ?apply_initial_state@c_load_start_menu_pane_message@@UBAXPAVc_gui_screen_widget@@@Z
+// @address 0x4ae708 ?apply_initial_state@c_load_start_menu_pane_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
 // @address 0x4ad0b8 ?create_bitmap_widget@c_gui_screen_terminal@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 // @address 0x5000a8 ??0c_gui_bitmap_widget@@QAA@XZ
 // @address 0x4a9128 ??0c_gui_custom_bitmap_widget@@QAA@XZ
@@ -41,7 +41,6 @@
 #include "text/unicode.h"
 #include "tag_files/tag_types.h"
 #include "interface/gui_screens/terminals/gui_screen_terminals.h"
-#include "interface/gui_screens/terminals/terminals_string_ids.h"
 #include "text/text_group.h"
 #include "interface/c_gui_bitmap_widget.h"
 #include "interface/c_gui_text_widget.h"
@@ -58,29 +57,29 @@
 // The source payload follows the 0x3c-byte load-screen message prefix.
 #include "interface/gui_screens/start_menu/load_start_menu_pane_message.h"
 #include "interface/gui_screens/start_menu/start_menu_pane_screen_widget.h"
+#include "tag_files/string_ids.h"
 
 typedef c_static_wchar_string<1024> c_static_wchar_string_1024;
 
 // @rdata 0x82024774..0x82024880
-static const long k_gui_screen_terminals_progress_names[5] = {0x104fc, 0x104fd, 0x104fe, 0x104ff, 0x10500};
-static const long k_gui_screen_terminals_text_names[5] = {0x104ee, 0x104ef, 0x104f0, 0x104f1, 0x104f2};
+static const long k_gui_screen_terminals_progress_names[5] = {_string_id_gui__error_window0, _string_id_gui__error_window1, _string_id_gui__error_window2, _string_id_gui__error_window3, _string_id_gui__error_window4};
+static const long k_gui_screen_terminals_text_names[5] = {_string_id_gui__error_text0, _string_id_gui__error_text1, _string_id_gui__error_text2, _string_id_gui__error_text3, _string_id_gui__error_text4};
 static const bool k_gui_screen_terminals_bottom_aligned[8] = {true, true, false, true, false, true, false, false};
 static const long k_gui_screen_terminals_string_names_a[11] = {
-    0x104e3, 0x104e4, 0x104e5, 0x104e6, 0x104e7, 0x104e8, 0x104e9, 0x104ea, 0x104eb, 0x104ec, 0x104ed};
+    _string_id_gui__error0, _string_id_gui__error1, _string_id_gui__error2, _string_id_gui__error3, _string_id_gui__error4, _string_id_gui__error5, _string_id_gui__error6, _string_id_gui__error7, _string_id_gui__error8, _string_id_gui__error9, _string_id_gui__error10};
 static const long k_gui_screen_terminals_string_names_b[29] = {
-    0x1050a, 0x1050b, 0x1050c, 0x1050d, 0x1050e, 0x1050f, 0x10510, 0x10511, 0x10512, 0x10513,
-    0x10514, 0x10515, 0x10516, 0x10517, 0x10518, 0x10519, 0x1051a, 0x1051b, 0x1051c, 0x1051d,
-    0x1051e, 0x1051f, 0x10520, 0x10521, 0x10522, 0x10523, 0x10524, 0x10525, 0x10526};
-static const long k_gui_screen_terminals_icon_names_a[3] = {0x104d1, 0x104d4, 0x104d3};
+    _string_id_gui__window0, _string_id_gui__window1, _string_id_gui__window2, _string_id_gui__window3, _string_id_gui__window4, _string_id_gui__window5, _string_id_gui__window6, _string_id_gui__window7, _string_id_gui__window8, _string_id_gui__window9,
+    _string_id_gui__window10, _string_id_gui__window11, _string_id_gui__window12, _string_id_gui__window13, _string_id_gui__story0, _string_id_gui__story1, _string_id_gui__story2, _string_id_gui__story3, _string_id_gui__story4, _string_id_gui__story5,
+    _string_id_gui__story6, _string_id_gui__story7, _string_id_gui__story8, _string_id_gui__story9, _string_id_gui__story10, _string_id_gui__story11, _string_id_gui__story12, _string_id_gui__story13, _string_id_gui__story14};
+static const long k_gui_screen_terminals_icon_names_a[3] = {_string_id_gui__military, _string_id_gui__public, _string_id_gui__private};
 static const long k_gui_screen_terminals_icon_names_b[10] = {
-    0x104d1, 0x104d4, 0x104d3, 0x104d6, 0x104d7, 0x104d8, 0x104d9, 0x104da, 0x105be, 0x105bd};
+    _string_id_gui__military, _string_id_gui__public, _string_id_gui__private, _string_id_gui__librarian, _string_id_gui__didact, _string_id_gui__mendicant, _string_id_gui__offensive, _string_id_gui__gravemind, _string_id_gui__fleet, _string_id_gui__spark};
 static const short k_gui_screen_terminals_string_counts[4] = {0, 5, 11, 15};
 // @rdata-end
 
 
 
 
-enum e_terminal_screen_state { _terminal_screen_state_none, _terminal_screen_state_reading, _terminal_screen_state_exiting, k_terminal_screen_state_count = 6 };
 
 
 
@@ -88,7 +87,7 @@ enum e_terminal_screen_state { _terminal_screen_state_none, _terminal_screen_sta
 
 c_gui_bitmap_widget *c_gui_screen_terminal::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _terminals_string_images) {
+    if (definition->widget_identifier == _string_id_gui__terminals_images) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_custom_bitmap_widget), 0, 0);
         if (memory != 0) {
             return new (memory) c_gui_custom_bitmap_widget();
@@ -102,7 +101,7 @@ c_gui_bitmap_widget *c_gui_screen_terminal::create_bitmap_widget(const s_runtime
     return 0;
 }
 
-extern "C" bool gui_screen_terminal_try_and_get_string(long tag_index, short index, short group, c_static_wchar_string_1024 *string)
+extern "C" bool get_error_text(long tag_index, short index, short page_index, c_static_wchar_string_1024 *text)
 {
     bool result = false;
     const long *table;
@@ -113,25 +112,25 @@ extern "C" bool gui_screen_terminal_try_and_get_string(long tag_index, short ind
         if (tag_index == -1) {
             break;
         }
-        if (group == 0) {
+        if (page_index == 0) {
             if (index < 0 || index >= 11) {
                 break;
             }
             table = k_gui_screen_terminals_string_names_a;
             slot = index;
         } else {
-            if (group < 0 || group >= 14 || index != 0) {
+            if (page_index < 0 || page_index >= 14 || index != 0) {
                 break;
             }
             table = k_gui_screen_terminals_string_names_b;
-            slot = group;
+            slot = page_index;
         }
         string_id = table[slot];
         if (string_id == -1 || !multilingual_unicode_string_list_test_string(tag_index, string_id)) {
             break;
         }
-        if (string != 0) {
-            result = text_group_get_string(tag_index, string_id, string);
+        if (text != 0) {
+            result = string_list_get_interface_string(tag_index, string_id, text);
         } else {
             result = true;
         }
@@ -141,7 +140,7 @@ extern "C" bool gui_screen_terminal_try_and_get_string(long tag_index, short ind
 
 // @address 0x74fe18 ?screen_state_names@@3PAPBJA
 #if !defined(_XBOX) || defined(__clang__)
-static const long k_gui_screen_terminals_state_1_string_names[5] = {0x104de, 0x104df, 0x104e0, 0x104e1, 0x104e2};
+static const long k_gui_screen_terminals_state_1_string_names[5] = {_string_id_gui__dummy0, _string_id_gui__dummy1, _string_id_gui__dummy2, _string_id_gui__dummy3, _string_id_gui__dummy4};
 // State 3 reads the fifteen names that follow the fourteen string_names_b entries.
 const long *screen_state_names[4] = {
     NULL,
@@ -159,10 +158,10 @@ static const float k_gui_screen_terminals_text_rate = 0.05f;
 // @rdata 0x820222ec
 static const float k_gui_screen_terminals_one = 1.0f;
 
-static const wchar_t *next_newline(const wchar_t *string, const wchar_t *current, short length)
+static const wchar_t *next_newline(const wchar_t *start, const wchar_t *current, short length)
 {
     const wchar_t *result = 0;
-    while (current - string < length - 1)
+    while (current - start < length - 1)
     {
         if (current[0] == L'|' && current[1] == L'n')
         {
@@ -181,46 +180,46 @@ static short terminal_page_index(short page_number)
 
 static c_gui_widget *terminal_get_child_group_widget(c_gui_screen_terminal *terminal, long name)
 {
-    return ((c_gui_widget *)terminal)->get_child_widget(_gui_group_widget, name);
+    return ((c_gui_widget *)terminal)->get_child_widget(_gui_group, name);
 }
 
 static c_gui_text_widget *terminal_get_child_text_widget(c_gui_screen_terminal *terminal, long name)
 {
-    return (c_gui_text_widget *)((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, name);
+    return (c_gui_text_widget *)((c_gui_widget *)terminal)->get_child_widget(_gui_text, name);
 }
 
-// @address 0x4ad280 gui_screen_terminal_update_paged_text
-void gui_screen_terminal_update_paged_text(c_gui_screen_terminal *terminal, long elapsed)
+// @address 0x4ad280 gui_screen_terminal_update_text_scroll
+void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, long current_time)
 {
     long string_list = -1;
     game_globals_storage *game_globals = tls_game_globals();
-    s_terminal_definition *definition = (s_terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
+    terminal_definition *definition = (terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
     long campaign_difficulty;
-    if (game_globals->options.game_mode == 1)
+    if (game_globals->options.game_mode == _game_mode_campaign)
         campaign_difficulty = game_globals->options.campaign_difficulty;
     else
-        campaign_difficulty = 1;
+        campaign_difficulty = _campaign_difficulty_level_normal;
     short difficulty = (short)campaign_difficulty;
-    if (difficulty >= 0 && difficulty < 4)
-        string_list = definition->displays[difficulty].string_list_c.index;
+    if (difficulty >= 0 && difficulty < k_campaign_difficulty_levels_count)
+        string_list = definition->settings[difficulty].error_strings.index;
 
-    if (terminal->m_page_complete && string_list != -1)
+    if (terminal->m_error_window_complete && string_list != -1)
     {
-        short next_page = terminal->m_page_index + 1;
-        if (gui_screen_terminal_try_and_get_string(string_list, 0, next_page, 0))
+        short next_page = terminal->m_error_page_index + 1;
+        if (get_error_text(string_list, 0, next_page, 0))
         {
             c_gui_widget *progress = terminal_get_child_group_widget(terminal, k_gui_screen_terminals_progress_names[terminal_page_index(next_page)]);
             if (progress)
             {
                 progress->set_visible(true);
-                elapsed = 0;
-                terminal->m_page_index = next_page;
-                terminal->m_page_complete = 0;
-                terminal->m_page_reset_sentinel = -1;
-                terminal->m_elapsed_pending = 1;
+                current_time = 0;
+                terminal->m_error_page_index = next_page;
+                terminal->m_error_window_complete = 0;
+                terminal->m_error_line_index = -1;
+                terminal->m_reset_scroll_timer = 1;
                 if (next_page > 2)
                 {
-                    c_gui_text_widget *title = terminal_get_child_text_widget(terminal, 0x104ee);
+                    c_gui_text_widget *title = terminal_get_child_text_widget(terminal, _string_id_gui__error_text0);
                     if (title)
                         title->set_visible(false);
                 }
@@ -228,11 +227,11 @@ void gui_screen_terminal_update_paged_text(c_gui_screen_terminal *terminal, long
         }
     }
 
-    short page = terminal_page_index(terminal->m_page_index);
+    short page = terminal_page_index(terminal->m_error_page_index);
     short max_lines = page != 0 ? 19 : 29;
     if (page > 0)
     {
-        c_gui_text_widget *body = terminal_get_child_text_widget(terminal, 0x104ce);
+        c_gui_text_widget *body = terminal_get_child_text_widget(terminal, _string_id_gui__main);
         body->set_visible(false);
     }
     bool bottom_aligned = k_gui_screen_terminals_bottom_aligned[page];
@@ -240,22 +239,22 @@ void gui_screen_terminal_update_paged_text(c_gui_screen_terminal *terminal, long
     if (!text_widget || string_list == -1)
         return;
 
-    wchar_t *text = terminal->m_text.get_buffer();
+    wchar_t *text = terminal->m_current_text.get_buffer();
     c_static_wchar_string<1024> string;
     bool changed = false;
-    if (!terminal->m_page_complete)
+    if (!terminal->m_error_window_complete)
     {
         text[0] = 0;
         short start_line = -1;
         short last_line = -1;
         for (short pass = 0; pass < 2; pass++)
         {
-            if (!gui_screen_terminal_try_and_get_string(string_list, 0, terminal->m_page_index, &string))
+            if (!get_error_text(string_list, 0, terminal->m_error_page_index, &string))
                 continue;
 
             wchar_t *line_start = string.get_buffer();
             long length = string.length();
-            long remaining = elapsed;
+            long remaining = current_time;
             short string_index = 0;
             short line = 0;
             if (pass == 1 && bottom_aligned && last_line != -1)
@@ -279,7 +278,7 @@ void gui_screen_terminal_update_paged_text(c_gui_screen_terminal *terminal, long
                 if (newline)
                 {
                     float rate;
-                    short page_number = terminal->m_page_index;
+                    short page_number = terminal->m_error_page_index;
                     if (page_number == 0)
                         rate = k_terminal_first_page_text_rate;
                     else
@@ -306,12 +305,12 @@ void gui_screen_terminal_update_paged_text(c_gui_screen_terminal *terminal, long
                 else
                 {
                     string_index++;
-                    if (!gui_screen_terminal_try_and_get_string(string_list, string_index, terminal->m_page_index, &string))
+                    if (!get_error_text(string_list, string_index, terminal->m_error_page_index, &string))
                     {
                         last_line = line;
                         start_line = MAX(line - max_lines + 1, 0);
                         changed = true;
-                        terminal->m_page_complete = 1;
+                        terminal->m_error_window_complete = 1;
                         break;
                     }
                     length = string.length();
@@ -325,38 +324,38 @@ void gui_screen_terminal_update_paged_text(c_gui_screen_terminal *terminal, long
         text_widget->set_text(text);
 }
 
-// @address 0x7e98a8 k_terminal_scramble_glyphs
-wchar_t k_terminal_scramble_glyphs[24] = {
+// @address 0x7e98a8 garble_characters
+wchar_t garble_characters[24] = {
     0xe033, 0xe034, 0xe035, 0xe036, 0xe037, 0xe038, 0xe039, 0xe040,
     0xe041, 0xe042, 0xe043, 0xe044, 0xe045, 0xe046, 0xe047, 0xe048,
     0xe049, 0xe050, 0xe051, 0xe052, 0xe053, 0xe054, 0xe055, 0,
 };
-// @address 0x7e98d8 k_terminal_translate_threshold_max
-float k_terminal_translate_threshold_max = 0.9997f;
-// @address 0x11bccf4 k_terminal_translate_threshold_min
-float k_terminal_translate_threshold_min;
+// @address 0x7e98d8 k_max_translation_chance
+float k_max_translation_chance = 0.9997f;
+// @address 0x11bccf4 k_min_translation_chance
+float k_min_translation_chance;
 
 
 static __forceinline long gui_terminal_impulse_sound_new(long sound_index, float scale)
 {
     s_game_sound_impulse_internal_parameters parameters;
-    parameters.additional_override_flags = 0;
-    parameters.source.volume_type = 0;
+    parameters.valid_overrides = 0;
+    parameters.source.volume_type_value = _sound_volume_sphere;
     parameters.source.flags = 0;
     parameters.source.spatialization = 0;
-    parameters.source.volume = scale;
-    parameters.source.name = 0;
+    parameters.source.scale = scale;
+    parameters.source.gain_db = 0;
     parameters.object_index = -1;
-    parameters.playback_label = -1;
-    parameters.tracking_data = 0;
-    parameters.tracking = 0;
-    parameters.permutation = 0;
+    parameters.playback_designator = -1;
+    parameters.attachment_data = 0;
+    parameters.tracker = 0;
+    parameters.deterministic_permutation = 0;
     return game_sound_impulse_new_internal(sound_index, &parameters);
 }
 
-static __forceinline s_terminal_datum *gui_terminal_object_get(long terminal_index)
+static __forceinline _terminal_datum *gui_terminal_object_get(long terminal_index)
 {
-    return (s_terminal_datum *)object_get(terminal_index);
+    return (_terminal_datum *)object_get(terminal_index);
 }
 
 static __forceinline unsigned short gui_terminal_get_screen_state(long terminal_index)
@@ -364,9 +363,9 @@ static __forceinline unsigned short gui_terminal_get_screen_state(long terminal_
     return gui_terminal_object_get(terminal_index)->screen_state;
 }
 
-static __forceinline s_terminal_definition *gui_terminal_definition_get(long definition_index)
+static __forceinline terminal_definition *gui_terminal_definition_get(long definition_index)
 {
-    return (s_terminal_definition *)tag_get('term', definition_index);
+    return (terminal_definition *)tag_get('term', definition_index);
 }
 
 // @rdata 0x820266e4
@@ -374,14 +373,14 @@ static const float k_gui_screen_terminals_exit_fade_seconds = 1.5f;
 // @rdata 0x82032ef4
 static const float k_gui_screen_terminals_exit_seconds = 20.0f;
 
-// @address 0x4ad7b0 gui_screen_terminal_update_translated_text
-void gui_screen_terminal_update_translated_text(c_gui_screen_terminal *terminal, float progress)
+// @address 0x4ad7b0 gui_screen_terminal_update_translation
+void gui_screen_terminal_update_translation(c_gui_screen_terminal *terminal, float time)
 {
-    c_static_wchar_string<1024> display_text(terminal->m_text.get_string());
-    wchar_t *translated = terminal->m_translated_text.get_buffer();
-    if (progress == 0.0f)
+    c_static_wchar_string<1024> display_text(terminal->m_current_text.get_string());
+    wchar_t *translated = terminal->m_garbled_text.get_buffer();
+    if (time == 0.0f)
     {
-        terminal->m_translated_text.set(terminal->m_text.get_string());
+        terminal->m_garbled_text.set(terminal->m_current_text.get_string());
 
         unsigned long protected_characters[BIT_VECTOR_SIZE_IN_LONGS(1024)];
         memset(protected_characters, 0, BIT_VECTOR_SIZE_IN_BYTES(1024));
@@ -389,7 +388,7 @@ void gui_screen_terminal_update_translated_text(c_gui_screen_terminal *terminal,
         const wchar_t *tag_ends[2] = { L">", L"" };
         for (short tag_index = 0; tag_index < NUMBEROF(tag_starts); tag_index++)
         {
-            const wchar_t *search = terminal->m_translated_text.get_string();
+            const wchar_t *search = terminal->m_garbled_text.get_string();
             while (translated && search)
             {
                 const wchar_t *tag_start = wcsstr(search, tag_starts[tag_index]);
@@ -414,7 +413,7 @@ void gui_screen_terminal_update_translated_text(c_gui_screen_terminal *terminal,
             }
         }
 
-        long length = terminal->m_translated_text.length();
+        long length = terminal->m_garbled_text.length();
         for (short character_index = 0; character_index < length; character_index++)
         {
             if (translated[character_index] != L' ')
@@ -433,7 +432,7 @@ void gui_screen_terminal_update_translated_text(c_gui_screen_terminal *terminal,
                         if (VALID_INDEX(glyph_index, 23u))
                         {
                             translated_character = true;
-                            translated[character_index] = k_terminal_scramble_glyphs[glyph_index];
+                            translated[character_index] = garble_characters[glyph_index];
                         }
                     }
                 }
@@ -445,19 +444,19 @@ void gui_screen_terminal_update_translated_text(c_gui_screen_terminal *terminal,
     if (display_length > 0)
     {
         float width = 250.0f / (float)display_length;
-        float offset = (1.0f + width) * progress - width;
+        float offset = (1.0f + width) * time - width;
         for (short character_index = 0; character_index < display_length; character_index++)
         {
             float position = (float)character_index / (float)display_length;
             float random = (float)rand() / 32767.0f;
             float threshold = 1.0f - (position - offset) / width;
-            threshold = PIN(threshold, k_terminal_translate_threshold_min, k_terminal_translate_threshold_max);
+            threshold = PIN(threshold, k_min_translation_chance, k_max_translation_chance);
 
-            s_terminal_datum *object = gui_terminal_object_get(terminal->m_terminal_index);
-            if (object->screen_state == _terminal_screen_state_exiting &&
-                gui_terminal_get_screen_state(terminal->m_terminal_index) == _terminal_screen_state_exiting && !object->screen_flags.test(3))
+            _terminal_datum *object = gui_terminal_object_get(terminal->m_terminal_index);
+            if (object->screen_state == _terminal_screen_dummy &&
+                gui_terminal_get_screen_state(terminal->m_terminal_index) == _terminal_screen_dummy && !object->screen_flags.test(_terminal_disallow_error_bit))
             {
-                long ticks_remaining = game_seconds_to_ticks_round(k_gui_screen_terminals_exit_seconds) - object->screen_state_ticks;
+                long ticks_remaining = game_seconds_to_ticks_round(k_gui_screen_terminals_exit_seconds) - object->screen_state_timer;
                 float seconds_remaining;
                 if ((float)ticks_remaining >= 0.0f)
                     seconds_remaining = tls_game_time_globals()->tick_length * (float)ticks_remaining;
@@ -465,12 +464,12 @@ void gui_screen_terminal_update_translated_text(c_gui_screen_terminal *terminal,
                     seconds_remaining = 0.0f;
                 if (seconds_remaining < k_gui_screen_terminals_exit_fade_seconds)
                 {
-                    if (!terminal->m_exit_requested)
+                    if (!terminal->m_played_untranslation)
                     {
-                        s_terminal_definition *definition = gui_terminal_definition_get(object->definition_index);
-                        if (definition->exit_sound.index != -1)
-                            gui_terminal_impulse_sound_new(definition->exit_sound.index, 1.0f);
-                        terminal->m_exit_requested = true;
+                        terminal_definition *definition = gui_terminal_definition_get(object->definition_index);
+                        if (definition->untranslation_sound.index != -1)
+                            gui_terminal_impulse_sound_new(definition->untranslation_sound.index, 1.0f);
+                        terminal->m_played_untranslation = true;
                     }
                     float fade = (k_gui_screen_terminals_exit_fade_seconds - seconds_remaining) / 1.5f;
                     float fade_limit = 1.0f - fade * fade;
@@ -484,35 +483,35 @@ void gui_screen_terminal_update_translated_text(c_gui_screen_terminal *terminal,
         }
     }
 
-    c_gui_text_widget *text_widget = terminal_get_child_text_widget(terminal, 0x104ce);
+    c_gui_text_widget *text_widget = terminal_get_child_text_widget(terminal, _string_id_gui__main);
     if (text_widget)
         text_widget->set_text(display_text.get_string());
 }
 
-extern "C" bool gui_screen_terminal_has_string(c_gui_screen_terminal *terminal, short string_index)
+extern "C" bool gui_screen_terminal_test_screen_index(c_gui_screen_terminal *terminal, short string_index)
 {
     bool result = false;
     if (string_index >= 0) {
         long state = terminal->m_state;
         if (string_index < k_gui_screen_terminals_string_counts[state]) {
             game_globals_storage *game_globals = tls_game_globals();
-            s_terminal_definition *definition = (s_terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
+            terminal_definition *definition = (terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
             long campaign_difficulty;
-            if (game_globals->options.game_mode == 1) {
+            if (game_globals->options.game_mode == _game_mode_campaign) {
                 campaign_difficulty = game_globals->options.campaign_difficulty;
             } else {
-                campaign_difficulty = 1;
+                campaign_difficulty = _campaign_difficulty_level_normal;
             }
             short difficulty = (short)campaign_difficulty;
-            if (difficulty >= 0 && difficulty < 4) {
-                s_terminal_difficulty_definition *entry = &definition->displays[difficulty];
+            if (difficulty >= 0 && difficulty < k_campaign_difficulty_levels_count) {
+                terminal_difficulty_setting *entry = &definition->settings[difficulty];
                 long string_list;
                 switch (state) {
-                case 1:
-                    string_list = entry->string_list_a.index;
+                case c_gui_screen_terminal::_dummy:
+                    string_list = entry->dummy_strings.index;
                     break;
-                case 3:
-                    string_list = entry->string_list_b.index;
+                case c_gui_screen_terminal::_story:
+                    string_list = entry->story_strings.index;
                     break;
                 default:
                     string_list = -1;
@@ -529,15 +528,15 @@ extern "C" bool gui_screen_terminal_has_string(c_gui_screen_terminal *terminal, 
     return result;
 }
 
-// @address 0x4ae3f8 gui_screen_terminal_set_selected_string
-extern "C" int gui_screen_terminal_set_selected_string(c_gui_screen_terminal *terminal, short selected_index)
+// @address 0x4ae3f8 gui_screen_terminal_set_screen_index
+extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *terminal, short selected_index)
 {
     int result = 0;
     game_globals_storage *game_globals;
-    s_terminal_definition *definition;
+    terminal_definition *definition;
     long campaign_difficulty;
     short difficulty;
-    s_terminal_difficulty_definition *entry;
+    terminal_difficulty_setting *entry;
     long string_list;
     long string_id;
     int text_id;
@@ -553,24 +552,24 @@ extern "C" int gui_screen_terminal_set_selected_string(c_gui_screen_terminal *te
         if (selected_index < 0) break;
         if (selected_index >= k_gui_screen_terminals_string_counts[terminal->m_state]) break;
         game_globals = tls_game_globals();
-        definition = (s_terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
-        if (game_globals->options.game_mode == 1) {
+        definition = (terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
+        if (game_globals->options.game_mode == _game_mode_campaign) {
             campaign_difficulty = game_globals->options.campaign_difficulty;
         } else {
-            campaign_difficulty = 1;
+            campaign_difficulty = _campaign_difficulty_level_normal;
         }
         difficulty = (short)campaign_difficulty;
-        if (difficulty < 0 || difficulty >= 4) break;
-        entry = &definition->displays[difficulty];
+        if (difficulty < 0 || difficulty >= k_campaign_difficulty_levels_count) break;
+        entry = &definition->settings[difficulty];
         switch (terminal->m_state) {
-        case 1:
-            string_list = entry->string_list_a.index;
+        case c_gui_screen_terminal::_dummy:
+            string_list = entry->dummy_strings.index;
             break;
-        case 2:
-            string_list = entry->string_list_c.index;
+        case c_gui_screen_terminal::_error:
+            string_list = entry->error_strings.index;
             break;
-        case 3:
-            string_list = entry->string_list_b.index;
+        case c_gui_screen_terminal::_story:
+            string_list = entry->story_strings.index;
             break;
         default:
             string_list = -1;
@@ -579,35 +578,35 @@ extern "C" int gui_screen_terminal_set_selected_string(c_gui_screen_terminal *te
         if (string_list == -1) break;
         string_id = screen_state_names[terminal->m_state][selected_index];
         if (!multilingual_unicode_string_list_test_string(string_list, string_id)) break;
-        text = &terminal->m_text;
-        if (!text_group_get_string(string_list, string_id, text)) break;
-        if (terminal->m_state == 2) {
-            text_id = 0x104ee;
+        text = &terminal->m_current_text;
+        if (!string_list_get_interface_string(string_list, string_id, text)) break;
+        if (terminal->m_state == c_gui_screen_terminal::_error) {
+            text_id = _string_id_gui__error_text0;
         } else {
-            text_id = 0x104ce;
+            text_id = _string_id_gui__main;
         }
-        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, text_id);
+        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text, text_id);
         if (child == 0) break;
-        if (terminal->m_state == 3 || terminal->m_state == 1) {
-            long sound_index = definition->page_sound.index;
+        if (terminal->m_state == c_gui_screen_terminal::_story || terminal->m_state == c_gui_screen_terminal::_dummy) {
+            long sound_index = definition->translation_sound.index;
             if (sound_index != -1) {
                 unspatialized_impulse_sound_new(sound_index, 1.0f);
             }
         }
         ((c_gui_text_widget *)child)->set_text(text->get_string());
         result = 1;
-        terminal->m_selected_index = selected_index;
-        terminal->m_text_ticks = 0;
+        terminal->m_screen_index = selected_index;
+        terminal->m_screen_timer = 0;
     } while (false);
-    widget_a = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, 0x104dc);
-    widget_b = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, 0x104dd);
+    widget_a = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _string_id_gui__a_next);
+    widget_b = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _string_id_gui__b_done);
     visible_a = false;
     visible_b = false;
-    if (terminal->m_state == 1) {
+    if (terminal->m_state == c_gui_screen_terminal::_dummy) {
         visible_a = true;
     }
-    else if (terminal->m_state == 3) {
-        if (gui_screen_terminal_has_string(terminal, (short)(terminal->m_selected_index + 1))) {
+    else if (terminal->m_state == c_gui_screen_terminal::_story) {
+        if (gui_screen_terminal_test_screen_index(terminal, (short)(terminal->m_screen_index + 1))) {
             visible_a = true;
         } else {
             visible_b = true;
@@ -622,8 +621,8 @@ extern "C" int gui_screen_terminal_set_selected_string(c_gui_screen_terminal *te
     return result;
 }
 
-// @address 0x74fdf8 k_terminal_map_image_names
-const char *k_terminal_map_image_names[8] = {
+// @address 0x74fdf8 g_terminal_image_filenames
+const char *g_terminal_image_filenames[8] = {
     "d:\\maps\\images\\term_1.blf",
     "d:\\maps\\images\\term_2.blf",
     "d:\\maps\\images\\term_3.blf",
@@ -641,9 +640,9 @@ static const float k_gui_screen_terminals_rounding_bias = 0.5f;
 void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
 {
     short i;
-    s_terminal_difficulty_definition *display;
+    terminal_difficulty_setting *display;
     game_globals_storage *game_globals;
-    s_terminal_definition *definition;
+    terminal_definition *definition;
     long campaign_difficulty;
     short difficulty;
     bool show_text;
@@ -662,108 +661,108 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
     display = 0;
     game_globals = tls_game_globals();
     // match: 0x4adf20: in-place read holds objhdr in r8, globals in r11; object_get swaps to r10/r8, sinks lwz/cmpwi
-    definition = (s_terminal_definition *)global_tag_instances[
-        DATUM_INDEX_TO_ABSOLUTE_INDEX(((s_object_header *)object_header_data->data)[
+    definition = (terminal_definition *)global_tag_instances[
+        DATUM_INDEX_TO_ABSOLUTE_INDEX(((object_header_datum *)object_header_data->data)[
             DATUM_INDEX_TO_ABSOLUTE_INDEX(terminal->m_terminal_index)].datum->definition_index)].definition;
-    if (game_globals->options.game_mode == 1)
+    if (game_globals->options.game_mode == _game_mode_campaign)
         campaign_difficulty = game_globals->options.campaign_difficulty;
     else
-        campaign_difficulty = 1;
+        campaign_difficulty = _campaign_difficulty_level_normal;
     difficulty = (short)campaign_difficulty;
-    if (difficulty >= 0 && difficulty < 4)
-        display = &definition->displays[difficulty];
+    if (difficulty >= 0 && difficulty < k_campaign_difficulty_levels_count)
+        display = &definition->settings[difficulty];
     terminal->m_state = state;
-    terminal->m_selected_index = 0;
-    terminal->m_state_ticks = 0;
-    gui_screen_terminal_set_selected_string(terminal, 0);
+    terminal->m_screen_index = 0;
+    terminal->m_state_timer = 0;
+    gui_screen_terminal_set_screen_index(terminal, 0);
     show_text = true;
     show_progress = false;
     show_icons = false;
     switch (state) {
-    case 2:
-        terminal->m_page_complete = 0;
+    case c_gui_screen_terminal::_error:
+        terminal->m_error_window_complete = 0;
         show_progress = true;
-        terminal->m_page_index = 0;
-        terminal->m_elapsed_pending = 1;
-        terminal->m_page_reset_sentinel = -1;
+        terminal->m_error_page_index = 0;
+        terminal->m_reset_scroll_timer = 1;
+        terminal->m_error_line_index = -1;
         break;
-    case 1:
-    case 3:
+    case c_gui_screen_terminal::_dummy:
+    case c_gui_screen_terminal::_story:
         show_icons = true;
-        terminal->m_countdown = (short)(long)((float)tls_game_time_globals()->ticks_per_second + k_gui_screen_terminals_rounding_bias);
+        terminal->m_prescreen_delay_ticks = (short)(long)((float)tls_game_time_globals()->tick_rate + k_gui_screen_terminals_rounding_bias);
         // fall through
-    case 0:
+    case c_gui_screen_terminal::_clear:
         show_text = false;
         break;
     default:
         // match: 0x4adf20: unreachable hint omits dead branch check
         __assume(0);
     }
-    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, 0x104ce);
+    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text, _string_id_gui__main);
     child->set_visible(show_text);
-    if (state != 2) {
-        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, 0x104db);
+    if (state != c_gui_screen_terminal::_error) {
+        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _string_id_gui__start_icon);
         icon_flags = 0;
         if (show_icons && display) {
-            if (state == 1)
-                icon_flags = display->visible_images_a;
+            if (state == c_gui_screen_terminal::_dummy)
+                icon_flags = display->dummy_content_flags;
             else
-                icon_flags = display->visible_images_b;
+                icon_flags = display->story_content_flags;
         }
         if (child)
             child->set_visible(show_icons);
         for (i = 0; i < 3; i++) {
-            child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group_widget, k_gui_screen_terminals_icon_names_a[i]);
+            child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group, k_gui_screen_terminals_icon_names_a[i]);
             if (child)
                 child->set_visible(((1 << i) & (short)icon_flags) != 0);
         }
         unmasked = (short)icon_flags;
-        if (state != 1)
+        if (state != c_gui_screen_terminal::_dummy)
             unmasked = icon_flags & 0x3f8;
         icon_mask = (short)unmasked;
         for (i = 0; i < 10; i++) {
-            child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, k_gui_screen_terminals_icon_names_b[i]);
+            child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, k_gui_screen_terminals_icon_names_b[i]);
             if (child)
                 child->set_visible(((1 << i) & icon_mask) != 0);
         }
     }
     if (show_progress) {
-        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group_widget, 0x104fc);
+        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group, _string_id_gui__error_window0);
         if (child)
             child->set_visible(true);
     } else {
         for (i = 0; i < 5; i++) {
-            child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group_widget, k_gui_screen_terminals_progress_names[i]);
+            child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group, k_gui_screen_terminals_progress_names[i]);
             if (child)
                 child->set_visible(false);
         }
     }
     if (!display)
         return;
-    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, _terminals_string_images);
+    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _string_id_gui__terminals_images);
     if (!child)
         return;
     image_widget = (c_gui_custom_bitmap_widget *)child;
     image_index = -1;
-    if (state == 1) {
-        image_id = display->image_a;
+    if (state == c_gui_screen_terminal::_dummy) {
+        image_id = display->dummy_image_frame_index;
         if (image_id == 0xffff)
             child->set_visible(false);
         else
             image_index = (short)image_id;
-    } else if (state == 3) {
-        image_id = display->image_b;
+    } else if (state == c_gui_screen_terminal::_story) {
+        image_id = display->story_image_frame_index;
         if (image_id == 0xffff)
             child->set_visible(false);
         else
             image_index = (short)image_id;
-    } else if (state != 2) {
+    } else if (state != c_gui_screen_terminal::_error) {
         child->set_visible(false);
     }
     if (image_index >= 0 && image_index < 8) {
-        strncpy(image_widget->m_map_image, k_terminal_map_image_names[image_index], 0x100);
-        image_widget->m_loading = false;
-        image_widget->m_task_id = 0;
+        strncpy(image_widget->m_desired_async_file_to_display, g_terminal_image_filenames[image_index], 0x100);
+        image_widget->m_use_compressed_format = false;
+        image_widget->m_desired_aspect_ratio = _custom_bitmap_desired_aspect_ratio_stretch_to_fit;
         child->set_visible(true);
     }
 }
@@ -771,19 +770,19 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
 bool c_gui_screen_terminal::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool handled = false;
-    if (m_state != 2 && message->get_event_type() == 13)
+    if (m_state != _error && message->get_event_type() == _event_type_button_press)
     {
-        if (message->get_component() != 0)
+        if (message->get_component() != _controller_component_button_a)
         {
-            if (message->get_component() == 2)
+            if (message->get_component() == _controller_component_button_x)
             {
-                gui_screen_terminal_set_selected_string(this, m_selected_index - 1);
+                gui_screen_terminal_set_screen_index(this, m_screen_index - 1);
                 handled = true;
             }
         }
         else
         {
-            gui_screen_terminal_set_selected_string(this, m_selected_index + 1);
+            gui_screen_terminal_set_screen_index(this, m_screen_index + 1);
             handled = true;
         }
     }
@@ -793,79 +792,79 @@ bool c_gui_screen_terminal::handle_controller_input_message(const c_controller_i
     return handled;
 }
 
-void c_load_start_menu_pane_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
+void c_load_start_menu_pane_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
     c_start_menu_pane_screen_widget *pane = static_cast<c_start_menu_pane_screen_widget *>(screen_widget);
-    float rotation = m_rotation;
-    float translation = m_translation;
-    pane->m_owner_player_identifier = m_player_id;
-    pane->m_target_player_identifier = m_target_player_id;
-    pane->m_target_xuid = m_target_player_xuid;
+    float rotation = m_appearance_camera_yaw;
+    float translation = m_appearance_camera_zoom;
+    pane->m_owner_player_id = m_owner_player_id;
+    pane->m_target_player_id = m_target_player_id;
+    pane->m_target_player_xuid = m_target_player_xuid;
     pane->m_service_record_identity = m_service_record_identity;
-    pane->m_translation = translation;
-    pane->m_rotation = rotation;
+    pane->m_appearance_camera_zoom = translation;
+    pane->m_appearance_camera_yaw = rotation;
 }
 
 void c_gui_screen_terminal::update(unsigned long current_milliseconds)
 {
-    if (m_initializing)
+    if (m_reset)
     {
-        gui_screen_terminal_set_state(this, 0);
-        m_initializing = 0;
-        m_exit_requested = 0;
-        c_gui_widget *widget = this->get_child_widget(_gui_bitmap_widget, 0x104db);
+        gui_screen_terminal_set_state(this, _clear);
+        m_reset = 0;
+        m_played_untranslation = 0;
+        c_gui_widget *widget = this->get_child_widget(_gui_bitmap, _string_id_gui__start_icon);
         if (widget != 0)
             widget->set_visible(true);
     }
 
     switch (m_state)
     {
-    case 1:
-    case 3:
+    case _dummy:
+    case _story:
     {
-        short countdown = m_countdown;
+        short countdown = m_prescreen_delay_ticks;
         if (countdown > 0)
         {
             countdown = (short)(countdown - 1);
-            m_countdown = countdown;
+            m_prescreen_delay_ticks = countdown;
             if (countdown == 0)
             {
-                c_gui_widget *widget = this->get_child_widget(_gui_text_widget, 0x104ce);
+                c_gui_widget *widget = this->get_child_widget(_gui_text, _string_id_gui__main);
                 widget->set_visible(true);
             }
         }
-        if (m_countdown <= 0)
+        if (m_prescreen_delay_ticks <= 0)
         {
-            float fraction = (float)m_text_ticks / (float)game_seconds_to_ticks_round(2.0f);
+            float fraction = (float)m_screen_timer / (float)game_seconds_to_ticks_round(2.0f);
             fraction = PIN(fraction, 0.0f, 1.0f);
-            gui_screen_terminal_update_translated_text(this, fraction);
+            gui_screen_terminal_update_translation(this, fraction);
         }
         break;
     }
-    case 2:
-        if (m_elapsed_pending)
+    case _error:
+        if (m_reset_scroll_timer)
         {
-            m_text_start_time = current_milliseconds;
-            m_elapsed_pending = 0;
+            m_error_scroll_start_time = current_milliseconds;
+            m_reset_scroll_timer = 0;
         }
         {
-            unsigned long elapsed = current_milliseconds - m_text_start_time > 0x7fffffff
-                ? 0x7fffffff : current_milliseconds - m_text_start_time;
-            gui_screen_terminal_update_paged_text(this, elapsed);
+            unsigned long elapsed = current_milliseconds - m_error_scroll_start_time > 0x7fffffff
+                ? 0x7fffffff : current_milliseconds - m_error_scroll_start_time;
+            gui_screen_terminal_update_text_scroll(this, elapsed);
         }
         break;
     }
 
-    if (m_state_ticks < 0x7fff)
-        m_state_ticks++;
-    if (m_countdown <= 0 && m_text_ticks < 0x7fff)
-        m_text_ticks++;
+    if (m_state_timer < 0x7fff)
+        m_state_timer++;
+    if (m_prescreen_delay_ticks <= 0 && m_screen_timer < 0x7fff)
+        m_screen_timer++;
 
     c_gui_screen_widget::update(current_milliseconds);
 
-    if (!players_globals->suppressed)
+    if (!players_globals->reading_terminal)
     {
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
     }
 }
 

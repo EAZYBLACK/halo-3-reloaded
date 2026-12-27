@@ -6,28 +6,39 @@
 
 // Each player slot records the
 // identifier, leave time, machine/user indices and the desired configuration.
-struct s_player_entry
+struct s_player_collection_player
 {
     s_player_identifier identifier;
     bool left_game;
     long left_game_time;
     s_machine_identifier machine_identifier;
-    long machine_index;
-    long machine_user_index;
-    s_player_configuration configuration;
+    long user_index;
+    long controller_index;
+    s_player_configuration configuration_data;
 };
 
 struct s_player_collection
 {
-    unsigned long valid_mask;
+    unsigned long player_valid_mask;
     long unused;
-    s_player_entry players[16];
+    s_player_collection_player players[16];
 };
 
-typedef char simulation_player_entry_size[(sizeof(s_player_entry) == 0x130) ? 1 : -1];
-typedef char simulation_player_entry_configuration_offset[(offsetof(s_player_entry, configuration) == 0x20) ? 1 : -1];
+typedef char simulation_player_entry_size[(sizeof(s_player_collection_player) == 0x130) ? 1 : -1];
+typedef char simulation_player_entry_configuration_data_offset[(offsetof(s_player_collection_player, configuration_data) == 0x20) ? 1 : -1];
 typedef char simulation_player_collection_size[(sizeof(s_player_collection) == 0x1308) ? 1 : -1];
 typedef char simulation_player_collection_players_offset[(offsetof(s_player_collection, players) == 8) ? 1 : -1];
+
+// values of simulation_player_update::update_type
+enum
+{
+    _simulation_player_update_type_left_game = 0,
+    _simulation_player_update_type_swap,
+    _simulation_player_update_type_remove,
+    _simulation_player_update_type_added,
+    _simulation_player_update_type_configuration,
+    k_simulation_player_update_type_count
+};
 
 // Player update exchanged by watcher generation, queueing and encoding.
 struct simulation_player_update
@@ -36,8 +47,8 @@ struct simulation_player_update
     s_player_identifier player_identifier;
     long update_type;
     s_machine_identifier machine_identifier;
-    long machine_user_index;
-    long machine_controller_index;
+    long user_index;
+    long controller_index;
     bool player_left_game;
     bool player_joined_in_progress;
     s_player_configuration player_data;
@@ -53,13 +64,13 @@ typedef char simulation_player_update_swap_offset[(offsetof(simulation_player_up
 
 void simulation_player_collection_clear(s_player_collection *collection);
 unsigned long simulation_player_collection_get_in_game_mask(const s_player_collection *collection);
-void simulation_player_collection_apply_update(s_player_collection *collection, const simulation_player_update *update);
-bool simulation_player_update_apply_remove(const simulation_player_update *update);
-bool simulation_player_update_apply_added(const simulation_player_update *update);
-bool simulation_player_update_apply_configuration(const simulation_player_update *update);
+void simulation_player_collection_apply_update(s_player_collection *collection, const simulation_player_update *player_update);
+bool simulation_player_update_apply_remove(const simulation_player_update *player_update);
+bool simulation_player_update_apply_added(const simulation_player_update *player_update);
+bool simulation_player_update_apply_configuration(const simulation_player_update *player_update);
 
 extern "C" void simulation_player_collection_build(s_player_collection *collection);
-extern "C" bool simulation_player_update_apply_left_game(const simulation_player_update *update);
-extern "C" bool simulation_player_update_apply_swap(const simulation_player_update *update);
+extern "C" bool simulation_player_update_apply_left_game(const simulation_player_update *player_update);
+extern "C" bool simulation_player_update_apply_swap(const simulation_player_update *player_update);
 
 #endif // SIMULATION_SIMULATION_PLAYERS_H

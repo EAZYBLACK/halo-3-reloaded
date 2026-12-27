@@ -7,6 +7,15 @@
 #include <math.h>
 #include <string.h>
 
+// how much of a sound goes through the radio
+enum e_radio_state
+{
+    _radio_state_none = 0,
+    _radio_state_3d,
+    _radio_state_full_radio,
+    _radio_state_effect_component
+};
+
 struct s_platform_sound_source_properties;
 struct s_platform_sound_playback_submit_parameters;
 struct s_xaudio_platform_output;
@@ -43,10 +52,10 @@ __forceinline void c_sound_xaudio_xenon_mix_master::set_global_mixes(const s_sou
     surround[0] = *first_person_mix;
     surround[1] = *ambient_surround_mix;
     memcpy(&this->global_mix, global_mix, sizeof(*global_mix));
-    float blend = PIN(global_mix->blend, 0.0f, 1.0f);
+    float blend = PIN(global_mix->left_right_bleed, 0.0f, 1.0f);
     this->surround_enabled = surround_enabled;
-    cross_mix.direct = sqrtf(1.0f - blend);
-    cross_mix.cross = sqrtf(blend);
+    cross_mix.same_side_gain = sqrtf(1.0f - blend);
+    cross_mix.opposite_side_gain = sqrtf(blend);
 }
 
 // Defined in tu/blamlibxbox/sound_xaudio_xenon.cpp.

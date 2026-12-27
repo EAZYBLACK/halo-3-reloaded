@@ -7,7 +7,7 @@
 #include "shell/shell.h"
 // @address 0x2bbf50 ?game_grant_achievement_to_local_player@@YAXW4e_controller_index@@W4e_achievement@@_N@Z
 // @address 0x2bc098 ?game_conditions_allow_achievement@@YA_NJW4e_achievement@@@Z
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0x3bb320 ?gamer_grant_achievement@@YAXW4e_controller_index@@W4e_achievement@@@Z
 // @address 0x1c6f80 ?in_use@c_controller_interface@@QBA_NXZ
 // @address 0x9a698 ?is_guest@c_controller_interface@@QBA_NXZ
@@ -25,6 +25,7 @@
 #include "interface/controller_types.h"
 #include "interface/controller_inline.h"
 #include "game/game_globals_storage.h"
+#include "game/game_engine_base_variant.h"
 
 static __forceinline long game_achievements_local_player_index_get(e_controller_index controller_index)
 {
@@ -41,20 +42,20 @@ static __forceinline long game_achievements_local_player_index_get(e_controller_
     return result;
 }
 
-void game_grant_achievement_to_local_player(e_controller_index controller_index, e_achievement achievement, bool force)
+void game_grant_achievement_to_local_player(e_controller_index controller_index, e_achievement achievement, bool skip_validation_checks)
 {
-    if (!game_is_cooperative()) {
-        s_controller *controller = controller_get(controller_index);
-        if (((c_controller_interface *)controller)->in_use() && !TEST_BIT16(controller->flags, 2)
+    if (!game_is_playback()) {
+        c_controller_interface *controller = controller_get(controller_index);
+        if (((c_controller_interface *)controller)->in_use() && !TEST_BIT16(controller->m_state_flags, _temporary_bit)
             && !((c_controller_interface *)controller)->is_guest()) {
-            bool allowed = force;
+            bool allowed = skip_validation_checks;
             if (!allowed) {
                 long player_index = game_achievements_local_player_index_get(controller_index);
                 if (player_index >= 0 && player_index < 16 && game_conditions_allow_achievement(player_index, achievement))
                     allowed = true;
             }
 #if !defined(_XBOX) || defined(__clang__)
-            PD_EVENT(PD_PROGRESS, 2, achievement, allowed, force);
+            PD_EVENT(PD_PROGRESS, 2, achievement, allowed, skip_validation_checks);
 #endif
             if (allowed)
                 gamer_grant_achievement(controller_index, achievement);
@@ -62,14 +63,14 @@ void game_grant_achievement_to_local_player(e_controller_index controller_index,
     }
 }
 
-bool game_conditions_allow_achievement(long player_index, e_achievement achievement)
+bool game_conditions_allow_achievement(long game_options_absolute_player_index, e_achievement achievement)
 {
     bool result = false;
-    if (!game_is_cooperative()) {
+    if (!game_is_playback()) {
         const game_options *options = &tls_game_globals()->options;
-        if (player_index >= 0 && (unsigned long)player_index < 16) {
-            bool campaign = options->game_mode == 1;
-            bool multiplayer = options->game_mode == 2;
+        if (game_options_absolute_player_index >= 0 && (unsigned long)game_options_absolute_player_index < 16) {
+            bool campaign = options->game_mode == _game_mode_campaign;
+            bool multiplayer = options->game_mode == _game_mode_multiplayer;
             s_hopper_information hopper = {};
             bool matchmaking = multiplayer && options->matchmade_game;
             unsigned short hopper_identifier;
@@ -81,7 +82,7 @@ bool game_conditions_allow_achievement(long player_index, e_achievement achievem
             do {
                 if (matchmaking) {
                     bool hopper_valid = user_interface_matchmaking_get_hopper_information(hopper_identifier, &hopper);
-                    ranked = hopper.ranked;
+                    ranked = hopper.is_ranked;
                     if (hopper_valid)
                         break;
                 }
@@ -89,59 +90,59 @@ bool game_conditions_allow_achievement(long player_index, e_achievement achievem
             } while (false);
             unsigned char teams;
             if (multiplayer)
-                teams = options->game_variant.flags & 1;
+                teams = options->multiplayer_variant.flags & FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
             else
                 teams = 0;
             long difficulty = options->campaign_difficulty;
-            if (difficulty < 0 || difficulty >= k_number_of_campaign_difficulty_levels)
+            if (difficulty < 0 || difficulty >= k_campaign_difficulty_levels_count)
                 difficulty = -1;
             switch (achievement) {
-            case _achievement_landfall:
-            case _achievement_holdout:
-            case _achievement_the_road:
-            case _achievement_assault:
-            case _achievement_cleansing:
-            case _achievement_refuge:
-            case _achievement_last_stand:
-            case _achievement_the_key:
-            case _achievement_return:
-            case _achievement_campaign_complete_normal:
-            case _achievement_campaign_complete_heroic:
-            case _achievement_campaign_complete_legendary:
-            case _achievement_marathon_man:
-            case _achievement_guerilla:
-            case _achievement_demon:
-            case _achievement_cavalier:
-            case _achievement_askar:
-            case _achievement_exterminator:
-            case _achievement_ranger:
-            case _achievement_vanguard:
-            case _achievement_orpheus:
-            case _achievement_reclaimer:
-            case _achievement_vidmaster_annual: // TU2: the Vidmaster Annual (campaign) achievement
+            case _achievement_complete_mission_jungle:
+            case _achievement_complete_mission_base:
+            case _achievement_complete_mission_outskirts:
+            case _achievement_complete_mission_voi:
+            case _achievement_complete_mission_floodvoi:
+            case _achievement_complete_mission_wasteland:
+            case _achievement_complete_mission_citadel:
+            case _achievement_complete_mission_highcharity:
+            case _achievement_complete_mission_halo:
+            case _achievement_complete_campaign_normal:
+            case _achievement_complete_campaign_heroic:
+            case _achievement_complete_campaign_legendary:
+            case _achievement_complete_access_all_terminals:
+            case _achievement_campaign_metagame_guerilla:
+            case _achievement_campaign_metagame_demon:
+            case _achievement_campaign_metagame_cavalier:
+            case _achievement_campaign_metagame_askar:
+            case _achievement_campaign_metagame_exterminator:
+            case _achievement_campaign_metagame_ranger:
+            case _achievement_campaign_metagame_vanguard:
+            case _achievement_campaign_metagame_orpheus:
+            case _achievement_campaign_metagame_reclaimer:
+            case _achievement_dlc_vidmaster_challenge_alpha: // TU2: the Vidmaster Annual (campaign) achievement
                 if (campaign)
                     result = true;
                 break;
-            case _achievement_iron:
-            case _achievement_black_eye:
-            case _achievement_tough_luck:
-            case _achievement_catch:
-            case _achievement_fog:
-            case _achievement_famine:
-            case _achievement_thunderstorm:
-            case _achievement_tilt:
-            case _achievement_mythic:
+            case _achievement_iron_skull:
+            case _achievement_black_eye_skull:
+            case _achievement_tough_luck_skull:
+            case _achievement_catch_skull:
+            case _achievement_fog_skull:
+            case _achievement_famine_skull:
+            case _achievement_thunderstorm_skull:
+            case _achievement_tilt_skull:
+            case _achievement_mythic_skull:
                 if (campaign && difficulty >= _campaign_difficulty_level_normal)
                     result = true;
                 break;
-            case _achievement_two_for_one:
+            case _achievement_extra_crispy:
             case _achievement_triple_kill:
             case _achievement_overkill:
-            case _achievement_killing_frenzy:
-            case _achievement_steppin_razor:
-            case _achievement_mongoose_mowdown:
-            case _achievement_up_close_and_personal:
-            case _achievement_lee_r_wilson_memorial:
+            case _achievement_kill_frenzy:
+            case _achievement_triple_sword_kill:
+            case _achievement_mongoose_splatter:
+            case _achievement_melee_kill_x5:
+            case _achievement_sticky_x5:
                 if (ranked && !teams)
                     result = true;
                 break;
@@ -149,24 +150,24 @@ bool game_conditions_allow_achievement(long player_index, e_achievement achievem
                 if (ranked && teams)
                     result = true;
                 break;
-            case _achievement_maybe_next_time_buddy:
+            case _achievement_reboard_vehicle:
                 if (matchmaking && !teams)
                     result = true;
                 break;
-            case _achievement_fear_the_pink_mist:
-            case _achievement_headshot_honcho:
+            case _achievement_needler_kill_x5:
+            case _achievement_headshot_kill_x10:
                 if ((ranked && !teams) || campaign)
                     result = true;
                 break;
-            case _achievement_too_close_to_the_sun:
+            case _achievement_laser_or_missile_kill_banshee:
                 if (ranked || campaign)
                     result = true;
                 break;
-            case _achievement_we_re_in_for_some_chop:
+            case _achievement_tripmine_vehicle_kill:
                 if (ranked || campaign)
                     result = true;
                 break;
-            case _achievement_used_car_salesman:
+            case _achievement_full_vehicle_kill:
                 if (ranked || campaign)
                     result = true;
                 break;

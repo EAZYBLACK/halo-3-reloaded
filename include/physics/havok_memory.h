@@ -1,18 +1,27 @@
 #ifndef PHYSICS_HAVOK_MEMORY_H
 #define PHYSICS_HAVOK_MEMORY_H
 
+enum e_havok_memory_condition_type
+{
+    _havok_memory_condition_type_green = 0,
+    _havok_memory_condition_type_yellow,
+    _havok_memory_condition_type_orange,
+    _havok_memory_condition_type_red,
+    k_havok_memory_condition_type_count
+};
+
 // Functions defined in tu/blamlibxbox/havok_memory.cpp.
 
 struct s_data_array;
 struct s_havok_memory_usage;
 
 bool havok_override_thread_memory_allocations(void);
-int havok_get_available_memory(void);
+int havok_available_memory_get(void);
 void havok_memory_initialize(void);
 void havok_memory_update_initialize(void);
 void havok_memory_garbage_collect(void);
 void havok_memory_garbage_collect_reset_allocated_state(void);
-void havok_compute_memory_in_use(s_havok_memory_usage *usage);
+void havok_compute_memory_in_use(s_havok_memory_usage *havok_memory_usage);
 class c_entity_listener;
 class c_world_entity_listener;
 void havok_components_initialize_for_new_map_ltcg_inline(s_data_array *components, c_entity_listener *entity_listener,

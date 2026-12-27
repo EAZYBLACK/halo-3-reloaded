@@ -11,6 +11,8 @@
 #include "networking/online/voice_xenon.h"
 #include "networking/online/voice_routing.h"
 #include "networking/online/voice_interface_types.h"
+#include "cseries/cseries.h"
+#include "networking/session/network_session_types.h"
 
 
 
@@ -18,21 +20,21 @@ static __forceinline bool player_valid(long player_index)
 {
     bool result = false;
     if (g_voice_interface_globals.initialized)
-        result = g_voice_interface_globals.player_states[player_index].status_flags.m_storage & 1;
+        result = g_voice_interface_globals.player_states[player_index].status_flags.m_storage & FLAG(_voice_player_in_session);
     return result;
 }
 static __forceinline bool player_hidden(long player_index)
 {
     bool result = false;
     if (g_voice_interface_globals.initialized)
-        result = (g_voice_interface_globals.player_states[player_index].status_flags.m_storage >> 1) & 1;
+        result = (g_voice_interface_globals.player_states[player_index].status_flags.m_storage >> _voice_player_local) & 1;
     return result;
 }
 static __forceinline long player_peer_index(long player_index)
 {
     long result = -1;
-    if (g_voice_interface_globals.initialized && (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & 1))
-        result = g_voice_interface_globals.player_states[player_index].user_index;
+    if (g_voice_interface_globals.initialized && (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & FLAG(_voice_player_in_session)))
+        result = g_voice_interface_globals.player_states[player_index].session_peer_index;
     return result;
 }
 
@@ -84,17 +86,17 @@ void c_voice_routing::get_voice_route_by_player_mask(unsigned long player_mask, 
 
 static __forceinline int voice_routing_lifecycle_outside_lobby(long lifecycle)
 {
-    if (lifecycle < 3)
+    if (lifecycle < _voice_lifecycle_out_of_game)
         return true;
-    if (lifecycle > 4)
+    if (lifecycle > _voice_lifecycle_out_of_game_team_only)
         return true;
     return false;
 }
 static __forceinline int voice_routing_lifecycle_outside_game(long lifecycle)
 {
-    if (lifecycle <= 0)
+    if (lifecycle <= _voice_lifecycle_none)
         return true;
-    if (lifecycle > 2)
+    if (lifecycle > _voice_lifecycle_in_game_team_only)
         return true;
     return false;
 }
@@ -107,13 +109,13 @@ static __forceinline long voice_routing_get_outgoing_channel_count()
         if (!voice_routing_lifecycle_outside_lobby(lifecycle))
             in_lobby = true;
         if (in_lobby)
-            result = g_voice_interface_globals.lobby_channel_count;
+            result = g_voice_interface_globals.outgoing_channel_count_out_of_game;
         else {
             bool in_game = false;
             if (!voice_routing_lifecycle_outside_game(lifecycle))
                 in_game = true;
             if (in_game)
-                result = g_voice_interface_globals.game_channel_count;
+                result = g_voice_interface_globals.outgoing_channel_count_in_game;
             else
                 result = 0;
         }
@@ -145,9 +147,9 @@ static __forceinline bool voice_routing_repeater_available()
 }
 static __forceinline long voice_routing_get_repeater_usage()
 {
-    long result = 0;
+    long result = _voice_repeater_usage_none;
     if (g_voice_interface_globals.initialized)
-        result = g_voice_interface_globals.repeater_usage;
+        result = g_voice_interface_globals.repeater_use;
     return result;
 }
 static __forceinline unsigned long voice_routing_get_local_peer_connectivity_mask()
@@ -176,15 +178,15 @@ void c_voice_routing::get_voice_route_by_peer_mask(unsigned long peer_mask, s_vo
             if (!(local_peer_connectivity_mask & (1 << repeater_peer_index)))
                 voice_repeater_available = false;
             if (voice_repeater_available) {
-                if (repeater_usage == 1 || repeater_usage == 2) {
+                if (repeater_usage == _voice_repeater_usage_preferred || repeater_usage == _voice_repeater_usage_forced) {
                     use_voice_repeater = true;
                     available_outgoing_voice_channel_count = 1;
                 }
-            } else if (repeater_usage == 2) {
+            } else if (repeater_usage == _voice_repeater_usage_forced) {
                 available_outgoing_voice_channel_count = 1;
             }
             if (!use_voice_repeater) {
-                long session = 0;
+                long session = _network_session_type_none;
                 if (g_voice_interface_globals.initialized)
                     session = g_voice_interface_globals.matchmaking_state;
                 repeater_peer_mask = (unsigned short)(peer_mask & ~local_peer_connectivity_mask);
@@ -192,9 +194,9 @@ void c_voice_routing::get_voice_route_by_peer_mask(unsigned long peer_mask, s_vo
                 if (repeater_peer_mask)
                     use_voice_repeater = true;
                 unsigned long squad_session_peer_mask = 0;
-                if (session == 2)
+                if (session == _network_session_type_group)
                     squad_session_peer_mask = voice_get_squad_session_peer_mask_by_group_session();
-                if (session == 2) {
+                if (session == _network_session_type_group) {
                     consume_voice_channels_by_desired_peer_mask(&peer_mask, squad_session_peer_mask, &routed_peer_mask,
                         &available_outgoing_voice_channel_count, voice_repeater_available, repeater_peer_index, &use_voice_repeater);
                 }

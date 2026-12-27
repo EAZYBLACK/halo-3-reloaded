@@ -5,7 +5,7 @@
  * Byte order of Halo 3's paged resource data.
  *
  * A Gen3 resource ('zone' -> resources[i], s_cache_file_tag_resource_data) is control data plus up to two paged
- * buffers. The control data lives in zone->fixup_information and is converted with the tag section
+ * buffers. The control data lives in zone->naive_control_data and is converted with the tag section
  * (port_cache_swap_tags). Its fixups (s_tag_resource_fixup_location: control offset -> value, the top three bits the
  * type) turn block, data and descriptor addresses into pointers when the resource is made available
  * (tag_resource_fixup_cache_data_references): type 1 into the control data itself, type 2 into the required
@@ -28,7 +28,7 @@
  * offsets, channel tables), so 1 converts disk data to host order and 0 converts it back.
  *
  * The game's hook (port/GAME-CHANGES.md, E1) is port_resource_swap_page, once per page when it has been read,
- * decompressed and hash-checked (tag_resource_page_table_set_page_ready), before any resource on it is fixed up.
+ * decompressed and hash-checked (tag_resource_page_table_mark_valid_page_internal), before any resource on it is fixed up.
  *
  * Host C/C++ with C linkage, no C++ runtime (port/data).
  */

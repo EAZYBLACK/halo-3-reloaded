@@ -11,9 +11,9 @@ class c_simulation_queue
 {
 public:
     void initialize();
-    void transfer_elements(c_simulation_queue *queue);
+    void transfer_elements(c_simulation_queue *simulation_queue);
     void encode(c_bitstream *stream) const;
-    bool decode(c_bitstream *stream);
+    bool decode(c_bitstream *bitstream);
     bool compare(c_simulation_queue *queue) const;
     void clear();
     void allocate(long size, s_simulation_queue_element **element_out);
@@ -32,7 +32,7 @@ public:
     {
         long result = 0;
         if (initialized)
-            result = count;
+            result = m_queued_count;
         return result;
     }
 
@@ -40,7 +40,7 @@ public:
     {
         long result = 0;
         if (initialized)
-            result = bytes;
+            result = size;
         return result;
     }
 
@@ -48,7 +48,7 @@ public:
     {
         long result = 0;
         if (initialized)
-            result = allocated_elements;
+            result = m_allocated_count;
         return result;
     }
 
@@ -56,7 +56,7 @@ public:
     {
         long result = 0;
         if (initialized)
-            result = allocated_bytes;
+            result = m_allocated_size;
         return result;
     }
 
@@ -68,9 +68,9 @@ public:
         return result;
     }
 
-    long allocated_new_encoded_size_bytes(long size) const
+    long allocated_new_encoded_size_bytes(long element_size) const
     {
-        long new_size = size + 2;
+        long new_size = element_size + 2;
         long result = new_size + allocated_encoded_size_in_bytes();
         return result;
     }
@@ -79,7 +79,7 @@ public:
     {
         s_simulation_queue_element *result = 0;
         if (initialized && queued_count() > 0)
-            result = first;
+            result = head;
         return result;
     }
 
@@ -95,13 +95,13 @@ public:
     {
         if (initialized)
         {
-            if (!last)
-                first = element;
+            if (!tail)
+                head = element;
             else
-                last->next = element;
-            last = element;
-            count++;
-            bytes += element->data_size + sizeof(s_simulation_queue_element);
+                tail->next = element;
+            tail = element;
+            m_queued_count++;
+            size += element->data_size + sizeof(s_simulation_queue_element);
         }
     }
 
@@ -110,29 +110,29 @@ public:
         *element_out = 0;
         if (initialized)
         {
-            if (first)
+            if (head)
             {
-                *element_out = first;
-                first = first->next;
-                count--;
-                bytes -= (*element_out)->data_size + sizeof(s_simulation_queue_element);
+                *element_out = head;
+                head = head->next;
+                m_queued_count--;
+                size -= (*element_out)->data_size + sizeof(s_simulation_queue_element);
                 (*element_out)->next = 0;
             }
-            if (!first)
-                last = 0;
+            if (!head)
+                tail = 0;
         }
     }
 
     bool initialized;
-    long allocated_elements;
-    long allocated_bytes;
-    long count;
-    long bytes;
-    s_simulation_queue_element *first;
-    s_simulation_queue_element *last;
+    long m_allocated_count;
+    long m_allocated_size;
+    long m_queued_count;
+    long size;
+    s_simulation_queue_element *head;
+    s_simulation_queue_element *tail;
 };
 
 typedef char simulation_queue_size[(sizeof(void *) != 4 || ((sizeof(c_simulation_queue) == 0x1c) )) ? 1 : -1];
-typedef char simulation_queue_head_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_queue, first) == 0x14) )) ? 1 : -1];
+typedef char simulation_queue_head_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_queue, head) == 0x14) )) ? 1 : -1];
 
 #endif

@@ -18,7 +18,7 @@ public:
     virtual unsigned long start(void *overlapped);
     void initialize(void *session, unsigned __int64 xuid, long write_count, const s_internal_leaderboard_write *leaderboard_writes);
 private:
-    void *m_session;
+    void *m_session_handle;
     unsigned __int64 m_xuid;
     long m_write_count;
     s_internal_leaderboard_write m_leaderboard_writes[4];

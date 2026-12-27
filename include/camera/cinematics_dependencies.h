@@ -9,10 +9,10 @@
 #include "math/real_math_types.h"
 #include "camera/cinematic_lightmap_shadow.h"
 struct s_cinematics_wchar_string;
-extern "C" bool string_list_get_normal_string_by_language(long tag_index, long string_id, long language, s_cinematics_wchar_string *string);
+extern "C" bool string_list_get_normal_string_by_language(long tag_index, long string, long language, s_cinematics_wchar_string *buffer);
 class c_player_profile_interface;
 extern "C" int global_preferences_get_subtitle_setting(c_player_profile_interface *profile);
-extern "C" void interface_scale_bounds(rectangle2d *bounds, const real_point2d *scale);
+extern "C" void interface_scale_rectangle2d_for_xenon_scaler(rectangle2d *bounds, const real_point2d *scale);
 
 #include "game/game_time_types.h"
 struct s_cinematic_new_globals_definition;

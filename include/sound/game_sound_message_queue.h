@@ -26,7 +26,7 @@ struct game_sound_render_message_queue {
     ~game_sound_render_message_queue();
     __forceinline void initialize(long message_count);
 };
-extern "C" game_sound_render_message_queue g_game_sound_message_queue;
+extern "C" game_sound_render_message_queue g_render_sound_messages;
 
 #if defined(_XBOX)
 typedef char game_sound_render_message_size_check[(sizeof(void *) != 4 || sizeof(game_sound_render_message) == 64) ? 1 : -1];

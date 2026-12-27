@@ -5,8 +5,8 @@
 // and how their nameplate looks (Live's activity, port_live_set_activity / port_live_set_look), and lays out the friends
 // online (port_live_friends_online) as the roster's own rows are drawn: copies of the last row's widgets' render data
 // (nameplate, emblem, gamertag, rank box), moved down and given each friend's name, colour, emblem and rank. The UI
-// render pass draws them right after the console window's screens (user_interface_render_windows), with the game's own
-// widget renderer (gui_widget_render_data). The mouse (ui_mouse.cpp) asks lobby_friends_pointer first.
+// render pass draws them right after the console window's screens (user_interface_render), with the game's own
+// widget renderer (gui_widget_render). The mouse (ui_mouse.cpp) asks lobby_friends_pointer first.
 #ifndef PORT_PROBE_EXTRA_LOBBY_FRIENDS_H
 #define PORT_PROBE_EXTRA_LOBBY_FRIENDS_H
 

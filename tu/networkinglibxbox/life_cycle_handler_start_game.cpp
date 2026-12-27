@@ -3,12 +3,12 @@
 // @flags /TP /O2 /Oc
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/campaign_netcode_setting.h"
-#include "interface/gui_game_mode_types.h"
 #include "networking/session/network_game_simulation_protocol_types.h"
 #include "networking/network_time_access.h"
 #include "networking/network_trace.h"
 #include "networking/logic/network_life_cycle_session_helpers.h"
 #endif
+#include "interface/gui_game_mode_types.h"
 #include "game/game_types.h"
 #include "networking/session/network_game_countdown_delayed_reason_types.h"
 // @address 0x3cc1a8 ?set@c_peer_request_parameter@@QAA_NPBUs_peer_request@@@Z
@@ -69,18 +69,18 @@ bool c_peer_request_parameter::set(const s_peer_request *value)
 }
 e_life_cycle_state_transition_type c_life_cycle_state_handler_start_game::update_for_state_transition()
 {
-    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_unhandled;
     c_life_cycle_state_manager *manager = m_manager;
     c_network_session *squad = manager->m_active_squad_session;
     e_network_session_mode mode = squad->get_session_parameters()->m_parameters.session_mode.get();
     switch (mode)
     {
-    case 2:
-        transition = _life_cycle_state_transition_continue;
+    case _network_session_mode_setup:
+        transition = _life_cycle_state_transition_unchanged;
         break;
-    case 3:
+    case _network_session_mode_in_game:
         manager->request_state_change(_life_cycle_state_in_game, 0, 0);
-        transition = _life_cycle_state_transition_change;
+        transition = _life_cycle_state_transition_change_requested;
         break;
     }
     return transition;
@@ -88,13 +88,13 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_start_game::update
 static __forceinline bool life_cycle_handler_start_game_delegating_host(const c_network_session *session)
 {
     bool result = false;
-    if (session->m_local_state == 8 && !session->m_local_state_data.host_handoff.host_leaving)
+    if (session->m_local_state == _network_session_state_host_handoff && !session->m_local_state_data.host_handoff.host_leaving)
         result = true;
     return result;
 }
 static __forceinline bool life_cycle_handler_start_game_host_established(const c_network_session *session)
 {
-    return session->m_local_state == 6;
+    return session->m_local_state == _network_session_state_host_established;
 }
 bool c_life_cycle_state_handler_start_game::check_host(
     c_network_session *session, bool allow_delegation,
@@ -105,7 +105,7 @@ bool c_life_cycle_state_handler_start_game::check_host(
     if ((session)->is_host())
     {
         bool can_delegate = allow_delegation;
-        if (!network_bandwidth_globals.online_network_environment)
+        if (!network_bandwidth_globals.online_environment)
             can_delegate = false;
 
         if (!can_delegate)
@@ -172,11 +172,11 @@ static unsigned long s_campaign_start_time;
 const char *campaign_netcode_status_hint()
 {
     c_network_session *session = 0;
-    if (!network_life_cycle_in_squad_session(&session) || !session->established())
+    if (!network_life_cycle_in_squad_session_inline(&session) || !session->established())
         return 0;
     const auto &params = session->get_session_parameters()->m_parameters;
     const e_gui_game_mode *mode = params.ui_game_mode.get();
-    if (!mode || *mode != _gui_game_mode_campaign)
+    if (!mode || *mode != _gui_game_setup_mode_campaign)
         return 0;
     const e_network_game_simulation_protocol *protocol = params.simulation_protocol.get();
     if (params.session_mode.get() == _network_session_mode_in_game && protocol) {
@@ -206,7 +206,7 @@ void c_life_cycle_state_handler_start_game::update()
         const e_gui_game_mode *mode = params.ui_game_mode.get();
         const e_network_game_simulation_protocol *protocol = params.simulation_protocol.get();
         // Keep pumping the lobby while waiting. Do not generate participants or a seed until ready.
-        if (mode && *mode == _gui_game_mode_campaign && protocol && *protocol != _network_game_simulation_protocol_local &&
+        if (mode && *mode == _gui_game_setup_mode_campaign && protocol && *protocol != _network_game_simulation_protocol_local &&
             campaign_wait_for_support(campaign_netcode_setting_predicted(), campaign_missing_support(&session->m_session_membership),
                 network_time_get() - s_campaign_start_time))
             return;
@@ -226,7 +226,7 @@ static __forceinline int life_cycle_handler_start_game_out_of_range(long value)
 {
     if (value < 0)
         return 1;
-    if (value >= 12)
+    if (value >= k_language_count)
         return 1;
     return 0;
 }
@@ -255,12 +255,12 @@ void c_life_cycle_state_handler_start_game::enter(c_life_cycle_state_handler *pr
     m_attempted_delegation = false;
     m_allow_delegation = true;
     m_require_random_delegation = false;
-    session->m_close_session_for_matchmaking = false;
+    session->m_enable_speculative_host_migration = false;
     if (parameters->start_mode.get_allowed() && *parameters->start_mode.get() == 3)
         m_allow_delegation = false;
-    if (session->is_host() && parameters->session_mode.get() == 2)
+    if (session->is_host() && parameters->session_mode.get() == _network_session_mode_setup)
         session->get_session_parameters()->clear_parameters_with_mask(0x100ui64);
-    network_group_session_set_disable_host_election(0);
+    network_group_session_set_disable_host_election(_network_session_closed_not_closed);
     life_cycle_handler_start_game_set_join_queue_mode(_network_join_open_to_join_squad);
 }
 #if !defined(_XBOX) || defined(__clang__)
@@ -270,7 +270,7 @@ void c_life_cycle_state_handler_start_game::enter(c_life_cycle_state_handler *pr
 static void life_cycle_handler_start_game_choose_campaign_netcode(c_network_session *session,
     c_network_session_parameters::s_network_session_parameters_internal *parameters, const e_gui_game_mode *game_mode)
 {
-    if (!game_mode || *game_mode != _gui_game_mode_campaign)
+    if (!game_mode || *game_mode != _gui_game_setup_mode_campaign)
         return;
     const e_network_game_simulation_protocol *current = parameters->simulation_protocol.get();
     if (!current || *current == _network_game_simulation_protocol_local)
@@ -305,7 +305,7 @@ void c_life_cycle_state_handler_start_game::set_unique_game_parameters()
         c_network_session_parameters::s_network_session_parameters_internal *parameters = life_cycle_handler_start_game_parameters(session);
         bool theater = false;
         const e_gui_game_mode *game_mode = parameters->ui_game_mode.get();
-        if (game_mode != 0 && *game_mode == 4)
+        if (game_mode != 0 && *game_mode == _gui_game_setup_mode_theater)
             theater = true;
         if (!theater)
         {
@@ -326,7 +326,7 @@ void c_life_cycle_state_handler_start_game::set_unique_game_parameters()
             // match: 0x3f9c70: the unsigned-long random-seed setter shares this campaign-difficulty COMDAT.
             ((c_generic_network_session_parameter<e_campaign_difficulty_level> *)&parameters->random_seed)
                 ->set((const e_campaign_difficulty_level *)&parameter_value.random_seed);
-            long language = 0;
+            long language = _language_english;
             if (global_scenario != 0)
             {
                 long cache_language = global_game_globals->language;
@@ -335,7 +335,7 @@ void c_life_cycle_state_handler_start_game::set_unique_game_parameters()
             }
             parameter_value.language = language;
             parameters->language.set(&parameter_value.language);
-            parameter_value.determinism_version = network_session_membership_get_common_determinism_version(life_cycle_handler_start_game_membership(session));
+            parameter_value.determinism_version = network_session_membership_get_compatible_determinism_version_from_peers(life_cycle_handler_start_game_membership(session));
             parameters->determinism_version.set(&parameter_value.determinism_version);
 #if !defined(_XBOX) || defined(__clang__)
             life_cycle_handler_start_game_choose_campaign_netcode(session, parameters, game_mode);

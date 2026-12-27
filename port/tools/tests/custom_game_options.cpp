@@ -32,16 +32,16 @@ int main(int argc, char **)
     CHECK(custom_game_bots::count == 16);
     for (int i = -1; i < 217; ++i)
         CHECK(custom_game_bots::root(i) == ((159 <= i && i <= 162) || (164 <= i && i <= 168)));
-    CHECK(!find(_game_engine_slayer, first_id - 1));
-    CHECK(!find(_game_engine_slayer, first_id + count));
-    unsigned per_engine[k_game_engine_type_count] = {};
+    CHECK(!find(_game_engine_type_slayer, first_id - 1));
+    CHECK(!find(_game_engine_type_slayer, first_id + count));
+    unsigned per_engine[k_number_of_game_engine_types] = {};
     rule_check checks[count];
     for (long i = 0; i < count; ++i)
     {
         const preset &p = presets[i];
-        CHECK(p.engine > _game_engine_none && p.engine < k_game_engine_type_count && p.engine != _game_engine_sandbox);
+        CHECK(p.engine > _game_engine_type_none && p.engine < k_number_of_game_engine_types && p.engine != _game_engine_type_sandbox);
         CHECK(find(p.engine, first_id + i) == &p);
-        CHECK(!find(_game_engine_sandbox, first_id + i));
+        CHECK(!find(_game_engine_type_sandbox, first_id + i));
         CHECK(p.name[0] && std::wcslen(p.name) < 16);
         CHECK(p.description[0] && std::wcslen(p.description) < 128);
         CHECK(++per_engine[p.engine] < 151);
@@ -61,7 +61,7 @@ int main(int argc, char **)
         if (argc > 1)
             std::printf("%d %u %016llx %ls\n", (int)p.engine, checks[i].bits, checks[i].hash, p.name);
     }
-    for (int i = 1; i < k_game_engine_type_count; ++i)
-        CHECK((per_engine[i] > 0) == (i != _game_engine_sandbox));
+    for (int i = 1; i < k_number_of_game_engine_types; ++i)
+        CHECK((per_engine[i] > 0) == (i != _game_engine_type_sandbox));
     return 0;
 }

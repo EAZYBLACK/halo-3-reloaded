@@ -16,7 +16,7 @@ inline bool weapon_is_support_weapon(long weapon_index)
 {
     const object_datum *weapon = object_get(weapon_index);
     const weapon_definition *definition = weapon_definition_get(weapon->definition_index);
-    return definition->m_flags.test(_weapon_definition_support_weapon);
+    return definition->m_flags.test(_weapon_support_bit);
 }
 
 // Shared literal-pool anchor: zero at +0, pitch fallback (130.0f) at +0x76a8.

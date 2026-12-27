@@ -3,11 +3,11 @@
 
 // Functions defined in tu/blamlibxbox/sound_playback_controller.cpp that other units call.
 
-void sound_playback_controller_release_reference(long index);
-void sound_playback_controllers_synch_playback(bool synch);
-long sound_playback_controller_find_existing(long owner_identifier);
-long sound_playback_controller_find_or_create(long owner_identifier);
-long sound_playback_controller_find_add_reference(long owner_identifier);
+void sound_playback_controller_release_reference(long controller_index);
+void sound_playback_controllers_synch_playback(bool restart_from_pause);
+long sound_playback_controller_find_existing(long controller_identifier);
+long sound_playback_controller_find_or_create(long controller_identifier);
+long sound_playback_controller_find_add_reference(long controller_identifier);
 bool sound_playback_controllers_initialize(void);
 
 // Data defined in tu/blamlibxbox/sound_playback_controller.cpp that other units use.

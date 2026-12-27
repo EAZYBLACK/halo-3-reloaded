@@ -4,9 +4,9 @@
 extern "C++" {
 struct s_voice_hopper_settings {
     long voice_mode;
-    long voice_option_40;
-    long voice_option_44;
-    unsigned char voice_option_48;
+    long in_match_voice_configuration;
+    long post_match_voice_configuration;
+    unsigned char restrict_open_channel;
     unsigned char teams;
 };
 

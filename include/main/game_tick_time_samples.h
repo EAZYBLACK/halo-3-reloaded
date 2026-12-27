@@ -3,30 +3,43 @@
 
 #include "cseries/cseries_wrapped.h"
 
+// bits of s_game_tick_time_samples::flags
+enum e_game_tick_publishing_flags
+{
+    _game_published_new_game_tick = 0,
+    _game_published_shell_paused,
+    _game_published_game_time_unchanged,
+    _game_published_game_time_paused,
+    _game_published_game_paused,
+    _game_published_pregame,
+    _game_published_main_time_halted,
+    _game_published_game_speed_slowed,
+    _game_published_framerate_infinite,
+    _game_published_ui_request,
+    _game_published_network_playback_client,
+    _game_published_maintain_minimal_framerate
+};
+
 // main.cpp reserves 20 bytes for each timing accumulator; main_render.cpp reads
 // the accumulated seconds at +0xc. Wind consumes the same published samples.
 struct s_game_tick_time_samples
 {
-    union
-    {
-        long count;
-        c_flags_no_init<long, unsigned long, 12> flags;
-    };
-    float minimum;
-    float maximum;
-    float total;
-    long last_sample;
+    c_flags_no_init<long, unsigned long, 12> flags;
+    float shell_dt;
+    float world_dt;
+    float game_dt;
+    long elapsed_game_ticks;
 
-    __forceinline bool publishing_flags_empty() const { return ((unsigned long)count & 0xfff) == 0; }
-    __forceinline void reset() { count = 0; minimum = 0.0f; maximum = 0.0f; total = 0.0f; last_sample = 0; }
+    __forceinline bool publishing_flags_empty() const { return flags.is_empty(); }
+    __forceinline void reset() { flags.clear(); shell_dt = 0.0f; world_dt = 0.0f; game_dt = 0.0f; elapsed_game_ticks = 0; }
     __forceinline void initialize() { reset(); }
-    __forceinline void accum(const s_game_tick_time_samples *samples)
+    __forceinline void accum(const s_game_tick_time_samples *incremental)
     {
-        count = samples->count;
-        minimum += samples->minimum;
-        maximum += samples->maximum;
-        total += samples->total;
-        last_sample = samples->last_sample;
+        flags = incremental->flags;
+        shell_dt += incremental->shell_dt;
+        world_dt += incremental->world_dt;
+        game_dt += incremental->game_dt;
+        elapsed_game_ticks = incremental->elapsed_game_ticks;
     }
 };
 

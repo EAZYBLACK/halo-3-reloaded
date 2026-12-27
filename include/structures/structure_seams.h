@@ -6,18 +6,18 @@
 
 // Functions defined in tu/blamlibxbox/structure_seams.cpp.
 
-void __tls_set_g_structure_seam_globals_allocator(void *allocator);
-void structure_seams_disconnect(long scenario_index, long structure_bsp_index);
-extern "C" bool structure_seams_try_and_get_connected_edge(long bsp_index, long edge_index, long *other_bsp_index, long *other_edge_index);
-extern "C" void structure_seams_set_globals(void *value);
+void __tls_set_g_hs_runtime_globals_allocator(void *new_address);
+void structure_seams_disconnect(long scenario_definition_index, long structure_bsp_index);
+extern "C" bool structure_seams_connected_edge_get(long structure_bsp_index, long edge_index, long *connected_structure_bsp_index, long *connected_edge_index);
+void __tls_set_g_structure_seam_globals_allocator(void *new_address);
 
 struct s_cluster_stack;
 
-extern "C" bool structure_seams_connected_cluster_references_get(long scenario_tag, s_cluster_reference reference, bool include_self, s_cluster_stack *out);
+extern "C" bool structure_seams_connected_cluster_references_get(long scenario_definition_index, s_cluster_reference cluster_reference, bool include_initial_cluster, s_cluster_stack *cluster_references);
 
 #include "memory/static_arrays.h"
 
-extern "C" void structure_seams_compute_bsp_flags(long scenario_tag, c_static_flags<512> *flags, long bsp_index);
+extern "C" void collision_materials_extant_flags_initialize(long scenario_tag_index, c_static_flags<512> *flags, long structure_bsp_index);
 c_static_flags<64> structure_seams_calculate_active_seams_mask();
 
 

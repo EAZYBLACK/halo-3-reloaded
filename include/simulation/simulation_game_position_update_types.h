@@ -3,21 +3,21 @@
 
 enum e_simulation_game_position_update_context
 {
-    _simulation_game_position_update_context_authority = 0,
-    _simulation_game_position_update_context_predicted,
-    _simulation_game_position_update_context_client_prediction,
+    _position_update_context_authoritative = 0,
+    _position_update_context_correction,
+    _position_update_context_predicted,
 
-    k_simulation_game_position_update_context_count
+    k_position_update_context_count
 };
 
 enum e_simulation_game_position_update_result
 {
-    _simulation_game_position_update_result_none = 0,
-    _simulation_game_position_update_result_warp,
-    _simulation_game_position_update_result_warp_position,
-    _simulation_game_position_update_result_adjust_velocity,
+    _position_update_result_ignore = 0,
+    _position_update_result_warp,
+    _position_update_result_warp_preserve_facing,
+    _position_update_result_velocity_adjustment,
 
-    k_simulation_game_position_update_result_count
+    k_position_update_result_count
 };
 
 #endif // SIMULATION_SIMULATION_GAME_POSITION_UPDATE_TYPES_H

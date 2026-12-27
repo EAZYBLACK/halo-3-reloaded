@@ -17,7 +17,7 @@
 #include "cache/cache_file_globals.h"
 #include "render/render.h"
 
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 
 #ifdef HALO3_64BIT
 namespace
@@ -84,20 +84,20 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
     }
 #endif
     const long thread_index = get_current_thread_index();
-    const auto &resource_cache = g_geometry_globals.manager->m_resource_cache;
-    const auto *render_cache = resource_cache.m_render_access.m_per_thread_access_cache[thread_index];
+    const auto &resource_cache = g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache;
+    const auto *render_cache = resource_cache.m_per_thread_access_cache[thread_index];
 
 #ifdef HALO3_64BIT
     auto &cache = g_bitmap_format_cache;
     const long frame = c_render_globals::get_frame_index();
     const auto *header = cache_files_get_header();
-    if (cache.frame != frame || cache.tags != global_tag_instances || cache.checksum != header->checksum ||
-        cache.map_timestamp != header->timestamp328 || cache.render_access != render_cache)
+    if (cache.frame != frame || cache.tags != global_tag_instances || cache.checksum != header->content_hash_mask ||
+        cache.map_timestamp != header->signature_marker || cache.render_access != render_cache)
     {
         cache.frame = frame;
         cache.tags = global_tag_instances;
-        cache.checksum = header->checksum;
-        cache.map_timestamp = header->timestamp328;
+        cache.checksum = header->content_hash_mask;
+        cache.map_timestamp = header->signature_marker;
         cache.render_access = render_cache;
         ++cache.generation;
     }
@@ -113,19 +113,19 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
         const long absolute_index = datum_index_to_absolute_index(cached.resource_handle);
         const auto &textures = cached.interleaved ? definition->interleaved_hardware_textures : definition->hardware_textures;
         const long resource_index = cached.interleaved ? cached.interleaved_resource_index : index;
-        if (absolute_index < render_cache->m_resource_handles.count() &&
-            render_cache->m_resource_handles[absolute_index] == cached.resource_handle &&
-            render_cache->m_resource_values[absolute_index] == cached.block &&
-            render_cache->m_resource_pages[absolute_index] == cached.resident_page && cached.block->elements == cached.elements &&
-            cached.interleaved == ((cached.bitmap->runtime_flags & 0x40) != 0) &&
-            (!cached.interleaved || (cached.bitmap->interleaved_resource_index == cached.interleaved_resource_index &&
+        if (absolute_index < render_cache->m_cached_resource_handles.count() &&
+            render_cache->m_cached_resource_handles[absolute_index] == cached.resource_handle &&
+            render_cache->m_cached_resources[absolute_index] == cached.block &&
+            render_cache->m_cached_resource_snapshots[absolute_index] == cached.resident_page && cached.block->elements == cached.elements &&
+            cached.interleaved == ((cached.bitmap->more_flags & FLAG(_bitmap_use_interleaved_texture_bit)) != 0) &&
+            (!cached.interleaved || (cached.bitmap->interleaved_interop_index == cached.interleaved_resource_index &&
                 cached.bitmap->interleaved_texture_index == cached.interleaved_texture_index)) &&
             textures.address == cached.texture_table && resource_index < textures.count && cached.reference->handle == cached.resource_handle)
         {
             if (out_datum)
             {
-                const auto *geometry_cache = resource_cache.m_geometry_storage.m_per_thread_access_cache[thread_index];
-                *out_datum = geometry_cache->m_resource_pages[absolute_index];
+                const auto *geometry_cache = resource_cache.m_per_thread_access_cache[thread_index];
+                *out_datum = geometry_cache->m_cached_resource_snapshots[absolute_index];
             }
             *out_entry = cached.bitmap;
             *out_element = c_rasterizer_texture_ref(cached.texture_datum);
@@ -136,22 +136,22 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
 #endif
 
     const bitmap_data *entry = &bitmaps[index];
-    const bool interleaved = (entry->runtime_flags & 0x40) != 0;
+    const bool interleaved = (entry->more_flags & FLAG(_bitmap_use_interleaved_texture_bit)) != 0;
     const s_tag_block &textures = interleaved ? definition->interleaved_hardware_textures : definition->hardware_textures;
-    const long resource_index = interleaved ? entry->interleaved_resource_index : index;
+    const long resource_index = interleaved ? entry->interleaved_interop_index : index;
     if (resource_index < 0 || resource_index >= textures.count)
         return false;
 
     const auto &reference = ((const s_bitmap_hardware_resource *)textures.address)[resource_index];
     const long handle = reference.handle;
     const long absolute_index = datum_index_to_absolute_index(handle);
-    const long resident_handle = handle != -1 && render_cache ? render_cache->m_resource_handles[absolute_index] : -1;
+    const long resident_handle = handle != -1 && render_cache ? render_cache->m_cached_resource_handles[absolute_index] : -1;
     const auto *block = resident_handle != -1
-        ? static_cast<const s_bitmap_hardware_texture_block *>(render_cache->m_resource_values[absolute_index]) : nullptr;
+        ? static_cast<const s_bitmap_hardware_texture_block *>(render_cache->m_cached_resources[absolute_index]) : nullptr;
     if (out_datum)
     {
-        const auto *geometry_cache = resource_cache.m_geometry_storage.m_per_thread_access_cache[thread_index];
-        *out_datum = geometry_cache->m_resource_pages[absolute_index];
+        const auto *geometry_cache = resource_cache.m_per_thread_access_cache[thread_index];
+        *out_datum = geometry_cache->m_cached_resource_snapshots[absolute_index];
     }
     if (!block)
         return false;
@@ -165,8 +165,8 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
     if (resident_handle == handle && block->elements && out_element->valid())
     {
         cached = { cache.generation, tag_index, index, bitmaps, entry, textures.address, &reference, block, block->elements,
-            render_cache->m_resource_pages[absolute_index], handle, out_element->get_datum_ref(), true,
-            interleaved, entry->interleaved_resource_index, entry->interleaved_texture_index };
+            render_cache->m_cached_resource_snapshots[absolute_index], handle, out_element->get_datum_ref(), true,
+            interleaved, entry->interleaved_interop_index, entry->interleaved_texture_index };
     }
 #else
     *(char **)out_element = elements;
@@ -175,8 +175,8 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
 }
 
 
-// @address 0x2b77e8 bitmap_group_get_sprite_bounds_from_sequence
-extern "C" real_rectangle2d *bitmap_group_get_sprite_bounds_from_sequence(long bitmap_group_index, short sequence_index, short frame_index)
+// @address 0x2b77e8 bitmap_group_get_bounding_rect_from_sequence
+extern "C" real_rectangle2d *bitmap_group_get_bounding_rect_from_sequence(long bitmap_group_index, short sequence_index, short frame_index)
 {
     real_rectangle2d *bounds = 0;
     if (bitmap_group_index != -1)
@@ -186,10 +186,10 @@ extern "C" real_rectangle2d *bitmap_group_get_sprite_bounds_from_sequence(long b
         {
             if (group->sequences.count > 0)
             {
-                bitmap_sequence *sequence = &((bitmap_sequence *)group->sequences.address)[sequence_index % group->sequences.count];
+                bitmap_group_sequence *sequence = &((bitmap_group_sequence *)group->sequences.address)[sequence_index % group->sequences.count];
                 if (sequence->sprites.count)
                 {
-                    bitmap_sprite *sprite = &((bitmap_sprite *)sequence->sprites.address)[frame_index % sequence->sprites.count];
+                    bitmap_group_sprite *sprite = &((bitmap_group_sprite *)sequence->sprites.address)[frame_index % sequence->sprites.count];
                     bounds = &sprite->bounds;
                 }
             }
@@ -208,14 +208,14 @@ long bitmap_group_get_bitmap_index_from_sequence(long bitmap_group_index, short 
         {
             if (group->sequences.count > 0)
             {
-                bitmap_sequence *sequence = &((bitmap_sequence *)group->sequences.address)[sequence_index % group->sequences.count];
+                bitmap_group_sequence *sequence = &((bitmap_group_sequence *)group->sequences.address)[sequence_index % group->sequences.count];
                 if (sequence->bitmap_count > 0)
                 {
                     bitmap_index = sequence->first_bitmap_index + frame_index % sequence->bitmap_count;
                 }
                 else if (sequence->sprites.count)
                 {
-                    bitmap_sprite *sprite = &((bitmap_sprite *)sequence->sprites.address)[frame_index];
+                    bitmap_group_sprite *sprite = &((bitmap_group_sprite *)sequence->sprites.address)[frame_index];
                     bitmap_index = sprite->bitmap_index;
                 }
                 if (bitmap_index == -1)

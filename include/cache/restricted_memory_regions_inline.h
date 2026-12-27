@@ -15,15 +15,15 @@ static __forceinline bool restricted_region_locked_for_current_thread(long regio
     return g_restricted_address[region] != 0;
 }
 
-static __forceinline unsigned int restricted_region_get_member_offset(long region, long member)
+static __forceinline unsigned int restricted_region_get_member_offset(long region, long member_index)
 {
-    return ((s_field_layout *)g_restricted_regions)[region].fields[member].offset;
+    return ((s_field_layout *)g_restricted_regions)[region].fields[member_index].offset;
 }
 
-static __forceinline void *restricted_region_get_member_address(long region, long member)
+static __forceinline void *restricted_region_get_member_address(long region, long member_index)
 {
     char *base = g_restricted_address[region];
-    unsigned int offset = ((s_field_layout *)g_restricted_regions)[region].fields[member].offset;
+    unsigned int offset = ((s_field_layout *)g_restricted_regions)[region].fields[member_index].offset;
     return base + offset;
 }
 

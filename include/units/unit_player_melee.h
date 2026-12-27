@@ -5,23 +5,23 @@
 #include "game/materials.h"
 
 struct s_unit_player_melee_damage_target {
-    real_point3d position;
-    real_vector3d normal;
-    long breakable_surface_set_index;
+    real_point3d impact_point;
+    real_vector3d impact_normal;
+    long structure_bsp_index;
     long object_index;
+    short breakable_surface_set_index;
     short breakable_surface_index;
-    short breakable_surface_instance_index;
-    long breakable_surface_bsp_index;
-    long breakable_surface_cluster_index;
-    long model_region_index;
-    c_global_material_type material_type;
-    float damage_scale;
-    unsigned char hit_material_flags;
-    bool lunge;
+    long instanced_geometry_instance_index;
+    long surface_index;
+    long object_material_index;
+    c_global_material_type global_material_type;
+    float scale;
+    unsigned char damage_reporting_info;
+    bool disable_death;
 };
 
-// Preserve the units.cpp caller's existing five-argument C-linkage view.
-extern "C" void simulation_action_unit_melee_damage(
-    long unit_index, long effect_index, long clang_effect_index, const s_unit_player_melee_damage_target *target, bool predicted);
+extern "C" void simulation_request_unit_melee_damage(
+    long unit_index, long damage_definition_index, long clang_damage_definition_index,
+    const s_unit_player_melee_damage_target *damage_target, bool insert_in_simulation_queue);
 
 #endif // UNITS_UNIT_PLAYER_MELEE_H

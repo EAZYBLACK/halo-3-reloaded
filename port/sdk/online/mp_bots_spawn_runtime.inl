@@ -23,28 +23,28 @@ static s_spawn_audit g_spawn_audit;
 
 static bool spawn_next_marker(s_spawn_audit &audit, real_point3d &out)
 {
-    if (global_scenario && global_scenario->player_starting_locations.address &&
-        audit.locations < global_scenario->player_starting_locations.count) {
-        const auto *list = (const s_scenario_player_starting_location *)
-            global_scenario->player_starting_locations.address;
+    if (global_scenario && global_scenario->players.address &&
+        audit.locations < global_scenario->players.count) {
+        const auto *list = (const scenario_player *)
+            global_scenario->players.address;
         out = list[audit.locations++].position;
         return true;
     }
     const auto *objects = tls_object_header_data();
     if (!objects || !objects->data) return false;
-    for (int i = 0; i < 32 && audit.cursor < objects->first_unallocated; ++i) {
-        const auto *hdr = (const s_object_header *)((const unsigned char *)objects->data +
+    for (int i = 0; i < 32 && audit.cursor < objects->count; ++i) {
+        const auto *hdr = (const object_header_datum *)((const unsigned char *)objects->data +
             audit.cursor++ * objects->size);
         if (!hdr->identifier || !hdr->datum) continue;
         const auto *obj = (const object_datum *)hdr->datum;
         if (obj->multiplayer_data_offset == NONE) continue;
         const auto *mp = (const s_multiplayer_object_properties *)((const char *)obj +
-            obj->multiplayer_properties.offset);
-        if (mp->object_type != _multiplayer_object_type_spawn_point) continue;
-        out = obj->position;
+            obj->multiplayer.offset);
+        if (mp->type != _player_spawn_location) continue;
+        out = obj->relative_position;
         return true;
     }
-    audit.finished = audit.cursor >= objects->first_unallocated;
+    audit.finished = audit.cursor >= objects->count;
     return false;
 }
 

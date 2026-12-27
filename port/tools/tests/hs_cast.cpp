@@ -19,8 +19,8 @@ struct fixture_string {
 static_assert(sizeof(hs_value) == 4 && sizeof(long) == 4);
 
 using converter = long (*)(long);
-converter g_hs_typecasting_table[k_hs_type_count][k_hs_type_count];
-converter expected[k_hs_type_count][k_hs_type_count];
+converter g_typecasting_procedures[NUMBER_OF_HS_NODE_TYPES][NUMBER_OF_HS_NODE_TYPES];
+converter expected[NUMBER_OF_HS_NODE_TYPES][NUMBER_OF_HS_NODE_TYPES];
 long g_object_name_list[2048];
 constexpr long NONE = -1;
 struct object_datum { unsigned flags; } object;
@@ -62,17 +62,17 @@ static long marker(long) { return 99; }
 static void check_dispatch() {
     populate_expected();
     int entries = 0;
-    for (int a = 0; a < k_hs_type_count; ++a) {
-        for (int d = 0; d < k_hs_type_count; ++d) {
-            auto &entry = g_hs_typecasting_table[d][a];
+    for (int a = 0; a < NUMBER_OF_HS_NODE_TYPES; ++a) {
+        for (int d = 0; d < NUMBER_OF_HS_NODE_TYPES; ++d) {
+            auto &entry = g_typecasting_procedures[d][a];
             assert(entry == expected[d][a]);
             entries += entry != nullptr;
             // Intercept every indirect call, including empty cells, before probing.
             entry = marker;
         }
     }
-    for (int a = 0; a < k_hs_type_count; ++a) {
-        for (int d = 0; d < k_hs_type_count; ++d) {
+    for (int a = 0; a < NUMBER_OF_HS_NODE_TYPES; ++a) {
+        for (int d = 0; d < NUMBER_OF_HS_NODE_TYPES; ++d) {
             object.flags = 0;
             long result = hs_cast(0, a, d, 17);
             long want = 17;
@@ -91,12 +91,12 @@ static void check_dispatch() {
             assert(object.flags == (resolved ? 1u << 28 : 0));
         }
     }
-    for (int d = 0; d < k_hs_type_count; ++d)
-        for (int a = 0; a < k_hs_type_count; ++a)
-            g_hs_typecasting_table[d][a] = expected[d][a];
+    for (int d = 0; d < NUMBER_OF_HS_NODE_TYPES; ++d)
+        for (int a = 0; a < NUMBER_OF_HS_NODE_TYPES; ++a)
+            g_typecasting_procedures[d][a] = expected[d][a];
     assert(entries == 118);
     std::printf("%d registered cells, %d dispatch paths checked\n",
-                entries, k_hs_type_count * k_hs_type_count);
+                entries, NUMBER_OF_HS_NODE_TYPES * NUMBER_OF_HS_NODE_TYPES);
 }
 
 static long bits(float value) {
@@ -107,16 +107,16 @@ static long bits(float value) {
 
 int main() {
     g_object_name_list[17] = 22;
-    hs_initialize_type_conversion_table();
+    hs_typecasting_table_initialize();
     check_dispatch();
     // Execute each registered pair with a suitable sample, using the restored table.
-    for (int a = 0; a < k_hs_type_count; ++a)
-        for (int d = 0; d < k_hs_type_count; ++d)
+    for (int a = 0; a < NUMBER_OF_HS_NODE_TYPES; ++a)
+        for (int d = 0; d < NUMBER_OF_HS_NODE_TYPES; ++d)
             if (expected[d][a]) {
                 long sample = a == _hs_type_real ? bits(2.5f) : 17;
                 long result = hs_cast(0, a, d, sample);
                 if (d == _hs_type_void || d == _hs_type_boolean) assert(result == 0);
-                if (d == _hs_type_real) assert(result == bits(a >= _hs_type_enum_first ? 18.f : 17.f));
+                if (d == _hs_type_real) assert(result == bits(a >= FIRST_HS_ENUM_TYPE ? 18.f : 17.f));
                 if (d == _hs_type_short_integer || d == _hs_type_long_integer)
                     assert(result == (a == _hs_type_real ? 2 : 17));
                 if (d == _hs_type_object_list) {
@@ -137,7 +137,7 @@ int main() {
     assert(hs_cast(0, _hs_type_short_integer, _hs_type_long_integer, 0xffff) == -1);
     assert(hs_cast(0, _hs_type_long_integer, _hs_type_short_integer, -1) == 0xffff);
     assert(hs_cast(0, _hs_type_real, _hs_type_long_integer, bits(-2.75f)) == -2);
-    assert(hs_cast(0, _hs_type_team, _hs_type_real, 0xffff) == bits(0.f));
+    assert(hs_cast(0, _hs_type_enum_team, _hs_type_real, 0xffff) == bits(0.f));
     assert(hs_cast(0, _hs_type_object_name, _hs_type_unit, 2048) == NONE);
     assert(hs_cast(0, _hs_type_object_name, _hs_type_object_list, -1) == NONE);
     assert(hs_cast(0, _hs_type_object, _hs_type_object_list, NONE) == NONE);

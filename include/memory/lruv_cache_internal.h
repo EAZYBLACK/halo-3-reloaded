@@ -13,23 +13,6 @@ struct s_lruv_cache_allocation
     s_data_array blocks;
 };
 
-struct s_lruv_completion
-{
-    c_synchronized_long done;
-    long result_a;
-    long result_b;
-};
-
-// OVERLAPPED's four words precede the completion pointer (async_helpers.cpp).
-struct s_lruv_completion_context
-{
-    unsigned long internal;
-    unsigned long internal_high;
-    unsigned long offset;
-    unsigned long offset_high;
-    s_lruv_completion *completion;
-};
-
 struct s_lruv_critical_section_scope
 {
     long section;

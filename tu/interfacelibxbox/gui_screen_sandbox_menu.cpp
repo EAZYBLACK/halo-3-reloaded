@@ -39,6 +39,7 @@
 #include "interface/gui_screens/dialog/gui_screen_dialog.h"
 #include "scenario/scenario.h"
 #include "interface/user_interface_utilities.h"
+#include "tag_files/string_ids.h"
 class c_gui_data;
 #include "interface/c_gui_list_widget.h"
 #include "scenario/scenario_tag.h"
@@ -95,7 +96,7 @@ struct s_sandbox_placeable_object_block
 // match: 0x4bfa80: the Boolean helper preserves the explicit result materialization;
 // direct canonical multiplayer_object.count() testing shrinks this body by 20 bytes.
 #include "objects/object_definitions.h"
-struct s_sandbox_object_filter_definition : s_object_definition
+struct s_sandbox_object_filter_definition : _object_definition
 {
     __forceinline bool has_game_engine_masks() const { return multiplayer_object.count() > 0; }
 };
@@ -118,22 +119,22 @@ static __forceinline void gui_screen_sandbox_menu_global_string_get(long string_
         const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
         if (globals)
         {
-            long string_list_index = globals->global_strings.index;
+            long string_list_index = globals->ui_string_list.index;
             if (string_list_index != -1)
-                text_group_get_string(string_list_index, string_id, string);
+                string_list_get_interface_string(string_list_index, string_id, string);
         }
     }
 }
 
-// @address 0x4b81d0 gui_screen_sandbox_menu_find_element_by_name
-extern "C" long gui_screen_sandbox_menu_find_element_by_name(c_gui_data *data, long, long name)
+// @address 0x4b81d0 gui_data_find_element_handle_from_string_id_value
+extern "C" long gui_data_find_element_handle_from_string_id_value(c_gui_data *data, long, long value)
 {
     long result = -1;
     for (long element_handle = data->get_first_element_handle(); element_handle != -1;
          element_handle = data->get_next_element_handle(element_handle))
     {
         long element_name = -1;
-        if (data->get_string_id_value(element_handle, 668, &element_name) && element_name == name)
+        if (data->get_string_id_value(element_handle, _string_id_global__name, &element_name) && element_name == value)
         {
             result = element_handle;
             break;
@@ -157,48 +158,48 @@ long c_gui_budget_range_datasource::get_current_item_count_internal()
 
 // @address 0x4be2e0 ?get_text_value@c_sandbox_budget_items_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
 bool c_sandbox_budget_items_datasource::get_text_value(
-    long element_handle, long value_name, c_static_wchar_string<1024> *value)
+    long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
-    *value->m_string = 0;
-    if (element_handle == -1 || value_name != _string_id_value)
+    *buffer->m_string = 0;
+    if (element_handle == -1 || value_name != _string_id_global__value)
     {
         return false;
     }
 
     long string_id = -1;
-    if (!m_base_datasource->get_string_id_value(element_handle, _string_id_name, &string_id))
+    if (!m_base_datasource->get_string_id_value(element_handle, _string_id_global__name, &string_id))
     {
         return false;
     }
 
-    long category = m_screen->m_selected_category;
+    long category = m_screen->m_object_definition_index;
     if (category == -1)
     {
         return false;
     }
 
     s_game_engine_globals *globals = tls_game_engine_globals();
-    const s_variant_quota *quota = &globals->map_info.quotas[category];
+    const s_variant_quota *quota = &globals->runtime_map_variant.quotas[category];
 
     switch (string_id)
     {
-    case _sandbox_menu_string_budget_total_price:
+    case _string_id_gui__budget_total_price:
     {
-        gui_screen_sandbox_menu_global_string_get(0x4a0, value);
-        value->append_print(L"%d", (long)((float)quota->maximum_count * quota->price));
+        gui_screen_sandbox_menu_global_string_get(_string_id_global__halo_currency, buffer);
+        buffer->append_print(L"%d", (long)((float)quota->maximum_count * quota->price_per_item));
         return false;
     }
-    case _sandbox_menu_string_budget_placed:
-        value->print(L"%d", quota->placed_on_map);
+    case _string_id_gui__budget_placed:
+        buffer->print(L"%d", quota->placed_on_map);
         return false;
-    case _sandbox_menu_string_budget_maximum:
-        value->print(L"%d", quota->maximum_count);
+    case _string_id_gui__budget_maximum:
+        buffer->print(L"%d", quota->maximum_count);
         return false;
-    case _sandbox_menu_string_budget_minumum:
-        value->print(L"%d", quota->minimum_count);
+    case _string_id_gui__budget_minumum:
+        buffer->print(L"%d", quota->minimum_count);
         return false;
-    case _sandbox_menu_string_budget_total:
-        value->print(L"%d", quota->maximum_allowed);
+    case _string_id_gui__budget_total:
+        buffer->print(L"%d", quota->maximum_allowed);
         return false;
     default:
         return false;
@@ -209,9 +210,9 @@ bool c_sandbox_budget_items_datasource::get_text_value(
 // @address 0x4be458 ?get_string_id_value@c_sandbox_budget_items_datasource@@UAA_NJJPAJ@Z
 bool c_sandbox_budget_items_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
-    if (value_name == _string_id_item)
+    if (value_name == _string_id_gui__item)
     {
-        *value = m_value;
+        *value = m_item_name;
         return true;
     }
     return m_base_datasource->get_string_id_value(element_handle, value_name, value);
@@ -220,19 +221,19 @@ bool c_sandbox_budget_items_datasource::get_string_id_value(long element_handle,
 // 0x4a6bb0: focuses the screen's budget list on its current selection.
 
 extern "C" {
-// @address 0x74fdf4 g_sandbox_menu_focused_handle
-long g_sandbox_menu_focused_handle = -1;
+// @address 0x74fdf4 local_last_selected_element_handle
+long local_last_selected_element_handle = -1;
 }
 
 static __forceinline c_gui_list_widget *gui_screen_sandbox_menu_get_child_list_widget(c_gui_screen_widget *screen, long name)
 {
-    return (c_gui_list_widget *)((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, name);
+    return (c_gui_list_widget *)((c_gui_widget *)screen)->get_child_widget(_gui_list, name);
 }
 
 // @address 0x4be490 ?post_initialize@c_sandbox_budget_summary_screen_widget@@UAAXXZ
 void c_sandbox_budget_summary_screen_widget::post_initialize()
 {
-    c_gui_list_widget *list_widget = gui_screen_sandbox_menu_get_child_list_widget(this, _sandbox_menu_string_create_category_list);
+    c_gui_list_widget *list_widget = gui_screen_sandbox_menu_get_child_list_widget(this, _string_id_gui__create_category_list);
     if (list_widget)
     {
         c_gui_data *data = ((c_gui_data *)(list_widget)->get_data());
@@ -260,7 +261,7 @@ static __forceinline c_message *gui_screen_sandbox_menu_creation_message(const c
 {
     void *memory = user_interface_malloc_tracked(sizeof(c_load_object_creation_screen_message), 0, 0);
     return memory ? new (memory) c_load_object_creation_screen_message(
-                        gui_screen_sandbox_menu_message_controller(message), window, _string_id_top_most, _sandbox_menu_string_category_weapons, secondary)
+                        gui_screen_sandbox_menu_message_controller(message), window, _string_id_gui__top_most, _string_id_gui__category_weapons, secondary)
                   : 0;
 }
 
@@ -275,13 +276,13 @@ static __forceinline c_message *gui_screen_sandbox_menu_property_message(
     const short variant_index = object->variant_index;
 #endif
     return memory ? new (memory) c_load_object_property_panel_screen_message(
-                        gui_screen_sandbox_menu_message_controller(message), window, _string_id_top_most, variant_index, secondary)
+                        gui_screen_sandbox_menu_message_controller(message), window, _string_id_gui__top_most, variant_index, secondary)
                   : 0;
 }
 
 static __forceinline bool gui_screen_sandbox_menu_placement_flag(unsigned short flags)
 {
-    return ((flags >> 7) & 1) != 0;
+    return ((flags >> _map_variant_object_candy_monitored) & 1) != 0;
 }
 
 // @address 0x4be758 ?handle_controller_input_message@c_sandbox_budget_summary_screen_widget@@UAA_NPBVc_controller_input_message@@@Z
@@ -301,9 +302,9 @@ static __forceinline void gui_screen_sandbox_menu_adjust_range(
 {
     switch (property)
     {
-    case _sandbox_menu_string_budget_minumum:
+    case _string_id_gui__budget_minumum:
     {
-        c_gui_budget_range_datasource *range = gui_screen_sandbox_menu_range(screen, _sandbox_menu_string_budget_minumum);
+        c_gui_budget_range_datasource *range = gui_screen_sandbox_menu_range(screen, _string_id_gui__budget_minumum);
         if (range)
         {
             long maximum = quota->placed_on_map + 1;
@@ -312,19 +313,19 @@ static __forceinline void gui_screen_sandbox_menu_adjust_range(
         }
     }
     break;
-    case _sandbox_menu_string_budget_maximum:
+    case _string_id_gui__budget_maximum:
     {
-        c_gui_budget_range_datasource *range = gui_screen_sandbox_menu_range(screen, _sandbox_menu_string_budget_maximum);
+        c_gui_budget_range_datasource *range = gui_screen_sandbox_menu_range(screen, _string_id_gui__budget_maximum);
         if (range)
         {
             long maximum;
-            if (quota->price == 0.0f)
+            if (quota->price_per_item == 0.0f)
                 maximum = quota->maximum_allowed;
             else
             {
                 float count = (float)floor((double)(
-                    (tls_game_engine_globals()->map_info.maximum_budget - tls_game_engine_globals()->map_info.current_budget) /
-                    quota->price));
+                    (tls_game_engine_globals()->runtime_map_variant.m_maximum_budget - tls_game_engine_globals()->runtime_map_variant.m_spent_budget) /
+                    quota->price_per_item));
                 maximum = quota->maximum_count + (long)count;
                 if (maximum > quota->maximum_allowed)
                     maximum = quota->maximum_allowed;
@@ -355,8 +356,8 @@ static __forceinline void gui_screen_sandbox_menu_adjust_range(
 void c_sandbox_object_menu_screen_widget::post_initialize()
 {
     c_gui_screen_widget::post_initialize();
-    gui_screen_widget_set_display_group(this, 0, m_category);
-    long index = g_sandbox_menu_focused_handle;
+    gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_default, m_category);
+    long index = local_last_selected_element_handle;
     if (index != -1)
     {
         c_gui_list_widget *list_widget = gui_screen_sandbox_menu_get_child_list_widget(this, m_category);
@@ -367,7 +368,7 @@ void c_sandbox_object_menu_screen_widget::post_initialize()
     }
 }
 
-// @address 0x8e69ac g_gui_last_dialog_name
+// @address 0x8e69ac local_last_selected_category
 
 static __forceinline c_gui_data *gui_screen_sandbox_menu_find_data(c_gui_screen_widget *screen, long name)
 {
@@ -387,11 +388,11 @@ static __forceinline c_gui_data *gui_screen_sandbox_menu_find_data(c_gui_screen_
 void c_sandbox_object_menu_screen_widget::initialize_datasource()
 {
     gui_screen_widget_initialize_datasource(this);
-    c_gui_data *categories = (c_gui_data *)gui_screen_sandbox_menu_find_data(this, _sandbox_menu_string_categories_datasource);
+    c_gui_data *categories = (c_gui_data *)gui_screen_sandbox_menu_find_data(this, _string_id_gui__categories_datasource);
     for (long handle = categories->get_first_element_handle(); handle != -1; handle = categories->get_next_element_handle(handle))
     {
         long category;
-        categories->get_string_id_value(handle, 668, &category);
+        categories->get_string_id_value(handle, _string_id_global__name, &category);
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_placeable_object_datasource), 0, 0);
         c_gui_placeable_object_datasource *source = memory ? new (memory) c_gui_placeable_object_datasource(category)
             : 0;
@@ -406,12 +407,12 @@ void c_sandbox_object_menu_screen_widget::initialize_datasource()
             }
         }
     }
-    if (g_gui_last_dialog_name)
+    if (local_last_selected_category)
     {
-        long selected = gui_screen_sandbox_menu_find_element_by_name(categories, 668, g_gui_last_dialog_name);
-        if (selected != -1 && categories->get_string_id_value(selected, 668, &m_category))
+        long selected = gui_data_find_element_handle_from_string_id_value(categories, _string_id_global__name, local_last_selected_category);
+        if (selected != -1 && categories->get_string_id_value(selected, _string_id_global__name, &m_category))
         {
-            c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, 254);
+            c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, _string_id_global__category);
             if (list)
                 (list)->set_focused_element_handle(selected, false);
         }
@@ -429,11 +430,11 @@ void c_sandbox_object_menu_screen_widget::initialize_datasource()
 void c_sandbox_budget_summary_screen_widget::initialize_datasource()
 {
     gui_screen_widget_initialize_datasource(this);
-    c_gui_data *source = gui_screen_sandbox_menu_find_data(this, _sandbox_menu_string_budget_datasource);
+    c_gui_data *source = gui_screen_sandbox_menu_find_data(this, _string_id_gui__budget_datasource);
     if (source)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_sandbox_budget_items_datasource), 0, 0);
-        c_sandbox_budget_items_datasource *items = memory ? new (memory) c_sandbox_budget_items_datasource(source, this, m_budget_item_string_id)
+        c_sandbox_budget_items_datasource *items = memory ? new (memory) c_sandbox_budget_items_datasource(source, this, m_item_name)
             : 0;
         if (items)
         {
@@ -445,15 +446,15 @@ void c_sandbox_budget_summary_screen_widget::initialize_datasource()
                 user_interface_free(items);
             }
         }
-        long category = m_selected_category;
+        long category = m_object_definition_index;
         if (category != -1)
         {
             for (long handle = source->get_first_element_handle(); handle != -1; handle = source->get_next_element_handle(handle))
             {
                 long budget_index = -1;
                 long object_definition = -1;
-                source->get_string_id_value(handle, 668, &budget_index);
-                source->get_string_id_value(handle, 266, &object_definition);
+                source->get_string_id_value(handle, _string_id_global__name, &budget_index);
+                source->get_string_id_value(handle, _string_id_global__value, &object_definition);
                 if (object_definition != 0 && object_definition != -1)
                 {
                     void *range_memory = user_interface_malloc_tracked(sizeof(c_gui_budget_range_datasource), 0, 0);
@@ -474,9 +475,9 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
 {
     bool handled = false;
     long component = message->m_component;
-    if (message->m_event_type == 13)
+    if (message->m_event_type == _event_type_button_press)
     {
-        if (component == 2)
+        if (component == _controller_component_button_x)
         {
             c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, m_category);
             if (list)
@@ -487,7 +488,7 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
                     c_gui_placeable_object_datasource::s_sandbox_placeable_object object;
                     if (data->get_element((list)->get_focused_element_handle(), &object, sizeof(object)))
                     {
-                        long quota_index = map_variant_find_quota_index(&tls_game_engine_globals()->map_info, object.object_definition_index);
+                        long quota_index = map_variant_get_map_variant_index_for_definition_index(&tls_game_engine_globals()->runtime_map_variant, object.object_definition_index);
                         if (quota_index != -1)
                         {
                             bool secondary = false;
@@ -497,7 +498,7 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
                                 const c_controller_interface *controller = controller_get(message->m_controller);
                                 if (controller)
                                 {
-                                    user_interface_get_number_of_render_windows(controller->user_index, &horizontal, &vertical);
+                                    user_interface_get_number_of_render_windows(controller->m_user_index, &horizontal, &vertical);
                                     secondary = horizontal > 1 || vertical > 1;
                                 }
                             }
@@ -505,7 +506,7 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
                             void *memory = user_interface_malloc_tracked(sizeof(c_load_budget_screen_message), 0, 0);
                             c_load_budget_screen_message *load = memory
                                 ? new (memory) c_load_budget_screen_message(
-                                      message->m_controller, window, quota_index, m_name, object.name, secondary)
+                                      message->m_controller, window, quota_index, m_name, object.display_name, secondary)
                                 : 0;
                             if (load)
                             {
@@ -518,14 +519,14 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
             }
             handled = true;
         }
-        else if (component == 4 || component == 5)
+        else if (component == _controller_component_button_right_shoulder || component == _controller_component_button_left_shoulder)
         {
-            c_gui_data *categories = gui_screen_sandbox_menu_find_data(this, _sandbox_menu_string_categories_datasource);
+            c_gui_data *categories = gui_screen_sandbox_menu_find_data(this, _string_id_gui__categories_datasource);
             if (categories)
             {
                 long original = m_category;
-                long handle = gui_screen_sandbox_menu_find_element_by_name((c_gui_data *)categories, 668, original);
-                if (component == 4)
+                long handle = gui_data_find_element_handle_from_string_id_value((c_gui_data *)categories, _string_id_global__name, original);
+                if (component == _controller_component_button_right_shoulder)
                 {
                     long next = categories->get_next_element_handle(handle);
                     handle = next != -1 ? next : categories->get_first_element_handle();
@@ -541,9 +542,9 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
                             handle = next;
                     }
                 }
-                if (categories->get_string_id_value(handle, 668, &m_category))
+                if (categories->get_string_id_value(handle, _string_id_global__name, &m_category))
                 {
-                    c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, 254);
+                    c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, _string_id_global__category);
                     if (list)
                         (list)->set_focused_element_handle(handle, false);
                 }
@@ -559,45 +560,45 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
 }
 // @address 0x4bf828 ?handle_list_item_chosen@c_sandbox_object_menu_screen_widget@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     c_gui_placeable_object_datasource::s_sandbox_placeable_object object;
-    data->get_element(item->get_element_handle(), &object, sizeof(object));
+    datasource->get_element(list_item_widget->get_element_handle(), &object, sizeof(object));
     s_game_engine_globals *globals = tls_game_engine_globals();
-    c_map_variant *map = &globals->map_info;
-    long quota_index = map_variant_find_quota_index(map, object.object_definition_index);
-    const s_variant_quota *quota = &globals->map_info.quotas[quota_index];
-    if (map->current_budget + object.weight <= map->maximum_budget
+    c_map_variant *map = &globals->runtime_map_variant;
+    long quota_index = map_variant_get_map_variant_index_for_definition_index(map, object.object_definition_index);
+    const s_variant_quota *quota = &globals->runtime_map_variant.quotas[quota_index];
+    if (map->m_spent_budget + object.price_per_item <= map->m_maximum_budget
         || (quota->maximum_count > quota->placed_on_map && quota->maximum_allowed > quota->placed_on_map))
     {
         const c_controller_interface *controller = controller_get(message->m_controller);
         if (controller)
         {
-            long user_index = controller->user_index;
+            long user_index = controller->m_user_index;
             if (user_index != -1)
             {
-                long player_index = tls_player_mapping_globals()->player_user_mapping[user_index];
+                long player_index = tls_player_mapping_globals()->input_user_player_mapping[user_index];
                 if (player_index != -1)
                 {
-                    game_engine_sandbox_editor_action action;
+                    s_simulation_queue_sandbox_event_data action;
                     {
                         unsigned __int64 *p = (unsigned __int64 *)&action;
                         unsigned int count = 8;
                         do { *p++ = 0; } while (--count);
                     }
-                    action.action = 0;
-                    action.definition_index = object.object_definition_index;
-                    action.player_index = player_index & 0xffff;
+                    action.type = _sandbox_event_create_object;
+                    action.object_definition_index = object.object_definition_index;
+                    action.player_absolute_index = player_index & 0xffff;
                     s_sandbox_globals *sandbox = &globals->sandbox;
-                    action.position = sandbox->edit_position[action.player_index];
-                    simulation_queue_editor_action_insert(&action);
+                    action.position = sandbox->cursor_position[action.player_absolute_index];
+                    simulation_queue_sandbox_event_insert(&action);
                 }
             }
             handled = true;
-            g_gui_last_dialog_name = m_category;
-            g_sandbox_menu_focused_handle = item->get_element_handle();
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            local_last_selected_category = m_category;
+            local_last_selected_element_handle = list_item_widget->get_element_handle();
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         }
     }
     return handled;
@@ -605,33 +606,33 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
 
 bool c_gui_placeable_object_datasource::get_element(long element_handle, void *element, long element_size)
 {
-    memcpy(element, &m_placeable_object_types[element_handle], sizeof(s_sandbox_placeable_object));
+    memcpy(element, &m_placeable_objects[element_handle], sizeof(s_sandbox_placeable_object));
     return true;
 }
 
 
-// @address 0x4bfa80 ?gui_placeable_object_datasource_update_from_block@@YAXPAVc_gui_placeable_object_datasource@@PAUs_sandbox_placeable_object_block@@@Z
-void gui_placeable_object_datasource_update_from_block(c_gui_placeable_object_datasource *datasource, s_sandbox_placeable_object_block *block)
+// @address 0x4bfa80 ?gui_placeable_object_datasource_add_palette@@YAXPAVc_gui_placeable_object_datasource@@PAUs_sandbox_placeable_object_block@@@Z
+void gui_placeable_object_datasource_add_palette(c_gui_placeable_object_datasource *datasource, s_sandbox_placeable_object_block *palette)
 {
-    for (short index = 0; index < block->count; index++)
+    for (short index = 0; index < palette->count; index++)
     {
-        scenario_object_palette_entry *element = &block->address[index];
+        scenario_object_palette_entry *element = &palette->address[index];
         c_gui_placeable_object_datasource::s_sandbox_placeable_object object;
-        object.name = element->name;
-        object.object_definition_index = element->object.index;
-        object.weight = element->price;
+        object.display_name = element->display_name;
+        object.object_definition_index = element->reference.index;
+        object.price_per_item = element->price_per_instance;
         s_sandbox_object_filter_definition *definition =
             TAG_GET('obje', s_sandbox_object_filter_definition, object.object_definition_index);
         bool valid = true;
         if (definition->has_game_engine_masks())
         {
-            unsigned short mask = definition->multiplayer_object[0].game_engine_flags.m_storage;
-            if ((mask & 0x3ff) != 0)
+            unsigned short mask = definition->multiplayer_object[0].game_engine_placement_flags.m_storage;
+            if ((mask & k_all_scenario_game_engine_types) != 0)
             {
-                long game_engine_type = tls_game_engine_globals()->map_info.m_game_engine_subtype;
-                if (mask != 0x3ff)
+                long game_engine_type = tls_game_engine_globals()->runtime_map_variant.m_game_engine_subtype;
+                if (mask != k_all_scenario_game_engine_types)
                 {
-                    if (game_engine_type == 10 || ((1 << game_engine_type) & mask) == 0)
+                    if (game_engine_type == k_scenario_game_engine_type_count || ((1 << game_engine_type) & mask) == 0)
                     {
                         valid = false;
                     }
@@ -640,7 +641,7 @@ void gui_placeable_object_datasource_update_from_block(c_gui_placeable_object_da
         }
         if (valid)
         {
-            datasource->m_placeable_object_types[datasource->number_of_placeable_object_types++] = object;
+            datasource->m_placeable_objects[datasource->number_of_placeable_object_types++] = object;
         }
     }
 }
@@ -648,41 +649,41 @@ void gui_placeable_object_datasource_update_from_block(c_gui_placeable_object_da
 
 
 // @address 0x4bfba0 ?initialize@c_gui_placeable_object_datasource@@UAA_NJ@Z
-bool c_gui_placeable_object_datasource::initialize(long context)
+bool c_gui_placeable_object_datasource::initialize(long name)
 {
-    this->m_name = context;
+    this->m_name = name;
     scenario *table = global_scenario;
     if (table)
     {
         this->number_of_placeable_object_types = 0;
         s_tag_block *block;
-        switch (this->m_block_type)
+        switch (this->m_desired_category)
         {
-        case _sandbox_menu_string_category_vehicles:
-            block = &table->sandbox_vehicles;
+        case _string_id_gui__category_vehicles:
+            block = &table->map_variant_vehicle_palette;
             break;
-        case _sandbox_menu_string_category_weapons:
-            block = &table->sandbox_weapons;
+        case _string_id_gui__category_weapons:
+            block = &table->map_variant_weapon_palette;
             break;
-        case _sandbox_menu_string_category_equipment:
-            block = &table->sandbox_equipment;
+        case _string_id_gui__category_equipment:
+            block = &table->map_variant_equipment_palette;
             break;
-        case _sandbox_menu_string_category_scenery:
-            block = &table->sandbox_scenery;
+        case _string_id_gui__category_scenery:
+            block = &table->map_variant_scenery_palette;
             break;
-        case _sandbox_menu_string_category_teleporters:
-            block = &table->sandbox_machines;
+        case _string_id_gui__category_teleporters:
+            block = &table->map_variant_teleporter_palette;
             break;
-        case _sandbox_menu_string_category_spawners:
-            block = &table->sandbox_sound_scenery;
+        case _string_id_gui__category_spawners:
+            block = &table->map_variant_spawn_objects_palette;
             break;
-        case _sandbox_menu_string_category_goals:
-            block = &table->sandbox_crates;
+        case _string_id_gui__category_goals:
+            block = &table->map_variant_goal_palette;
             break;
         default:
             return true;
         }
-        gui_placeable_object_datasource_update_from_block(this, (s_sandbox_placeable_object_block *)block);
+        gui_placeable_object_datasource_add_palette(this, (s_sandbox_placeable_object_block *)block);
     }
     return true;
 }
@@ -695,13 +696,13 @@ bool c_gui_placeable_object_datasource::get_integer_value(long element_handle, l
     bool result = false;
     if (element_handle >= 0 && element_handle < number_of_placeable_object_types)
     {
-        if (value_name == _sandbox_menu_string_items_left)
+        if (value_name == _string_id_gui__items_left)
         {
             s_game_engine_globals *globals = tls_game_engine_globals();
-            long quota_index = map_variant_find_quota_index(&globals->map_info, m_placeable_object_types[element_handle].object_definition_index);
+            long quota_index = map_variant_get_map_variant_index_for_definition_index(&globals->runtime_map_variant, m_placeable_objects[element_handle].object_definition_index);
             if (quota_index != -1)
             {
-                const s_variant_quota *quota = &globals->map_info.quotas[quota_index];
+                const s_variant_quota *quota = &globals->runtime_map_variant.quotas[quota_index];
                 if (quota)
                 {
                     *value = quota->maximum_allowed - quota->placed_on_map;
@@ -719,13 +720,13 @@ bool c_gui_placeable_object_datasource::get_integer_value(long element_handle, l
 }
 
 // @address 0x4bfd50 ?get_text_value@c_gui_placeable_object_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-bool c_gui_placeable_object_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_placeable_object_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < number_of_placeable_object_types && value_name == _sandbox_menu_string_item_cost)
+    if (element_handle >= 0 && element_handle < number_of_placeable_object_types && value_name == _string_id_gui__item_cost)
     {
-        gui_screen_sandbox_menu_global_string_get(0x4a0, value);
-        value->append_print(L"%d", (long)m_placeable_object_types[element_handle].weight);
+        gui_screen_sandbox_menu_global_string_get(_string_id_global__halo_currency, buffer);
+        buffer->append_print(L"%d", (long)m_placeable_objects[element_handle].price_per_item);
         result = true;
     }
     return result;
@@ -734,9 +735,9 @@ bool c_gui_placeable_object_datasource::get_text_value(long element_handle, long
 bool c_gui_placeable_object_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
-    if (value_name == _string_id_name && element_handle >= 0 && element_handle < number_of_placeable_object_types)
+    if (value_name == _string_id_global__name && element_handle >= 0 && element_handle < number_of_placeable_object_types)
     {
-        *value = m_placeable_object_types[element_handle].name;
+        *value = m_placeable_objects[element_handle].display_name;
         result = true;
     }
     return result;
@@ -784,33 +785,33 @@ bool c_gui_budget_range_datasource::get_integer_value(long element_handle, long 
 
 // @address 0x4bfea8 ??0c_load_object_creation_screen_message@@QAA@W4e_controller_index@@W4e_window_index@@JJ_N@Z
 c_load_object_creation_screen_message::c_load_object_creation_screen_message(
-    e_controller_index controller, e_window_index window, long layered_position, long category, bool is_secondary)
-    : c_load_screen_message(is_secondary ? _sandbox_menu_string_sandbox_objects_menu_splitscreen
-            : _sandbox_menu_string_sandbox_objects_menu,
+    e_controller_index controller, e_window_index window, long layered_position, long category, bool splitscreen)
+    : c_load_screen_message(splitscreen ? _string_id_gui__sandbox_objects_menu_splitscreen
+            : _string_id_gui__sandbox_objects_menu,
         controller, window,
         // match: 0x4bfea8: value range assumption guides branch lowering
-        (__assume(layered_position == _string_id_top_most), layered_position))
+        (__assume(layered_position == _string_id_gui__top_most), layered_position))
 {
     // match: 0x4bfea8: value range assumption guides branch lowering
-    m_category = (__assume(category == _sandbox_menu_string_category_weapons), category);
+    m_object_category_filter = (__assume(category == _string_id_gui__category_weapons), category);
 }
 
 // @address 0x4bff68 ?apply_initial_state@c_load_object_creation_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
 void c_load_object_creation_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    static_cast<c_sandbox_object_menu_screen_widget *>(screen_widget)->set_category(m_category);
+    static_cast<c_sandbox_object_menu_screen_widget *>(screen_widget)->set_category(m_object_category_filter);
 }
 
 // @address 0x4bff78 ??0c_load_object_property_panel_screen_message@@QAA@W4e_controller_index@@W4e_window_index@@JJ_N@Z
 c_load_object_property_panel_screen_message::c_load_object_property_panel_screen_message(
-    e_controller_index controller, e_window_index window, long layered_position, long object_index, bool is_secondary)
-    : c_load_screen_message(is_secondary ? _sandbox_menu_string_sandbox_object_properties_panel_splitscreen
-            : _sandbox_menu_string_sandbox_object_properties_panel,
+    e_controller_index controller, e_window_index window, long layered_position, long map_variant_index, bool splitscreen)
+    : c_load_screen_message(splitscreen ? _string_id_gui__sandbox_object_properties_panel_splitscreen
+            : _string_id_gui__sandbox_object_properties_panel,
         controller, window,
         // match: 0x4bff78: value range assumption guides branch lowering
-        (__assume(layered_position == _string_id_top_most), layered_position))
+        (__assume(layered_position == _string_id_gui__top_most), layered_position))
 {
-    m_object_index = object_index;
+    m_map_variant_index = map_variant_index;
 }
 
 // @address 0x4c0018 ?append_print@?$c_static_wchar_string@$0EAA@@@QAAPB_WPB_WZZ
@@ -829,19 +830,19 @@ template<long k_maximum_count> const wchar_t *c_static_wchar_string<k_maximum_co
 template const wchar_t *c_static_wchar_string<1024>::append_print(const wchar_t *format, ...);
 
 // @address 0x4bfff8 ?apply_initial_state@c_load_budget_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_load_budget_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+void c_load_budget_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    c_sandbox_budget_summary_screen_widget *summary = static_cast<c_sandbox_budget_summary_screen_widget *>(screen);
-    summary->m_selected_category = m_budget_index;
-    summary->m_invoked_from = m_invoked_from;
-    summary->m_budget_item_string_id = m_budget_item_string_id;
+    c_sandbox_budget_summary_screen_widget *summary = static_cast<c_sandbox_budget_summary_screen_widget *>(screen_widget);
+    summary->m_object_definition_index = m_object_definition_index;
+    summary->m_invoked_from_screen = m_invoked_from;
+    summary->m_item_name = m_item_name;
 }
 
 // @address 0x4d1068 ?get_column_names@c_sandbox_budget_items_datasource@@UAAXQAJPAJ@Z
 void c_sandbox_budget_items_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[*column_count] = _string_id_value;
+    column_names[*column_count] = _string_id_global__value;
     ++*column_count;
 }
 
@@ -894,15 +895,15 @@ long c_gui_data_proxy::get_current_item_count()
 }
 
 // @address 0x4c0158 ?get_text_value@c_gui_data_proxy@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-bool c_gui_data_proxy::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_data_proxy::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
-    return m_base_datasource->get_text_value(element_handle, value_name, value);
+    return m_base_datasource->get_text_value(element_handle, value_name, buffer);
 }
 
 // @address 0x4bffe8 ?apply_initial_state@c_load_object_property_panel_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_load_object_property_panel_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+void c_load_object_property_panel_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    static_cast<c_sandbox_object_properties_screen_widget *>(screen)->map_variant_index = m_object_index;
+    static_cast<c_sandbox_object_properties_screen_widget *>(screen_widget)->map_variant_index = m_map_variant_index;
 }
 
 static __forceinline bool gui_screen_sandbox_menu_secondary_user(long user)
@@ -918,7 +919,7 @@ static __forceinline long gui_screen_sandbox_menu_player_from_user(long user)
 {
     long player = -1;
     if (user != -1)
-        player = tls_player_mapping_globals()->player_user_mapping[user];
+        player = tls_player_mapping_globals()->input_user_player_mapping[user];
     return player;
 }
 // @address 0x4be760 ?handle_global_messages@c_sandbox_budget_summary_screen_widget@@SA_NPBVc_controller_input_message@@@Z
@@ -927,18 +928,18 @@ bool c_sandbox_budget_summary_screen_widget::handle_global_messages(const c_cont
     bool handled = false;
     if (!g_window_manager.get_responding_screen_in_window(gui_screen_sandbox_menu_message_controller(message),
         gui_screen_sandbox_menu_message_window(message)) &&
-        simulation_starting_up() && tls_game_globals()->options.game_mode == 2 && !game_is_cooperative() &&
-        game_engine_in_round() && message->m_event_type == 13 &&
-        (message->m_component == 1 || message->m_component == 2))
+        game_in_progress() && tls_game_globals()->options.game_mode == _game_mode_multiplayer && !game_is_playback() &&
+        game_engine_in_round() && message->m_event_type == _event_type_button_press &&
+        (message->m_component == _controller_component_button_b || message->m_component == _controller_component_button_x))
     {
         e_window_index window = gui_screen_sandbox_menu_message_window(message);
         const c_game_engine *engine = current_game_engine();
-        if (engine && engine->get_type() == 5)
+        if (engine && engine->get_type() == _game_engine_type_sandbox)
         {
             const c_controller_interface *controller = controller_get(gui_screen_sandbox_menu_message_controller(message));
             if (controller)
             {
-                short user = controller->user_index;
+                short user = controller->m_user_index;
                 {
                 long player = gui_screen_sandbox_menu_player_from_user(user);
                 if (player != -1)
@@ -948,7 +949,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_global_messages(const c_cont
                     long editor_index = -1;
                     if (game_engine_is_player_in_edit_mode(player, &object_index, &editor_index))
                     {
-                        if (message->m_component == 2)
+                        if (message->m_component == _controller_component_button_x)
                         {
                             c_message *load = 0;
 #ifdef HALO3_64BIT
@@ -972,7 +973,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_global_messages(const c_cont
                                 if (variant_index != -1)
                                 {
                                     s_variant_object_datum placement;
-                                    tls_game_engine_globals()->map_info.get_variant_object_datum(variant_index, &placement);
+                                    tls_game_engine_globals()->runtime_map_variant.get_variant_object_datum(variant_index, &placement);
                                     if (placement.helper_object_index == editor_index)
                                     {
                                         if (gui_screen_sandbox_menu_placement_flag(placement.flags))
@@ -1012,15 +1013,15 @@ static __forceinline void gui_screen_sandbox_menu_get_budget_focus(
 {
     switch (property)
     {
-    case _sandbox_menu_string_budget_minumum:
+    case _string_id_gui__budget_minumum:
     {
-        c_gui_budget_range_datasource *range = gui_screen_sandbox_menu_range(screen, _sandbox_menu_string_budget_minumum);
+        c_gui_budget_range_datasource *range = gui_screen_sandbox_menu_range(screen, _string_id_gui__budget_minumum);
         if (range)
             *element = quota->minimum_count - range->m_minimum;
     } break;
-    case _sandbox_menu_string_budget_maximum:
+    case _string_id_gui__budget_maximum:
     {
-        c_gui_budget_range_datasource *range = gui_screen_sandbox_menu_range(screen, _sandbox_menu_string_budget_maximum);
+        c_gui_budget_range_datasource *range = gui_screen_sandbox_menu_range(screen, _string_id_gui__budget_maximum);
         if (range)
             *element = quota->maximum_count - range->m_minimum;
     } break;
@@ -1031,8 +1032,8 @@ static __forceinline long gui_screen_sandbox_menu_controller_player(const c_cont
 {
     long result;
     long user_index;
-    if (input && (user_index = input->user_index) != -1)
-        result = tls_player_mapping_globals()->player_user_mapping[user_index];
+    if (input && (user_index = input->m_user_index) != -1)
+        result = tls_player_mapping_globals()->input_user_player_mapping[user_index];
     else
         result = -1;
     return result;
@@ -1040,35 +1041,35 @@ static __forceinline long gui_screen_sandbox_menu_controller_player(const c_cont
 
 // @address 0x4beaa0 ?handle_list_item_chosen@c_sandbox_budget_summary_screen_widget@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    c_gui_data *view = data;
+    c_gui_data *view = datasource;
     switch (list_name)
     {
-    case _sandbox_menu_string_create_category_list:
+    case _string_id_gui__create_category_list:
     {
         long element_value;
         long unused_value;
-        if (view->get_string_id_value(item->get_list_item_index(), _string_id_name, &element_value) &&
-            view->get_string_id_value(item->get_list_item_index(), _string_id_value, &unused_value))
+        if (view->get_string_id_value(list_item_widget->get_list_item_index(), _string_id_global__name, &element_value) &&
+            view->get_string_id_value(list_item_widget->get_list_item_index(), _string_id_global__value, &unused_value))
         {
-            long category = m_selected_category;
+            long category = m_object_definition_index;
             if (category != -1)
             {
-                const s_variant_quota *quota = &tls_game_engine_globals()->map_info.quotas[category];
+                const s_variant_quota *quota = &tls_game_engine_globals()->runtime_map_variant.quotas[category];
                 bool valid = true;
                 gui_screen_sandbox_menu_adjust_range(this, element_value, quota, &valid);
                 if (quota->placed_on_map != 0 && valid)
                 {
-                    const long submenu_name = _sandbox_menu_string_common_spinner;
-                    ((c_gui_list_widget *)gui_widget_get_parent_list_widget((c_gui_widget *)item))->invoke_submenu(submenu_name, element_value, false);
-                    c_gui_list_widget *child = (c_gui_list_widget *)this->get_child_widget(_gui_list_widget, submenu_name);
+                    const long submenu_name = _string_id_gui__common_spinner;
+                    ((c_gui_list_widget *)gui_widget_get_parent_list((c_gui_widget *)list_item_widget))->invoke_submenu(submenu_name, element_value, false);
+                    c_gui_list_widget *child = (c_gui_list_widget *)this->get_child_widget(_gui_list, submenu_name);
                     if (child)
                     {
-                        if (m_selected_category != -1)
+                        if (m_object_definition_index != -1)
                         {
-                            quota = &tls_game_engine_globals()->map_info.quotas[m_selected_category];
+                            quota = &tls_game_engine_globals()->runtime_map_variant.quotas[m_object_definition_index];
                             long focus_element;
                             gui_screen_sandbox_menu_get_budget_focus(this, element_value, quota, &focus_element);
                             child->set_focused_element_handle(focus_element, false);
@@ -1077,54 +1078,54 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
                 }
                 else
                 {
-                    user_interface_play_sound(_ui_sound_error, -1);
+                    user_interface_play_sound(_ui_global_sound_effect_failure, -1);
                 }
                 handled = true;
             }
         }
     }
     break;
-    case _sandbox_menu_string_common_spinner:
+    case _string_id_gui__common_spinner:
     {
-        long category = m_selected_category;
+        long category = m_object_definition_index;
         if (category != -1)
         {
-            const s_variant_quota *quota = &tls_game_engine_globals()->map_info.quotas[category];
+            const s_variant_quota *quota = &tls_game_engine_globals()->runtime_map_variant.quotas[category];
             long player_index = gui_screen_sandbox_menu_controller_player(controller_get(gui_screen_sandbox_menu_message_controller(message)));
-            long name = data->m_name;
-            long handle = item->get_element_handle();
-            game_engine_sandbox_editor_action action;
+            long name = datasource->m_name;
+            long handle = list_item_widget->get_element_handle();
+            s_simulation_queue_sandbox_event_data action;
             {
                 unsigned __int64 *p = (unsigned __int64 *)&action;
                 unsigned int count = 8;
                 do { *p++ = 0; } while (--count);
             }
-            action.definition_index = quota->object_definition_index;
-            action.minimum_count = quota->minimum_count;
-            action.maximum_count = quota->maximum_count;
-            action.action = 6;
-            action.player_index = player_index & 0xffff;
+            action.object_definition_index = quota->object_definition_index;
+            action.quota_min = quota->minimum_count;
+            action.quota_max = quota->maximum_count;
+            action.type = _sandbox_event_edit_budget;
+            action.player_absolute_index = player_index & 0xffff;
             switch (name)
             {
-            case _sandbox_menu_string_budget_minumum:
+            case _string_id_gui__budget_minumum:
             {
                 long value;
-                view->get_integer_value(handle, _string_id_value, &value);
-                action.minimum_count = (unsigned char)value;
+                view->get_integer_value(handle, _string_id_global__value, &value);
+                action.quota_min = (unsigned char)value;
             }
             break;
-            case _sandbox_menu_string_budget_maximum:
+            case _string_id_gui__budget_maximum:
             {
                 long value;
-                view->get_integer_value(handle, _string_id_value, &value);
-                action.maximum_count = (unsigned char)value;
+                view->get_integer_value(handle, _string_id_global__value, &value);
+                action.quota_max = (unsigned char)value;
             }
             break;
             }
-            if (action.maximum_count != quota->maximum_count || action.minimum_count != quota->minimum_count)
-                simulation_queue_editor_action_insert(&action);
+            if (action.quota_max != quota->maximum_count || action.quota_min != quota->minimum_count)
+                simulation_queue_sandbox_event_insert(&action);
         }
-        item->handle_widget_back_out();
+        list_item_widget->handle_widget_back_out();
         handled = true;
     }
     break;

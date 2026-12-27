@@ -13,34 +13,34 @@ void water_renderer_set_fetch_constant(int *fetch_constant_words, void *fetch_ve
     t_d3d_type, t_pack_type>
 
 GPU_STORAGE_TEMPLATE
-inline void GPU_STORAGE::layout(unsigned long vertex_stride, unsigned long element_offset)
+inline void GPU_STORAGE::initialize_layout(unsigned long vertex_stride, unsigned long element_offset)
 {
-    stride = vertex_stride / sizeof(t_type);
-    offset = element_offset / sizeof(t_type);
+    m_stride = vertex_stride / sizeof(t_type);
+    m_offset = element_offset / sizeof(t_type);
 }
 
 GPU_STORAGE_TEMPLATE
 inline void GPU_STORAGE::refresh()
 {
-    s_gpu_buffer *buffer = static_cast<s_gpu_buffer *>(owner);
-    water_renderer_set_fetch_constant(&bounds.left, owner, buffer->element_size * buffer->element_count * stride,
+    s_gpu_buffer *buffer = static_cast<s_gpu_buffer *>(m_gpu_buffer);
+    water_renderer_set_fetch_constant(&bounds.left, m_gpu_buffer, buffer->element_size * buffer->element_count * m_stride,
         t_surface_swap, t_component_format, t_color_format, t_endian);
 }
 
 GPU_STORAGE_TEMPLATE
-inline unsigned long GPU_STORAGE::size()
+inline unsigned long GPU_STORAGE::get_size()
 {
     return sizeof(t_type);
 }
 
 GPU_STORAGE_TEMPLATE
-inline long GPU_STORAGE::kind()
+inline long GPU_STORAGE::get_vertex_format()
 {
     return t_vertex_format;
 }
 
 GPU_STORAGE_TEMPLATE
-inline unsigned long GPU_STORAGE::declaration_type()
+inline unsigned long GPU_STORAGE::get_d3d_type()
 {
     return t_d3d_type;
 }
@@ -48,8 +48,8 @@ inline unsigned long GPU_STORAGE::declaration_type()
 GPU_STORAGE_TEMPLATE
 __forceinline void GPU_STORAGE::set_value(unsigned long index, const t_type &value)
 {
-    t_type *destination = static_cast<t_type *>(static_cast<s_gpu_buffer *>(owner)->address);
-    destination[stride * index + offset] = value;
+    t_type *destination = static_cast<t_type *>(static_cast<s_gpu_buffer *>(m_gpu_buffer)->address);
+    destination[m_stride * index + m_offset] = value;
 }
 
 #undef GPU_STORAGE

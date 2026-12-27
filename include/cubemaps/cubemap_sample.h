@@ -6,10 +6,10 @@
 union real_point3d;
 
 // These cluster helpers have no asserted header in March; keep them beside their first shared user.
-static __forceinline s_cluster_reference *cluster_reference_invalidate(s_cluster_reference *reference)
+static __forceinline s_cluster_reference *cluster_reference_invalidate(s_cluster_reference *cluster_reference)
 {
-    *(short *)reference = -1;
-    return reference;
+    *(short *)cluster_reference = -1;
+    return cluster_reference;
 }
 
 static __forceinline s_cluster_reference invalid_cluster_reference_get()
@@ -22,29 +22,29 @@ class c_dynamic_cubemap_sample
 {
 public:
     static long get_cluster_cubemap_index(s_cluster_reference cluster_reference);
-    bool search_for_cubemap_sample_in_cluster(s_cluster_reference cluster_reference, const real_point3d *point, float tolerance);
-    bool update(const real_point3d *current_position, float blend);
+    bool search_for_cubemap_sample_in_cluster(s_cluster_reference cluster_reference, const real_point3d *current_position, float minimum_percent_closer);
+    bool search_for_cubemap_sample(const real_point3d *current_position, float blend);
 
     void set_defaults()
     {
         m_blend_factor = 1.0f;
-        m_current.cluster_reference = invalid_cluster_reference_get();
-        m_current.cubemap_index = -1;
-        m_current.next_cubemap_index = -1;
-        m_last.cluster_reference = invalid_cluster_reference_get();
-        m_last.cubemap_index = -1;
-        m_last.next_cubemap_index = -1;
+        m_current.m_cluster_reference = invalid_cluster_reference_get();
+        m_current.m_cluster_cubemap_index = -1;
+        m_current.m_bitmap_index = -1;
+        m_last.m_cluster_reference = invalid_cluster_reference_get();
+        m_last.m_cluster_cubemap_index = -1;
+        m_last.m_bitmap_index = -1;
     }
 
-    struct s_sample
+    struct s_cubemap_sample
     {
-        s_cluster_reference cluster_reference;
-        short cubemap_index;
-        short next_cubemap_index;
+        s_cluster_reference m_cluster_reference;
+        short m_cluster_cubemap_index;
+        short m_bitmap_index;
     };
 
-    s_sample m_current;
-    s_sample m_last;
+    s_cubemap_sample m_current;
+    s_cubemap_sample m_last;
     float m_blend_factor;
 };
 

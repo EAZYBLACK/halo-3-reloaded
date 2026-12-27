@@ -58,12 +58,12 @@ struct s_data_array;
 
 typedef char visibility_offset_check_157[(offsetof(unit_datum, unit.active_camouflage) == 0x358) ? 1 : -1];
 typedef char visibility_offset_check_158[(offsetof(unit_datum, unit.equipment_object_index) == 0x280) ? 1 : -1];
-typedef char visibility_offset_check_159[(offsetof(s_equipment_definition, equipment_types) + 7 * sizeof(s_tag_block) == 0x218) ? 1 : -1];
+typedef char visibility_offset_check_159[(offsetof(equipment_definition, equipment_types) + 7 * sizeof(s_tag_block) == 0x218) ? 1 : -1];
 typedef char visibility_offset_check_160[(offsetof(render_model_definition, render_geometry.meshes) == 0x68) ? 1 : -1];
 
 static __forceinline bool visibility_object_flag_test(unsigned long flags)
 {
-    return ((flags >> 15) & 1) != 0;
+    return ((flags >> _object_clip_plane_bit) & 1) != 0;
 }
 
 
@@ -83,19 +83,19 @@ static __forceinline float render_visibility_collection_equipment_fraction(long 
 {
     float fraction = k_visibility_zero;
     object_datum *equipment = object_get(equipment_index);
-    const s_equipment_definition *definition =
-        TAG_GET('eqip', const s_equipment_definition, equipment->definition_index);
-    if (definition->equipment_types[7].count != 0)
+    const equipment_definition *definition =
+        TAG_GET('eqip', const equipment_definition, equipment->definition_index);
+    if (definition->equipment_types[_equipment_type_invincibility].count != 0)
         fraction = equipment_active_fraction(equipment_index);
     return fraction;
 }
 
-static __forceinline bool render_visibility_collection_group_contains(const s_cinematics_new_group *group, long object_index)
+static __forceinline bool render_visibility_collection_group_contains(const s_cinematic_clip_global *group, long object_index)
 {
     bool found = false;
-    for (long index = 0; index < group->count; index++)
+    for (long index = 0; index < group->clip_object_count; index++)
     {
-        if (group->object_indices[index] == object_index)
+        if (group->clip_object_indices[index] == object_index)
         {
             found = true;
             break;
@@ -106,86 +106,87 @@ static __forceinline bool render_visibility_collection_group_contains(const s_ci
 
 // @address 0x163fa8 render_visibility_camera_collection_compute
 extern "C" void render_visibility_camera_collection_compute(
-    const render_camera *camera, s_cluster_reference cluster, const render_projection *projection, long a, long b, bool flag)
+    const render_camera *camera, s_cluster_reference camera_cluster_reference, const render_projection *projection, long user_index, long player_window_index, bool single_cluster_only)
 {
     visibility_projection visibility;
     ::render_visibility_build_projection(
-        camera, projection, cluster, &visibility);
+        camera, projection, camera_cluster_reference, &visibility);
     ((c_visibility_collection *)&g_visibility_globals.collection_input)
-        ->compute(_collection_type_0, flag ? 256 : 0, &visibility, 1, &visibility.basis_to_world.position, 1024.0f, 0, cluster, a, b);
+        ->compute(_visibility_collection_type_camera, single_cluster_only ? FLAG(_visibility_collection_single_cluster_only_bit) :
+            0, &visibility, 1, &visibility.basis_to_world.position, 1024.0f, 0, camera_cluster_reference, user_index, player_window_index);
 }
 
-// @address 0x16a978 render_visibility_compute_object_state
-extern "C" void render_visibility_compute_object_state(long object_index, s_render_object_info *info)
+// @address 0x16a978 render_object_get_object_values
+extern "C" void render_object_get_object_values(long object_index, s_render_object_info *info)
 {
     object_header_datum *header = object_header_get(object_index);
     object_datum *object = OBJECT_GET(object_index, object_datum, _object_mask_all);
-    s_object_definition *definition = TAG_GET('obje', s_object_definition, object->definition_index);
-    if (info->shader_extern_info == 0)
+    _object_definition *definition = TAG_GET('obje', _object_definition, object->definition_index);
+    if (info->render_info == 0)
         return;
-    if (((1 << header->object_type) & 0x1003) != 0)
+    if (((1 << header->type) & _object_mask_unit) != 0)
     {
-        info->shader_extern_info->camouflage = (unsigned char)(
+        info->render_info->active_camo_amount = (unsigned char)(
             PIN(((unit_datum *)object)->unit.active_camouflage, k_visibility_zero, k_visibility_one) * 255.0f);
         float shield_fraction = render_visibility_collection_saturate((object->shield_vitality - k_visibility_one) * 0.2f);
-        info->shader_extern_info->shield = (unsigned char)(shield_fraction * 255.0f);
+        info->render_info->overshield_amount = (unsigned char)(shield_fraction * 255.0f);
         float damage_fraction = render_visibility_collection_saturate(object->current_shield_damage);
-        info->shader_extern_info->shield_damage = (unsigned char)(damage_fraction * 255.0f);
+        info->render_info->current_shield_damage = (unsigned char)(damage_fraction * 255.0f);
         const long &equipment_index = OBJECT_GET(object_index, unit_datum, _object_mask_unit)->unit.equipment_object_index;
         if (equipment_index != -1)
         {
             float active_fraction = render_visibility_collection_equipment_fraction(equipment_index);
             if (active_fraction > k_visibility_epsilon)
             {
-                info->shader_extern_info->shield = MAX(info->shader_extern_info->shield, 127);
+                info->render_info->overshield_amount = MAX(info->render_info->overshield_amount, 127);
             }
         }
-        info->shader_extern_info->override_material = 0;
+        info->render_info->tron_amount = 0;
     }
     else
     {
-        info->shader_extern_info->camouflage = 0;
-        info->shader_extern_info->shield = 0;
-        info->shader_extern_info->shield_damage = 0;
-        info->shader_extern_info->override_material = 0;
+        info->render_info->active_camo_amount = 0;
+        info->render_info->overshield_amount = 0;
+        info->render_info->current_shield_damage = 0;
+        info->render_info->tron_amount = 0;
     }
-    info->shader_extern_info->bounding_sphere.i = object->bounding_center.x;
-    info->shader_extern_info->bounding_sphere.j = object->bounding_center.y;
-    info->shader_extern_info->bounding_sphere.k = object->bounding_center.z;
-    info->shader_extern_info->bounding_sphere.w = object->bounding_radius;
+    info->render_info->bounding_sphere.i = object->bounding_sphere_center.x;
+    info->render_info->bounding_sphere.j = object->bounding_sphere_center.y;
+    info->render_info->bounding_sphere.k = object->bounding_sphere_center.z;
+    info->render_info->bounding_sphere.w = object->bounding_sphere_radius;
     if (visibility_object_flag_test(object->flags))
     {
-        info->cinematic_clip_plane_mask = 0UL;
-        long group_count = cinematic_new_globals->group_count;
-        s_cinematics_new_group *group = &cinematic_new_globals->groups[0];
+        info->clip_plane_masks = 0UL;
+        long group_count = cinematic_new_globals->clip_count;
+        s_cinematic_clip_global *group = &cinematic_new_globals->clip[0];
         for (long group_index = 0; group_index < group_count; ++group_index)
         {
             bool found = render_visibility_collection_group_contains(group, object_index);
             if (found)
-                info->cinematic_clip_plane_mask |= 1UL << group_index;
+                info->clip_plane_masks |= 1UL << group_index;
             group++;
         }
     }
     else
     {
-        info->cinematic_clip_plane_mask = 0UL;
+        info->clip_plane_masks = 0UL;
     }
     long model_tag_index = definition->model.index;
     if (model_tag_index != -1)
     {
         s_model_definition *model_definition = TAG_GET('hlmt', s_model_definition, model_tag_index);
-        if ((model_definition->flags & 1) != 0)
-            info->shader_extern_info->camouflage = 255;
+        if ((model_definition->flags & FLAG(_model_active_camo_always_on_bit)) != 0)
+            info->render_info->active_camo_amount = 255;
     }
 }
 
-// @address 0x16a908 render_visibility_get_cached_lod
-extern "C" char *render_visibility_get_cached_lod(long object_index)
+// @address 0x16a908 render_object_get_render_state_last_level_of_detail
+extern "C" char *render_object_get_render_state_last_level_of_detail(long object_index)
 {
     char *result = 0;
     long index = object_get_cached_render_state(object_index);
     if (index != -1)
-        result = &datum_get_typed<s_visibility_cached_object_render_state>(g_cached_object_render_states, index)->lod;
+        result = &datum_get_typed<object_render_state>(g_cached_object_render_states, index)->last_level_of_detail_rendered;
     return result;
 }
 
@@ -204,8 +205,8 @@ extern "C" void render_visibility_get_render_model(long object_index, long mode,
     real_matrix4x3 **node_matrices, long *__restrict node_count)
 {
     object_datum *object = object_get(object_index);
-    s_object_definition *definition =
-        TAG_GET('obje', s_object_definition, object->definition_index);
+    _object_definition *definition =
+        TAG_GET('obje', _object_definition, object->definition_index);
     long model_index = definition->model.index;
     if (model_index != -1)
     {
@@ -238,14 +239,14 @@ extern "C" void render_visibility_get_render_model(long object_index, long mode,
     *render_model_index = -1;
 }
 
-// @address 0x16ad58 render_visibility_get_shader_state
-extern "C" char *render_visibility_get_shader_state(long object_index)
+// @address 0x16ad58 render_object_get_render_state_info
+extern "C" char *render_object_get_render_state_info(long object_index)
 {
     char *result = 0;
     long index = object_get_cached_render_state(object_index);
     if (index != -1)
         result = reinterpret_cast<char *>(
-            &datum_get_typed<s_visibility_cached_object_render_state>(g_cached_object_render_states, index)->shader_info);
+            &datum_get_typed<object_render_state>(g_cached_object_render_states, index)->render_info);
     return result;
 }
 
@@ -288,69 +289,69 @@ struct s_render_object_info;
 struct s_model_skinning;
 struct render_lighting;
 
-// @address 0x16a550 render_visibility_update_object
-extern "C" bool render_visibility_update_object(long object_index, float distance, float lighting_distance,
-                                     unsigned long view_index, s_render_object_info *info)
+// @address 0x16a550 visibility_render_objects_get_model_info
+extern "C" bool visibility_render_objects_get_model_info(long object_index, float lod_distance, float screen_pixels,
+                                     unsigned long player_window_index, s_render_object_info *info)
 {
     signed char previous_lod = 1;
     signed char original_lod = -1;
     long previous_lod_argument;
     bool success;
     {
-        info->shader_extern_info = 0;
-        if (view_index <= 3)
+        info->render_info = 0;
+        if (player_window_index <= 3)
 #if !defined(_XBOX) || defined(__clang__)
         {
-            const char *cached_lod = render_visibility_get_cached_lod(object_index);
+            const char *cached_lod = render_object_get_render_state_last_level_of_detail(object_index);
             if (!cached_lod)
                 return false;
             previous_lod = *cached_lod;
         }
 #else
-            previous_lod = *render_visibility_get_cached_lod(object_index);
+            previous_lod = *render_object_get_render_state_last_level_of_detail(object_index);
 #endif
         // match: 0x16a550: zero-bit rotate preserves 32-bit GPR value
         previous_lod_argument = _rotl(previous_lod, 0);
-        success = visibility_render_objects_compute_lod_and_zsort(
-            object_index, distance, view_index, info, previous_lod_argument, &original_lod);
+        success = render_object_get_object_render_info(
+            object_index, lod_distance, player_window_index, info, previous_lod_argument, &original_lod);
     }
     if (success)
     {
-        info->level_of_detail = (signed char)original_lod;
+        info->lod_index = (signed char)original_lod;
         long absolute_object_index = datum_index_to_absolute_index(object_index);
         short instance_index = -1;
         object_header_datum *header = object_header_get(object_index);
-        if (header->object_type == 6)
-            instance_index = (short)((s_scenery_object *)header->datum)->instance_index;
-        info->scenery_instance_index = instance_index;
+        if (header->type == _object_type_scenery)
+            instance_index = (short)((_scenery_datum *)header->datum)->lightmap_object_index;
+        info->lightmap_object_index = instance_index;
         real_matrix4x3 *node_matrices;
         long node_count;
-        render_visibility_get_render_model(object_index, (signed char)info->level_of_detail,
-            &info->definition_index, &node_matrices, &node_count);
-        if (info->definition_index != -1)
+        render_visibility_get_render_model(object_index, (signed char)info->lod_index,
+            &info->render_model_index, &node_matrices, &node_count);
+        if (info->render_model_index != -1)
         {
-            info->shader_extern_info = (s_shader_extern_info *)render_visibility_get_shader_state(object_index);
+            info->render_info = (s_shader_extern_info *)render_object_get_render_state_info(object_index);
 #if !defined(_XBOX) || defined(__clang__)
-            if (!info->shader_extern_info)
+            if (!info->render_info)
                 return false;
 #endif
-            if (info->shader_extern_info)
-                render_visibility_compute_object_state(object_index, info);
+            if (info->render_info)
+                render_object_get_object_values(object_index, info);
 
-            bool reuse_skinning = previous_lod != -1 && info->level_of_detail == previous_lod && info->shader_extern_info &&
-                info->shader_extern_info->skinning_offset != -1 &&
-                info->shader_extern_info->frame_index == (c_render_globals::get_frame_index() & 0x3fffffff);
+            bool reuse_skinning = previous_lod != -1 && info->lod_index == previous_lod && info->render_info &&
+                info->render_info->cpu_memory_pool_designator != -1 &&
+                info->render_info->render_frame_allocated == (c_render_globals::get_frame_index() & 0x3fffffff);
             bool changed;
-            success = visibility_render_objects_update_geometry_cache(object_index, info->definition_index, view_index,
-                                  &info->level_of_detail, previous_lod_argument,
-                                  info->mesh_indices, (int *)&info->mesh_count, &changed);
+            success = visibility_render_objects_find_geometry(object_index, info->render_model_index, player_window_index,
+                                  &info->lod_index, previous_lod_argument,
+                                  info->region_mesh_indices, (int *)&info->region_count, &changed);
             reuse_skinning &= !changed;
-            bool lod_changed = ((signed char)original_lod - info->level_of_detail) != 0;
+            bool lod_changed = ((signed char)original_lod - info->lod_index) != 0;
             if (reuse_skinning && lod_changed)
                 reuse_skinning = false;
             if (success)
             {
-                long matrix_count = render_model_get_skinning_matrix_count(info->definition_index, info->level_of_detail, info->mesh_indices);
+                long matrix_count = render_model_get_skinning_matrix_count(info->render_model_index, info->lod_index, info->region_mesh_indices);
                 info->skinning_memory_designator = -1;
                 info->skinning_matrix_count = (unsigned char)matrix_count;
                 if (!reuse_skinning)
@@ -361,29 +362,29 @@ extern "C" bool render_visibility_update_object(long object_index, float distanc
                     info->skinning_memory_designator = render_visibility_allocate_reset_memory(0, 1, allocation_size);
                     if (info->skinning_memory_designator != -1)
                     {
-                        if (info->shader_extern_info && !changed && !lod_changed)
+                        if (info->render_info && !changed && !lod_changed)
                         {
-                            info->shader_extern_info->frame_index = c_render_globals::get_frame_index() & 0x3fffffff;
-                            info->shader_extern_info->skinning_offset = info->skinning_memory_designator;
+                            info->render_info->render_frame_allocated = c_render_globals::get_frame_index() & 0x3fffffff;
+                            info->render_info->cpu_memory_pool_designator = info->skinning_memory_designator;
                         }
                         s_model_skinning *skinning = 0;
                         if (info->skinning_memory_designator != -1 && !(info->skinning_memory_designator & (long)0x80000000))
                             skinning = (s_model_skinning *)(rasterizer_memory_get_globals()->buffer + (info->skinning_memory_designator & 0x0fffffff));
-                        render_model_build_skinning(object_index, info->definition_index, node_matrices,
-                                                    info->mesh_indices, info->level_of_detail, false, matrix_count, skinning);
+                        render_model_build_skinning(object_index, info->render_model_index, node_matrices,
+                                                    info->region_mesh_indices, info->lod_index, false, matrix_count, skinning);
                     }
                     else
                         success = false;
                 }
                 else
-                    info->skinning_memory_designator = info->shader_extern_info->skinning_offset;
+                    info->skinning_memory_designator = info->render_info->cpu_memory_pool_designator;
 
                 if (!reuse_skinning && success)
                 {
-                    if (info->shader_extern_info)
+                    if (info->render_info)
                     {
-                        info->shader_extern_info->lighting =
-                            *object_update_cached_render_lighting(object_index, lighting_distance);
+                        info->render_info->lighting =
+                            *object_update_cached_render_lighting(object_index, screen_pixels);
                     }
                     render_object_update_change_colors(object_index, false);
                 }
@@ -392,10 +393,10 @@ extern "C" bool render_visibility_update_object(long object_index, float distanc
                     long cache_index = g_object_render_data[absolute_object_index];
                     if (cache_index != -1)
                     {
-                        s_visibility_cached_object_render_state *entry =
-                            datum_get_typed<s_visibility_cached_object_render_state>(g_cached_object_render_states, cache_index);
+                        object_render_state *entry =
+                            datum_get_typed<object_render_state>(g_cached_object_render_states, cache_index);
                         if (entry->object_index == object_index)
-                            entry->frame_index = c_render_globals::get_frame_index();
+                            entry->render_frame_index = c_render_globals::get_frame_index();
                     }
                 }
             }
@@ -414,40 +415,40 @@ static __forceinline s_object_marker_globals *render_visibility_collection_get_o
 static __forceinline void render_visibility_collection_object_marker_begin()
 {
     s_object_marker_globals *globals = render_visibility_collection_get_object_marker_globals();
-    globals->active = true;
-    globals->mark++;
+    globals->object_marker_initialized = true;
+    globals->marker_magic_number++;
 }
 
 static __forceinline void render_visibility_collection_object_marker_end()
 {
-    render_visibility_collection_get_object_marker_globals()->active = false;
+    render_visibility_collection_get_object_marker_globals()->object_marker_initialized = false;
 }
 
 // @address 0x18d390
-long render_visibility_add_object_to_items(long object_index, long view_index, bool lit, bool shadow)
+long render_visibility_add_object_to_items(long object_index, long player_window_index, bool lit, bool shadow_casting)
 {
     real_point3d center;
     float radius;
     object_datum *object = object_get(object_index);
-    center = object->bounding_center;
-    radius = object->bounding_radius;
+    center = object->bounding_sphere_center;
+    radius = object->bounding_sphere_radius;
     render_visibility_collection_object_marker_begin();
 
-    render_objects_static_lighting_hierarchy_levels levels;
-    levels.values[0] = 255;
-    levels.values[1] = 255;
-    levels.values[2] = shadow ? 255 : 0;
-    levels.values[3] = 255;
-    long hierarchy_index = render_objects_add_visible_hierarchy(object_index, &center, radius, view_index, lit, shadow, true, NONE,
+    s_lod_transparency levels;
+    levels.model_alpha = 255;
+    levels.instance_alpha = 255;
+    levels.shadow_alpha = shadow_casting ? 255 : 0;
+    levels.unused_alpha = 255;
+    long hierarchy_index = c_visibility_collection::add_root_object(object_index, &center, radius, player_window_index, lit, shadow_casting, true, NONE,
         levels, false, false, NONE);
     if (hierarchy_index != NONE)
     {
-        s_object_hierarchy *hierarchy = &c_visible_items::m_items.hierarchies.entries[hierarchy_index];
-        hierarchy->region_cluster_bitvector_index = 0xffff;
-        SET_BIT(hierarchy->flags, 3, true);
-        SET_BIT(hierarchy->flags, 2, true);
-        SET_BIT(hierarchy->flags, 0, lit);
-        SET_BIT(hierarchy->flags, 1, shadow);
+        s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.data[hierarchy_index];
+        hierarchy->region_cluster_bitvector_start_index = 0xffff;
+        SET_BIT(hierarchy->flags, _visibility_object_has_shield_impact_effect_bit, true);
+        SET_BIT(hierarchy->flags, _visibility_object_never_active_camos_bit, true);
+        SET_BIT(hierarchy->flags, _visibility_object_visible_bit, lit);
+        SET_BIT(hierarchy->flags, _visibility_object_has_widget_bit, shadow_casting);
     }
     render_visibility_collection_object_marker_end();
     return hierarchy_index;

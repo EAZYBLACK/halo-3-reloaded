@@ -2,9 +2,9 @@
 #define CACHE_ASYNC_IO_FILE_TYPES_H
 
 struct s_async_io_file {
-    void *handle;
+    void *file;
     unsigned int outstanding_io_count;
-    int reserved8;
+    int io_offset;
 };
 
 #endif // CACHE_ASYNC_IO_FILE_TYPES_H

@@ -2,7 +2,7 @@
 // from the headers. Player handles carry a generation, unit slots are dense.
 constexpr int NONE=-1;
 #include "game/game_types.h"
-constexpr e_game_team red=_game_team_default, blue=_game_team_player;
+constexpr e_game_team red=_campaign_team_default, blue=_campaign_team_player;
 #include "game/statborg_entry_types.h"
 #include "game/team_scoring_method_types.h"
 #include "game/game_engine_score_types.h"
@@ -10,17 +10,17 @@ enum { _game_results_player_vs_player_statistic_kills, _game_results_player_vs_p
        _game_results_statistic_most_kills_in_a_row };
 constexpr long handle(int slot) { return slot<0 ? NONE : 0x10000+slot; }
 long datum_index_to_absolute_index(long i) { return i&0xffff; }
-struct s_player_appearance { long primary_color; wchar_t service_tag[8]; };
+struct s_player_appearance { long change_color_index[3]; wchar_t service_tag[8]; };
 struct s_player_configuration {
     struct { union { int team_index,team; }; wchar_t name[8]; } host;
     struct { s_player_appearance appearance; } client;
 };
 struct player_datum {
     short identifier;
-    union { short lives,count; };
-    short airborne_ticks;
-    int respawn_timer,respawn_penalty_ticks,flags,last_death_round_ticks;
-    long unit_index,respawn_player_index;
+    union { short remaining_lives,count; };
+    short dead_timer;
+    int respawn_timer,respawn_penalty,flags,time_of_death;
+    long unit_index,last_betrayer_player_index;
     s_player_configuration configuration;
     int player_identifier;
 } roster[8];
@@ -30,32 +30,32 @@ struct unit_datum {
         long parent_object_index;
         unsigned long damage_flags;
 #ifdef CHAIN_SCORE
-        long object_type;
-        float body_damage, shield_damage, current_body_damage, current_shield_damage;
+        long type;
+        float recent_body_damage, recent_shield_damage, current_body_damage, current_shield_damage;
 #endif
     } object;
     struct {
         short parent_seat_index,current_weapon_index;
         long weapon_object_indices[4];
-        e_game_team team;
-        long player_index,driver_object_index,gunner_object_index,killing_spree_time,killing_spree_count;
-        s_unit_damage_record damage_records[4];
-        unsigned char damage_record_flags[4];
+        e_game_team team_index;
+        long player_index,motion_control_unit_index,weapon_control_unit_index,killing_spree_last_time,killing_spree_count;
+        unit_attacker attackers[4];
+        unsigned char attacker_damage_reporting_infos[4];
 #ifdef CHAIN_SCORE
-        long actor_index, damage_type, damaging_object_index;
-        short damage_timer, damage_stun_ticks;
-        float damage, look_difficulty_scale;
+        long actor_index, delayed_damage_category, delayed_damage_owner_object_index;
+        short delayed_damage_timer, movement_stun_ticks;
+        float delayed_damage_peak, movement_stun;
 #endif
     } unit;
 } units[10];
-struct s_object_header { long object_type; unit_datum *datum; } objects[10];
-struct s_data_array { char *data; long size,first_unallocated; };
+struct object_header_datum { long type; unit_datum *datum; } objects[10];
+struct s_data_array { char *data; long size,count; };
 s_data_array players_table{(char *)roster,sizeof(player_datum),8}, *player_data=&players_table;
-s_data_array object_table{(char *)objects,sizeof(s_object_header),10};
+s_data_array object_table{(char *)objects,sizeof(object_header_datum),10};
 auto tls_player_data() { return player_data; }
 auto tls_object_header_data() { return &object_table; }
 template<class T> T *datum_get(s_data_array *a,long i) {
-    assert((i&65535)<a->first_unallocated && a->size==sizeof(T));
+    assert((i&65535)<a->count && a->size==sizeof(T));
     return reinterpret_cast<T *>(a->data+(i&65535)*a->size);
 }
 player_datum *datum_get(player_datum *p,long i) { assert((i&65535)<8); return p+(i&65535); }
@@ -64,7 +64,7 @@ void *datum_try_and_get(s_data_array *a,long i) { return statborg_datum_try_and_
 void *unit_damage_datum_try_and_get(s_data_array *a,long i) { return datum_try_and_get(a,i); }
 unit_datum *unit_get(long i) { assert(i>=0 && i<10); return units+i; }
 unit_datum *object_try_and_get_and_verify_type(long i,long mask) {
-    return i>=0 && i<10 && ((1<<objects[i].object_type)&mask) ? units+i : nullptr;
+    return i>=0 && i<10 && ((1<<objects[i].type)&mask) ? units+i : nullptr;
 }
 auto unit_damage_try_get(long i,long mask) { return object_try_and_get_and_verify_type(i,mask); }
 bool unit_damage_ai_handle_killing_spree(long,long) { return false; }
@@ -72,9 +72,9 @@ int tick,hz;
 long game_time_get() { return tick; }
 long game_seconds_to_ticks_round(float f) { return long(f*hz+.5f); }
 float game_ticks_to_seconds(float t) { return t/hz; }
-struct Game { struct { int game_mode,determinism_version; union { int game_simulation,simulation_type; }; } options;
-    union { int game_finished,game_finished_state; }; } game;
-struct Allegiance { unsigned long enemy_bits[8]; } allegiance;
+struct Game { struct { int game_mode,determinism_version; int game_simulation; } options;
+    int game_finished; } game;
+struct Allegiance { unsigned long friendly_bitvector[8]; } allegiance;
 struct Mapping { int player_input_user_mapping[8]; } mapping;
 struct Observations {
     long killer,source,victim,info,inserted,grief,update_player,update_mask;
@@ -87,16 +87,15 @@ struct Observations {
 struct c_game_statborg {
     union {
         short m_player_stats[16][26];
-        s_player_statborg_statistics player_stats[16];
-        s_statborg_player players[16];
-        s_statborg_kill_stat stats[16];
+        s_game_statborg_player_stats_values player_stats[16];
+        s_game_statborg_player_stats players[16];
     };
     void record_kill(long,long,e_game_team,unsigned char,float,bool);
     void record_player_kill(long,long,long,unsigned char);
     void record_player_death(long,long,bool,bool,unsigned char);
 #ifdef SLAYER_SCORING
-    union { short m_team_stats[8][12]; s_statborg_team teams[8]; };
-    unsigned long update_mask;
+    union { short m_team_stats[8][12]; s_game_statborg_team_stats teams[8]; };
+    unsigned long m_stats_valid_mask;
     union { bool m_finalized; unsigned char flag; };
     void stats_reset_for_round_switch();
     void build_statborg_update(unsigned long *,long,void *);
@@ -116,12 +115,12 @@ struct c_game_statborg {
 #endif
 };
 struct s_game_engine_globals {
-    c_game_statborg statborg;
+    c_game_statborg stats;
     long ever_active_teams;
     long game_engine_index,flags,round_start_time,active_teams,shared_team_lives[8];
 } globals,*game_engine_globals=&globals;
-auto &tracker=globals.statborg;
-s_game_engine_score_cache g_game_engine_score_cache[2];
+auto &tracker=globals.stats;
+s_game_engine_ranking_cache g_game_engine_score_cache[2];
 auto tls_game_globals() { return &game; }
 auto tls_game_allegiance_globals() { return &allegiance; }
 auto tls_game_engine_globals() { return &globals; }
@@ -162,7 +161,7 @@ void game_results_statistic_set(long,int,int,long);
 #else
 void game_results_statistic_set(long,int,int,long) {}
 #endif
-void game_statborg_try_and_grant_forge_kill_achievement(long) {}
+void check_player_for_tankdropper_achievement(long) {}
 void game_grief_record_betrayal(long player) { seen.grief=player; }
 void simulation_action_game_engine_player_update(short player,int mask) {
     seen.update_player=player; seen.update_mask=mask;

@@ -28,7 +28,7 @@ static bool campaign_flanker_moving(const s_bot_brain &b, long now)
     for (long i = 0; i < 4; ++i) {
         const s_bot_brain &other = g_brains[i];
         if (&other != &b && other.active && other.mode == _bot_mode_fight && other.target_unit == b.target_unit &&
-            now - other.last_tick <= 2 && other.action.velocity_exceeds_motion_tracker_threshold &&
+            now - other.last_tick <= 2 && other.action.player_velocity_exceeds_motion_sensor_threshold &&
             campaign_flank(i, other, now))
             return true;
     }
@@ -46,7 +46,7 @@ static bool campaign_objective(const real_point3d &pos, real_point3d *goal)
     float best = 1000.0f;
     bool found = false;
     for (long i = 0; i < nav.scripted_navpoint_count && i < 8; ++i) {
-        short index = nav.scripted_navpoint_cutscene_flag_indices[i];
+        short index = nav.m_scripted_navpoints[i];
         if (index < 0 || index >= global_scenario->cutscene_flags.count())
             continue;
         const real_point3d &point = global_scenario->cutscene_flags[index].position;
@@ -64,7 +64,7 @@ static bool campaign_device(s_campaign_orders &o, const s_player_interaction &pr
     const real_point3d &goal, long now)
 {
     object_datum *device = prompt.type == 3 ? bot_object(prompt.object_index) : 0;
-    const bool marked = device && dist3(device->bounding_center, goal) <= 1.5f;
+    const bool marked = device && dist3(device->bounding_sphere_center, goal) <= 1.5f;
     return o.device.update(marked ? prompt.object_index : NONE, now);
 }
 
@@ -74,7 +74,7 @@ static bool campaign_deploy(const unit_datum *me, const unit_datum *enemy, const
     if ((!fighting && !stuck_below) || me->unit.equipment_object_index == NONE)
         return false;
     const object_datum *item = bot_object(me->unit.equipment_object_index);
-    if (!item || item->object_type != _object_type_equipment)
+    if (!item || item->type != _object_type_equipment)
         return false;
     const s_bot_equip_info eq = bot_classify_equipment(item->definition_index);
     if (eq.kind == _bot_equip_grav_lift) {
@@ -90,11 +90,11 @@ static bool campaign_deploy(const unit_datum *me, const unit_datum *enemy, const
         return me->object.shield_vitality < 0.35f && (!enemy || dist3(eye, bot_at(enemy)) > 4.0f);
     if (!enemy || !campaign_useful_equipment(eq.kind))
         return false;
-    const real_point3d &to = enemy->object.bounding_center;
+    const real_point3d &to = enemy->object.bounding_sphere_center;
     float yaw, pitch;
     campaign_look(eye, to, &yaw, &pitch);
     const float range = eq.throw_dist > 0 ? eq.throw_dist : 8.0f;
-    return (eq.kind != _bot_equip_trip_mine || enemy->object.object_type == _object_type_vehicle) &&
+    return (eq.kind != _bot_equip_trip_mine || enemy->object.type == _object_type_vehicle) &&
         fabsf(angle_diff(b.yaw, yaw)) < 0.15f && fabsf(b.pitch - pitch) < 0.2f &&
         dist3(eye, to) < range + 1.0f && bot_grenade_safe(to, eq.radius) &&
         !bot_friend_in_line(b.unit_index, eye, to, dist3(eye, to));
@@ -107,7 +107,7 @@ static long campaign_mount(const unit_datum *rider)
     long root = rider->object.parent_object_index;
     for (int depth = 0; depth < 4; ++depth) {
         unit_datum *parent = bot_unit(root);
-        if (!parent || parent->object.object_type != _object_type_vehicle)
+        if (!parent || parent->object.type != _object_type_vehicle)
             return NONE;
         if (parent->object.parent_object_index == NONE)
             return root;
@@ -163,9 +163,9 @@ static bool campaign_seek_seat(long user, long self, const unit_datum *me, const
         const long root = vehicles.get_index();
         if (!bot_unit_alive(vehicle) || vehicle->object.parent_object_index != NONE ||
             (root == o.avoid && now < o.avoid_until) || (root != convoy &&
-            bot_is_enemy_team(me->unit.team, vehicle->unit.team)))
+            bot_is_enemy_team(me->unit.team_index, vehicle->unit.team_index)))
             continue;
-        const float distance = dist3(pos, vehicle->object.position);
+        const float distance = dist3(pos, vehicle->object.relative_position);
         if (distance > (root == convoy ? 22.0f : 10.0f))
             continue;
         unit_seat_source seats[32];
@@ -175,18 +175,18 @@ static bool campaign_seek_seat(long user, long self, const unit_datum *me, const
         for (short i = 0; i < count; ++i) {
             const unit_seat_source &s = seats[i];
             const unit_datum *rider = bot_unit(unit_seat_get_occupant(s.unit_index, s.seat_index));
-            if (!rider || !s.definition)
+            if (!rider || !s.seat)
                 continue;
-            if (bot_is_enemy_team(me->unit.team, rider->unit.team))
+            if (bot_is_enemy_team(me->unit.team_index, rider->unit.team_index))
                 hostile = true;
-            if (s.definition->is_driver_seat())
+            if (s.seat->is_driver_seat())
                 driven = true;
         }
         if (hostile)
             continue;
         for (short i = 0; i < count; ++i) {
             const unit_seat_source &s = seats[i];
-            const unit_seat *def = s.definition;
+            const unit_seat *def = s.seat;
             if (!def || (def->flags & (1ul << 11)) || unit_seat_get_occupant(s.unit_index, s.seat_index) != NONE ||
                 campaign_reserved(user, s.unit_index, s.seat_index, now))
                 continue;
@@ -199,7 +199,7 @@ static bool campaign_seek_seat(long user, long self, const unit_datum *me, const
             if (!unit_can_enter_seat(self, s.unit_index, s.seat_index, &evict, &board, &extra) || evict != NONE)
                 continue;
             object_marker markers[4];
-            short n = internal_object_get_markers_by_string_id(s.unit_index, def->entry_marker_name, markers, 4, false);
+            short n = internal_object_get_markers_by_string_id(s.unit_index, def->entry_marker, markers, 4, false);
             for (short k = 0; k < n && k < 4; ++k) {
                 const real_point3d &m = markers[k].matrix.position;
                 float score = (root == convoy ? 40.0f : 12.0f) + (gunner ? 6.0f : 0.0f) +
@@ -259,7 +259,7 @@ static void campaign_ride(s_bot_brain &b, const unit_datum *me, long self, const
     const bool hover = type == _vehicle_type_vtol;
     const bool air = jet || hover;
     const bool slides = hover || type == _vehicle_type_human_tank || type == _vehicle_type_alien_scout;
-    const real_point3d &pos = v->object.bounding_center;
+    const real_point3d &pos = v->object.bounding_sphere_center;
     const real_vector3d &velocity = v->object.translational_velocity;
     const float speed = sqrtf(velocity.i*velocity.i + velocity.j*velocity.j + velocity.k*velocity.k);
     const long convoy = campaign_mount(leader);
@@ -285,10 +285,10 @@ static void campaign_ride(s_bot_brain &b, const unit_datum *me, long self, const
     const object_datum *weapon = bot_object(gun);
     bool shoot = false, on_target = false;
     bot_hand_move(b, hand, velocity, enemy, eye, now, dt);
-    if (enemy && weapon && weapon->object_type == _object_type_weapon) {
+    if (enemy && weapon && weapon->type == _object_type_weapon) {
         s_bot_weapon use;
         bot_weapon_read(weapon->definition_index, &use);
-        const float d = dist3(eye, enemy->object.bounding_center);
+        const float d = dist3(eye, enemy->object.bounding_sphere_center);
         const float flight = weapon_estimate_time_to_target(gun, 0, d);
         real_point3d mark;
         const float aim_err = bot_aim_at(b, hand, skill, eye, flight > 0 && flight < 2 ? flight : 0, false, dt, &aim_yaw, &aim_pitch, &mark);
@@ -303,7 +303,7 @@ static void campaign_ride(s_bot_brain &b, const unit_datum *me, long self, const
         const real_vector3d to = { mark.x - eye.x, mark.y - eye.y, mark.z - eye.z };
         const float length = sqrtf(to.i * to.i + to.j * to.j + to.k * to.k);
         const float along = length > 0.1f ? (to.i * barrel.i + to.j * barrel.j + to.k * barrel.k) / length : 1.0f;
-        const float size = clampf(enemy->object.bounding_radius * 0.6f, 0.35f, 2.5f);
+        const float size = clampf(enemy->object.bounding_sphere_radius * 0.6f, 0.35f, 2.5f);
         const float cone = atan2f(size, d > 0.5f ? d : 0.5f) + 0.015f;
         on_target = aim_err < cone * 1.3f && acosf(clampf(along, -1.0f, 1.0f)) < cone;
     } else if (!driver) {
@@ -313,7 +313,7 @@ static void campaign_ride(s_bot_brain &b, const unit_datum *me, long self, const
     const bool boarding = (seat.flags & (1ul << 11)) != 0;
     if (boarding) {
         shoot = false;
-        if (bot_is_enemy_team(me->unit.team, v->unit.team)) {
+        if (bot_is_enemy_team(me->unit.team_index, v->unit.team_index)) {
             if (now % 16 == 0)
                 flags |= 1ul << 5;
         } else {
@@ -322,7 +322,7 @@ static void campaign_ride(s_bot_brain &b, const unit_datum *me, long self, const
     } else if (driver) {
         // Follow the human vehicle, never drive it away from a human passenger.
         // With a passenger aboard, take the marked route only if one is shown.
-        const real_point3d *goal = same ? objective : lead_car ? &lead_car->object.bounding_center :
+        const real_point3d *goal = same ? objective : lead_car ? &lead_car->object.bounding_sphere_center :
             leader ? &bot_at(leader) : 0;
         float distance = goal ? dist2d(pos, *goal) : 0;
         const float stop = same ? 4.0f : lead_car ? 8.0f : 6.0f;
@@ -411,10 +411,10 @@ static void campaign_ride(s_bot_brain &b, const unit_datum *me, long self, const
         bot_turn(b, skill, yaw, pitch, !enemy, dt);
     }
     if (shoot && on_target && !leave) {
-        action->primary = 1.0f;
+        action->primary_trigger = 1.0f;
         flags |= 1ul << 18;
     } else {
-        action->primary = 0.0f;
+        action->primary_trigger = 0.0f;
     }
     action->action_flags = 0;
     if (leave && speed < 2.5f && now % 12 == 0) {
@@ -422,17 +422,17 @@ static void campaign_ride(s_bot_brain &b, const unit_datum *me, long self, const
         campaign_avoid(o, root, now);
         o.stuck_since = 0;
     }
-    action->unit_valid = 1;
-    action->unit_flags = (unsigned char)(me->unit.unit_input_flags & 0xfu);
-    action->move.x = forward;
-    action->move.y = left;
-    action->facing.yaw = b.yaw < 0 ? b.yaw + 2.0f*k_bot_pi : b.yaw;
-    if (action->facing.yaw >= 2.0f*k_bot_pi)
-        action->facing.yaw = 0.0f;
-    action->facing.pitch = b.pitch;
-    action->secondary = 0;
-    action->extra_short = lift;
-    action->flags = flags;
-    action->zoom = -1;
-    action->velocity_exceeds_motion_tracker_threshold = speed > 1.0f;
+    action->control_context = 1;
+    action->control_context_identifier = (unsigned char)(me->unit.control_context_identifier & 0xfu);
+    action->throttle.i = forward;
+    action->throttle.j = left;
+    action->desired_facing_angles.yaw = b.yaw < 0 ? b.yaw + 2.0f*k_bot_pi : b.yaw;
+    if (action->desired_facing_angles.yaw >= 2.0f*k_bot_pi)
+        action->desired_facing_angles.yaw = 0.0f;
+    action->desired_facing_angles.pitch = b.pitch;
+    action->secondary_trigger = 0;
+    action->map_editor_data.flags = lift;
+    action->control_flags = flags;
+    action->desired_zoom_level = -1;
+    action->player_velocity_exceeds_motion_sensor_threshold = speed > 1.0f;
 }

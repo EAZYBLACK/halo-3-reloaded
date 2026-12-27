@@ -496,7 +496,7 @@ void phys_bvh_agent::prepare_collision_partners(const phys_collision_proxy &agen
 
     // Keep the partner-count snapshot and the output array last in fastUpdate: native c2 operand ranks.
     const int new_partner_count = hit_key_list.getSize() - m_collision_partners.getSize();
-    if (new_partner_count * 128 > havok_get_available_memory())
+    if (new_partner_count * 128 > havok_available_memory_get())
     {
         phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
 

@@ -1,5 +1,6 @@
 // blamlibxbox/first_person_camera.obj: from the records 0x9a590 0x12af98 0x12b9d0 0x2026e8
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "game/player_control_globals.h"
 #include "game/player_control_types.h"
 #include "memory/datum_index.h"
@@ -41,9 +42,10 @@
 #include "items/weapon_definitions.h"
 #include "camera/camera_field_of_view_setting.h"
 #include "camera/camera_crosshair_setting.h"
+#include "units/unit_seat_flags.h"
 // @address 0xaa368 ?first_person_camera_deterministic@@YAXJPATreal_point3d@@PATreal_vector3d@@@Z
 // @address 0x8e62f8 ?g_camera_globals@@3Us_camera_globals@@A
-// @address 0x781494 ?g_observer_default_field_of_view@@3MA
+// @address 0x781494 ?k_default_horizontal_field_of_view@@3MA
 
 // 0x9a590 natural source
 void first_person_camera_deterministic(long unit_index, real_point3d *position, real_vector3d *forward)
@@ -53,15 +55,15 @@ void first_person_camera_deterministic(long unit_index, real_point3d *position, 
     *forward = unit->unit.aiming_vector;
     if (unit->object.parent_object_index != -1)
     {
-        s_object_header *parent_header = object_header_get(unit->object.parent_object_index);
-        if (((1 << parent_header->object_type) & _object_mask_unit) != 0)
+        object_header_datum *parent_header = object_header_get(unit->object.parent_object_index);
+        if (((1 << parent_header->type) & _object_mask_unit) != 0)
         {
             unit_datum *parent = (unit_datum *)parent_header->datum;
             unit_definition *definition = TAG_GET('unit', unit_definition, parent->object.definition_index);
             unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];
             object_marker marker;
-            if ((unsigned char)(((unsigned long)seat->flags >> 7) & 1) != 0 &&
-                internal_object_get_markers_by_string_id(unit->object.parent_object_index, 202, &marker, 1, false) != 0)
+            if ((unsigned char)(((unsigned long)seat->flags >> _unit_seat_slave_first_person_camera_bit) & 1) != 0 &&
+                internal_object_get_markers_by_string_id(unit->object.parent_object_index, _string_id_global__primary_trigger, &marker, 1, false) != 0)
             {
                 *position = marker.matrix.position;
                 *forward = marker.matrix.forward;
@@ -77,17 +79,17 @@ const float k_first_person_zoom_distance_min = 0.03141593f;
 const float k_first_person_zoom_distance_max = 3.1101768f;
 }
 
-// @address 0x13b940 ?first_person_camera_zoom_scaled_distance@@YAMJMF@Z
-float first_person_camera_zoom_scaled_distance(long unit_index, float distance, short zoom_level)
+// @address 0x13b940 ?unit_get_field_of_view@@YAMJMF@Z
+float unit_get_field_of_view(long unit_index, float default_field_of_view, short zoom_level)
 {
     float zoom = ::unit_get_zoom_magnification(unit_index, zoom_level);
     if (zoom != 1.0f)
     {
-        float scaled = distance / zoom;
+        float scaled = default_field_of_view / zoom;
         if (scaled > k_first_person_zoom_distance_min && scaled < k_first_person_zoom_distance_max)
             return scaled;
     }
-    return distance;
+    return default_field_of_view;
 }
 
 // @address 0x212e30 ?first_person_camera_for_unit_and_vector@@YAXJPBTreal_vector3d@@PAUs_observer_command@@@Z
@@ -95,33 +97,33 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
 {
     result->timer = 0.0f;
     result->flags = 0;
-    result->focus_position = *global_origin3d;
+    result->focus_offset = *global_origin3d;
     result->focus_distance = 0.0f;
     result->forward = *forward;
-    result->field_of_view = g_observer_default_field_of_view;
-    result->position = *global_origin3d;
-    result->velocity = *global_zero_vector3d;
+    result->horizontal_field_of_view = k_default_horizontal_field_of_view;
+    result->focus_position = *global_origin3d;
+    result->focus_velocity = *global_zero_vector3d;
     generate_up_vector3d(&result->forward, &result->up);
     if (unit_index != -1)
     {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        unit_get_camera_position(unit_index, &result->position);
-        object_get_velocities(unit_index, &result->velocity, 0);
+        unit_get_camera_position(unit_index, &result->focus_position);
+        object_get_velocities(unit_index, &result->focus_velocity, 0);
         long parent_index = unit->object.parent_object_index;
         if (parent_index != -1)
         {
-            s_object_header *parent_header = object_header_get(parent_index);
-            if (((1 << parent_header->object_type) & _object_mask_unit) != 0)
+            object_header_datum *parent_header = object_header_get(parent_index);
+            if (((1 << parent_header->type) & _object_mask_unit) != 0)
             {
                 unit_datum *parent = (unit_datum *)parent_header->datum;
                 unit_definition *definition = TAG_GET('unit', unit_definition, parent->object.definition_index);
                 unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];
-                if ((unsigned char)(((unsigned long)seat->flags >> 7) & 1) != 0)
+                if ((unsigned char)(((unsigned long)seat->flags >> _unit_seat_slave_first_person_camera_bit) & 1) != 0)
                 {
                     object_marker marker;
-                    if (internal_object_get_markers_by_string_id(parent_index, 202, &marker, 1, false) != 0)
+                    if (internal_object_get_markers_by_string_id(parent_index, _string_id_global__primary_trigger, &marker, 1, false) != 0)
                     {
-                        result->position = marker.matrix.position;
+                        result->focus_position = marker.matrix.position;
                         result->forward = marker.matrix.forward;
                         result->up = marker.matrix.up;
                     }
@@ -157,12 +159,12 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
                 }
             }
         }
-        else if (((1 << unit->object.object_type) & 1) != 0)
+        else if (((1 << unit->object.type) & _object_mask_biped) != 0)
         {
-            real_point3d camera_position = result->position;
+            real_point3d camera_position = result->focus_position;
             biped_compute_lean(unit_index, &camera_position, &result->forward, &result->up);
         }
-        result->flags = 1;
+        result->flags = FLAG(_observer_command_valid_bit);
     }
     observer_validate_camera_command(result);
 }
@@ -177,24 +179,24 @@ static __forceinline long first_person_camera_player_get_unit(long user_index)
 {
     long result = -1;
     if (user_index != -1)
-        result = tls_player_mapping_globals()->unit_indices[user_index];
+        result = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
     return result;
 }
 static __forceinline long first_person_camera_player_index(long user_index)
 {
     long result = -1;
     if (user_index != -1)
-        result = tls_player_mapping_globals()->player_indices[user_index];
+        result = tls_player_mapping_globals()->output_user_player_mapping[user_index];
     return result;
 }
 static __forceinline void first_person_camera_input_state_get(long controller_index, const s_game_input_state **state)
 {
-    *state = &input_abstraction_globals.input_states[controller_index];
+    *state = &input_abstraction_globals.input_state[controller_index];
 }
 static __forceinline void first_person_camera_look_velocity_get(long controller_index, real_euler_angles2d *velocity)
 {
-    velocity->yaw = input_abstraction_globals.look_settings[controller_index].preferences.horizontal_look_sensitivity * 0.017453292f;
-    velocity->pitch = input_abstraction_globals.look_settings[controller_index].preferences.vertical_look_sensitivity * 0.017453292f;
+    velocity->yaw = input_abstraction_globals.player_controller_settings[controller_index].preferences.yaw_rate * 0.017453292f;
+    velocity->pitch = input_abstraction_globals.player_controller_settings[controller_index].preferences.pitch_rate * 0.017453292f;
 }
 static __forceinline long first_person_camera_root_object(long object_index)
 {
@@ -207,49 +209,49 @@ static __forceinline long first_person_camera_root_object(long object_index)
 }
 static __forceinline unit_datum *first_person_camera_unit_get_absolute(long object_index)
 {
-    s_object_header *headers = (s_object_header *)tls_object_header_data()->data;
+    object_header_datum *headers = (object_header_datum *)tls_object_header_data()->data;
     return (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
 }
 // @address 0x13af08 ?update@c_first_person_camera@@UAAXJMPAUs_observer_command@@@Z
 void c_first_person_camera::update(long user_index, float elapsed_time, s_observer_command *command)
 {
     long target = first_person_camera_player_get_unit(user_index);
-    if (m_target != target)
+    if (m_target_object_index != target)
         set_target(target);
-    if (m_orientation_enabled) {
-        long controller_index = user_interface_controller_get_rumble_enabled(user_index);
-        if (controller_index != -1 && !camera_responding_gate((e_controller_index)controller_index)) {
+    if (m_allow_controlled_facing) {
+        long controller_index = controller_index_from_user_index(user_index);
+        if (controller_index != -1 && !camera_input_inhibited((e_controller_index)controller_index)) {
             const s_game_input_state *input;
             real_euler_angles2d angular_velocity;
             first_person_camera_input_state_get(controller_index, &input);
             first_person_camera_look_velocity_get(controller_index, &angular_velocity);
-            m_facing.yaw += input->look.i * angular_velocity.yaw * elapsed_time;
-            m_facing.pitch += input->look.j * angular_velocity.pitch * elapsed_time;
-            m_facing.pitch = PIN(m_facing.pitch, -1.4922565f, 1.4922565f);
+            m_orientation_offset.yaw += input->look.i * angular_velocity.yaw * elapsed_time;
+            m_orientation_offset.pitch += input->look.j * angular_velocity.pitch * elapsed_time;
+            m_orientation_offset.pitch = PIN(m_orientation_offset.pitch, -1.4922565f, 1.4922565f);
         }
     }
-    if (m_target != -1) {
+    if (m_target_object_index != -1) {
         real_vector3d forward;
-        if (m_orientation_enabled)
-            vector3d_from_euler_angles2d(&forward, &m_facing);
+        if (m_allow_controlled_facing)
+            vector3d_from_euler_angles2d(&forward, &m_orientation_offset);
         else
             player_build_aiming_vector_from_facing(first_person_camera_player_index(user_index),
-                &player_control_globals->states[user_index].action.look, &forward);
-        first_person_camera_for_unit_and_vector(m_target, &forward, command);
+                &player_control_globals->output_state[user_index].output.desired_angles, &forward);
+        first_person_camera_for_unit_and_vector(m_target_object_index, &forward, command);
         real_point2d crosshair = global_game_globals->player_control[0].crosshair_location;
         // PC: the Crosshair Position setting (camera/camera_crosshair_setting.h); focus_offset.i stays 1.0 for CHUD perspective.
-        set_real_vector2d(&command->focus_offset, 1.0f, camera_crosshair_setting_vertical_offset(crosshair.y));
-        long object_index = m_target;
+        set_real_vector2d(&command->view_offset, 1.0f, camera_crosshair_setting_vertical_offset(crosshair.y));
+        long object_index = m_target_object_index;
         unit_datum *unit = first_person_camera_unit_get_absolute(object_index);
-        short zoom_level = unit->unit.zoom_level;
+        short zoom_level = unit->unit.current_zoom_level;
         unit_definition *definition = TAG_GET('unit', unit_definition, unit->object.definition_index);
-        command->field_of_view = first_person_camera_zoom_scaled_distance(
-            object_index, definition->camera_field_of_view, zoom_level) * g_camera_globals.field_of_view_scale;
-        command->field_of_view *= chud_get_cinematic_fov_scale();
+        command->horizontal_field_of_view = unit_get_field_of_view(
+            object_index, definition->camera_field_of_view, zoom_level) * g_camera_globals.camera_field_of_view_scale;
+        command->horizontal_field_of_view *= cortana_effect_get_fov_scale();
         // PC: the Field of View setting (camera/camera_field_of_view_setting.h); a change eases in like a zoom does.
-        command->field_of_view *= camera_field_of_view_setting_scale();
-        command->field_of_view = PIN(command->field_of_view, g_first_person_camera_fov_min, g_first_person_camera_fov_max);
-        if (m_field_of_view != command->field_of_view) {
+        command->horizontal_field_of_view *= camera_field_of_view_setting_scale();
+        command->horizontal_field_of_view = PIN(command->horizontal_field_of_view, g_first_person_camera_fov_min, g_first_person_camera_fov_max);
+        if (m_last_horizontal_field_of_view != command->horizontal_field_of_view) {
             unit = first_person_camera_unit_get_absolute(object_index);
             long weapon_index = -1;
             signed char active_weapon_index = unit->unit.current_weapon_index;
@@ -260,20 +262,20 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
                 object_datum *weapon = object_get(weapon_index);
                 weapon_definition *weapon_def =
                     TAG_GET('weap', weapon_definition, weapon->definition_index);
-                if (weapon_def->field_of_view_change_time > 0.0f)
-                    change_time = weapon_def->field_of_view_change_time;
+                if (weapon_def->weapon_zoom_time_seconds > 0.0f)
+                    change_time = weapon_def->weapon_zoom_time_seconds;
             }
-            command->parameter_timers[4] = change_time;
-            command->parameter_flags[4] = true;
-            m_field_of_view = command->field_of_view;
+            command->parameter_timers[_observer_field_of_view] = change_time;
+            command->parameter_flags[_observer_field_of_view] = true;
+            m_last_horizontal_field_of_view = command->horizontal_field_of_view;
         }
-        if (((1 << object_header_get(object_index)->object_type) & 1) != 0) {
-            command->flags |= 0x2000;
+        if (((1 << object_header_get(object_index)->type) & _object_mask_biped) != 0) {
+            command->flags |= FLAG(_observer_command_collision_free_pill_bit);
             biped_get_physics_pill_from_definition(object_index, &command->pill_base,
                 &command->pill_height, &command->pill_width);
         }
-        object_get_center_of_mass(first_person_camera_root_object(m_target), &command->parent_position);
-        command->flags |= 0xc01;
+        object_get_center_of_mass(first_person_camera_root_object(m_target_object_index), &command->safe_position);
+        command->flags |= (FLAG(_observer_command_valid_bit) | FLAG(_observer_command_has_safe_position_bit) | FLAG(_observer_command_can_modify_fov_bit));
     }
     observer_validate_camera_command(command);
 }

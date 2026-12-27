@@ -10,8 +10,8 @@ struct s_escape_table
 {
     unsigned short wchar_character;
     unsigned int unicode_character;
-    t_unicode_char_sequence_parser ascii_sequence_parser;
-    t_unicode_sequence_parser wchar_sequence_parser;
+    t_unicode_char_sequence_parser ascii_parser;
+    t_unicode_sequence_parser wchar_parser;
 };
 
 #endif // TEXT_ESCAPE_TABLE_TYPES_H

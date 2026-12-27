@@ -18,7 +18,7 @@ def check():
             "hs_runtime_long_to_boolean", "hs_runtime_object_name_to_object",
             "hs_runtime_object_index_from_name",
             *(name for name in handlers if name.startswith("hs_")),
-            "hs_initialize_type_conversion_table", "hs_cast",
+            "hs_typecasting_table_initialize", "hs_cast",
         ),
     }
     routes = [""] * len(names)
