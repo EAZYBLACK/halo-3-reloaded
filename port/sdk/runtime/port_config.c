@@ -68,6 +68,7 @@ static const char *const k_https_providers[] = { "schannel", "openssl", 0 };
 static const char *const k_renderers[] = { "auto", "vulkan", 0 }; // Direct3D is Windows only
 #define PORT_RENDERER_COMMENT "the graphics API: auto or vulkan (both Vulkan)"
 #endif
+static const char *const k_text_chat_sizes[] = { "small", "normal", "large", "extra_large", 0 };
 static const char *const k_draw_distances[] = { "1", "2", "4", 0 };
 static const char *const k_anisotropies[] = { "0", "4", "8", "16", 0 };
 static const char *const k_antialiasings[] = { "off", "fxaa", "smaa", 0 };
@@ -222,6 +223,11 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
     { k_section_network, "campaign_predicted", "HALO3_CAMPAIGN_PREDICTED", k_kind_flag, 1, 0, 0, 0, "0",
       "beta, for testing: campaign co-op games this PC hosts run each player's own moves at once (the multiplayer netcode)\n"
       "instead of in lockstep, when every player has a build that supports it: 1 on, 0 off" },
+    { k_section_network, "text_chat", "HALO3_TEXT_CHAT", k_kind_flag, 1, 0, 0, 0, "0",
+      "text chat in lobbies and games with other players who have it on: 1 on, 0 off. Its keys are chat_all and chat_team\n"
+      "below" },
+    { k_section_network, "text_chat_size", "HALO3_TEXT_CHAT_SIZE", k_kind_choice, 1, 0, 0, k_text_chat_sizes, "normal",
+      "the size of the text chat: small, normal, large or extra_large" },
     { k_section_network, "modded_maps", "HALO3_MODDED_MAPS", k_kind_flag, 0, 0, 0, 0, "0",
       "allow unsigned maps offline and disable Halo 3 Online and System Link for this launch" },
 #if defined(_WIN32)
@@ -309,7 +315,8 @@ static int exported(int setting)
            setting != PORT_SETTING_DIAGNOSTICS && setting != PORT_SETTING_SHARING_CHOSEN &&
            setting != PORT_SETTING_UPNP && setting != PORT_SETTING_LOBBY_FRIENDS &&
            setting != PORT_SETTING_CAMPAIGN_LEADER &&
-           setting != PORT_SETTING_CAMPAIGN_PREDICTED &&
+           setting != PORT_SETTING_CAMPAIGN_PREDICTED && setting != PORT_SETTING_TEXT_CHAT &&
+           setting != PORT_SETTING_TEXT_CHAT_SIZE &&
 #if defined(_WIN32)
            setting != PORT_SETTING_HTTPS_PROVIDER &&
 #endif
@@ -1114,6 +1121,23 @@ static void bindings_from_preset(void)
         if (!g_config.given[PORT_SETTING_BINDING_FIRST + a])
             normalize_string(PORT_SETTING_BINDING_FIRST + a, port_kbm_action_default(preset, a),
                              g_config.value[PORT_SETTING_BINDING_FIRST + a]);
+    // The text chat's keys are newer than many a halo3.ini: what the file gives to another action stays that action's.
+    for (int chat = PORT_KBM_CHAT_ALL; chat <= PORT_KBM_CHAT_TEAM; chat++) {
+        char *value = g_config.value[PORT_SETTING_BINDING_FIRST + chat];
+        unsigned char codes[PORT_KBM_BINDS], others[PORT_KBM_BINDS];
+        if (g_config.given[PORT_SETTING_BINDING_FIRST + chat] || !port_kbm_parse(value, length_of(value), codes))
+            continue;
+        for (int a = 0; a < PORT_KBM_ACTION_COUNT; a++) {
+            const char *other = g_config.value[PORT_SETTING_BINDING_FIRST + a];
+            if (a == chat || !port_kbm_parse(other, length_of(other), others))
+                continue;
+            for (int i = 0; i < PORT_KBM_BINDS; i++)
+                for (int j = 0; j < PORT_KBM_BINDS; j++)
+                    if (port_kbm_codes_overlap(codes[i], others[j]))
+                        codes[i] = PORT_KBM_NONE;
+        }
+        port_kbm_format(codes, value, PORT_CONFIG_VALUE);
+    }
 }
 
 // The launch set `name` to something other than "1".
@@ -1812,6 +1836,15 @@ PORT_MS_ABI int port_config_coop_4p(void) { return flag_now(PORT_SETTING_COOP_4P
 PORT_MS_ABI int port_config_upnp(void) { return flag_now(PORT_SETTING_UPNP, 1); }
 // Read when a game starts and by its Settings row: no cache needed.
 PORT_MS_ABI int port_config_campaign_leader(void) { return flag_now(PORT_SETTING_CAMPAIGN_LEADER, 0) > 0; }
+PORT_MS_ABI float port_config_text_chat_size(void)
+{
+    char value[PORT_CONFIG_VALUE];
+    config_lock();
+    current(PORT_SETTING_TEXT_CHAT_SIZE, value);
+    config_unlock();
+    return same(value, "small") ? 0.8f : same(value, "large") ? 1.25f : same(value, "extra_large") ? 1.5f : 1.0f;
+}
+PORT_MS_ABI int port_config_text_chat(void) { return flag_now(PORT_SETTING_TEXT_CHAT, 0) > 0; }
 PORT_MS_ABI int port_config_campaign_predicted(void) { return flag_now(PORT_SETTING_CAMPAIGN_PREDICTED, 0) > 0; }
 PORT_MS_ABI int port_config_lobby_friends(void) { return flag_now(PORT_SETTING_LOBBY_FRIENDS, 0); }
 PORT_MS_ABI int port_config_guide_shortcut(void) { return flag_now(PORT_SETTING_GUIDE_SHORTCUT, 0); }

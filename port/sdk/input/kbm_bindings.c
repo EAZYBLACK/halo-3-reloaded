@@ -183,6 +183,9 @@ static const struct {
     [PORT_KBM_PAUSE] = { 0, PORT_KBM_CONTEXT_ALL, PORT_KBM_ROLE_CONTROLLER, PORT_XINPUT_START },
     [PORT_KBM_START_MENU] = { 0, PORT_KBM_CONTEXT_ALL, PORT_KBM_ROLE_CONTROLLER, PORT_XINPUT_START },
     [PORT_KBM_GUIDE] = { 0, PORT_KBM_CONTEXT_ALL, PORT_KBM_ROLE_CONTROLLER, PORT_XINPUT_GUIDE },
+    // no button of the game: they open the text chat (keyboard_mouse.c)
+    [PORT_KBM_CHAT_ALL] = { 0, PORT_KBM_CONTEXT_ALL, PORT_KBM_ROLE_CONTROLLER, 0 },
+    [PORT_KBM_CHAT_TEAM] = { 0, PORT_KBM_CONTEXT_ALL, PORT_KBM_ROLE_CONTROLLER, 0 },
 };
 
 static int valid_action(int action) { return action >= 0 && action < PORT_KBM_ACTION_COUNT; }

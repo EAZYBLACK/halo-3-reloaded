@@ -112,7 +112,9 @@ int port_kbm_codes_overlap(int a, int b);
     X(SCOREBOARD, "scoreboard", "Scoreboard", "tab", "tab")                                                         \
     X(PAUSE, "pause", "Pause Menu", "escape", "escape")                                                             \
     X(START_MENU, "start_menu", "Start Menu", "f1", "f1")                                                           \
-    X(GUIDE, "guide", "Xbox Guide", "home, grave", "home, grave")
+    X(GUIDE, "guide", "Xbox Guide", "home, grave", "home, grave")                                                   \
+    X(CHAT_ALL, "chat_all", "Chat", "t", "t")                                                                       \
+    X(CHAT_TEAM, "chat_team", "Team Chat", "y", "y")
 
 enum port_kbm_action {
 #define PORT_KBM_ENUM(id, key, label, modern, classic) PORT_KBM_##id,

@@ -17,6 +17,7 @@ char *getenv(const char *name);
 #include "guide_ingame.h"
 #include "../input/pointer_viewport.h"
 #include "../input/port_input.h"
+#include "../input/text_chat.h"
 #include "../online/invite.h"
 #include "../runtime/port_runtime.h"
 
@@ -382,10 +383,21 @@ int guide_ingame_rows_shown(unsigned long session, int pane, int *first, int *la
     return found;
 }
 
-int guide_ingame_input(void) { return showing_session() != 0; }
+// (a text chat line being typed takes the window's keys as the guide does: text_chat.h)
+int guide_ingame_input(void) { return showing_session() != 0 || port_text_chat_typing(); }
 
 void guide_ingame_key_action(int key, unsigned long character, int action)
 {
+    if (port_text_chat_typing()) {
+        if (showing_session() != 0) {
+            port_text_chat_cancel(); // the guide opened over it
+        } else if (action != GUIDE_KEY_RELEASED) {
+            if (action == GUIDE_KEY_PRESSED)
+                port_input_note_kbm_activity();
+            port_text_chat_key(key, character, action);
+            return;
+        }
+    }
     // a release always goes (a key pressed before the guide closed, let go after, holds nothing over)
     if (action == GUIDE_KEY_RELEASED || guide_ingame_input()) {
         if (action == GUIDE_KEY_PRESSED)

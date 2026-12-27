@@ -28,6 +28,7 @@
 #include "networking/messages/network_messages_simulation_synchronous.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/simulation_campaign_state.h"
+#include "networking/text_chat.h"
 #endif
 #endif
 #include "networking/transport/transport_security_types.h"
@@ -957,7 +958,8 @@ void c_network_message_handler::handle_channel_message(
     }
     case _network_message_type_test:
 #if !defined(_XBOX) || defined(__clang__)
-        if (network_channel->get_state() == _network_channel_state_connected)
+        if (network_channel->get_state() == _network_channel_state_connected &&
+            !text_chat_receive(network_channel, message_storage_size, &g_network_message_decode_buffer))
             simulation_campaign_state_receive(network_channel, message_storage_size, &g_network_message_decode_buffer);
 #endif
         break;
