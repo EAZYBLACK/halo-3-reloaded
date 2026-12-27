@@ -2348,10 +2348,10 @@ void game_tick()
             object_activation_regions_update();
             objects_update();
             objects_flush_tracked_accelerations();
+            havok_proxies_update();
 #if !defined(_XBOX) || defined(__clang__)
             port_profile_step(&probe, pp_physics);
 #endif
-            havok_proxies_update();
             havok_update();
             havok_proxies_move();
 #if !defined(_XBOX) || defined(__clang__)
@@ -2414,11 +2414,11 @@ void game_tick()
         if ((static_cast<unsigned short>(update.flags) & 1u) != 0u)
             ++game_time_globals->time;
         game_tick_destroy_update(&update);
-    }
 #if !defined(_XBOX) || defined(__clang__)
-    port_profile_step(&probe, pp_none);
-    if (port_profile_enabled()) profile_simulation_load(time);
+        port_profile_step(&probe, pp_none);
+        if (port_profile_enabled()) profile_simulation_load(time);
 #endif
+    }
     main_set_status_value(status_name, 0);
 }
 
