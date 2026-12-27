@@ -29,7 +29,7 @@ def trace(end, kill=0, die=False, vehicle=0, skip=0, peer_gap=0):
 class Training(unittest.TestCase):
     def test_movement(self):
         self.assertEqual(ms.cell((-.1, -5, -1.51)), (-1, -1, -2))
-        _, people, bots, moves, peer = ms.observe(trace(93))
+        _, people, bots, moves, peer, _ = ms.observe(trace(93))
         self.assertEqual(sum(people.values()), 1)
         self.assertEqual(sum(bots.values()), 1)
         self.assertEqual(moves, Counter({((0, 0, 0), (1, 0, 0)): 1}))
@@ -45,6 +45,19 @@ class Training(unittest.TestCase):
                                 (dict(die=True, kill=60), 1)):
             visits = ms.observe(trace(97 if kwargs.get("die") else 153, **kwargs))[0]
             self.assertEqual([v.outcome for v in visits], [outcome])
+
+    def test_break_in_sight(self):
+        def follow(facing=0, reappear=False, missing=False):
+            check = ms.SightBreaks()
+            for t in range(0, 61, 3):
+                sight = t == 0 or (reappear and t == 21)
+                enemy = (7, 67 if sight else 65, -140, 0, 0, facing)
+                check.step(t, (t * .1, 0, 0), () if missing and t == 39 else (enemy,))
+            return sum(check.moves.values())
+        self.assertEqual(follow(), 1)
+        self.assertEqual(follow(facing=127), 0)
+        self.assertEqual(follow(reappear=True), 0)
+        self.assertEqual(follow(missing=True), 0)
 
     def test_support_and_host_isolation(self):
         key, start, end = (320, 11, 0), (-1, 0, 1), (0, 0, 1)
@@ -65,6 +78,13 @@ class Training(unittest.TestCase):
         value_only = {(1, 1, 0): {(1, 0, 0): ms.Prediction(value=40)}}
         with self.assertRaises(ValueError):
             ms.render(value_only, True)
+
+    def test_requires_gain_after_losing_sight(self):
+        counts = Counter(paired=200, human_pick=80, bot_pick=60,
+                         lost=100, lost_human_pick=30, lost_bot_pick=40)
+        self.assertFalse(ms.supported_routes(counts))
+        counts["lost_human_pick"] = 45
+        self.assertTrue(ms.supported_routes(counts))
 
 
 if __name__ == "__main__":
