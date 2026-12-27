@@ -1,0 +1,78 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -26,4 +26,5 @@
+             args = ["--updated"];
+         }
++        if (args is ["--check-dev"]) return DevGame.Check();
+         if (args is ["--check-package"] or ["--check-package", _])
+         {
+--- a/LauncherWindow.cs
++++ b/LauncherWindow.cs
+@@ -50,6 +50,6 @@
+         this.openUri = openUri ?? (uri => Launcher.LaunchUriAsync(uri));
+         this.openFolder = openFolder ?? (folder => Launcher.LaunchDirectoryInfoAsync(folder));
+-        selected = HaloReloaded.Title.For(State.Selected);
+-        Title = "Halo Reloaded";
++        selected = HaloReloaded.Title.Halo3;
++        Title = "Halo Reloaded (Dev)";
+         Icon = Paper.WindowIcon();
+         Width = 1280; Height = 720; MinWidth = 800; MinHeight = 450;
+@@ -220,4 +220,5 @@
+             foreach (var t in engine.Store.Titles)
+             {
++                if (t.Id == Game.Halo3 && !requested && !branchChange) continue;
+                 var slot = State[t];
+                 if ((only != null && t != only) || slot.Install is not { } game) continue;
+@@ -337,7 +338,7 @@
+             if (!active || game == null) continue;
+             double next = 258;
+-            if (VersionKnown(game))
+-            {
+-                string version = game.Version;
++            if (halo || VersionKnown(game))
++            {
++                string version = halo ? "DEV" : game.Version;
+                 var label = Label(version, version.Length > 11 ? 21 : 24, Accent);
+                 label.Width = Math.Clamp(Breadth(label), Math.Clamp(version.Length * 10.4, 40, 135), 180);
+@@ -354,5 +355,5 @@
+             canvas.At(TextButton("Cancel", () => ConfirmCancel(), Gray), 339, 490);
+         }
+-        else if (Installed != null)
++        else if (Installed != null && !halo)
+         {
+             var game = selected;
+@@ -362,5 +363,5 @@
+             canvas.At(CheckGameUpdates(game, slot, () => CheckReleases(true, game), State.Offline), 296, 479);
+         }
+-        string action = Installed == null ? "INSTALL" : Installed.NeedsSetup ? "SET UP" : "PLAY";
++        string action = Installed == null ? "INSTALL" : Installed.NeedsSetup ? "SET UP" : halo ? "PLAY DEV" : "PLAY";
+         canvas.At(Primary(action, PrimaryAction, false, work == null && !launching), 30, 546);
+         canvas.At(Graphic(selected.Key + "-emblem", 208, 94), 1014, 476);
+@@ -444,5 +445,5 @@
+                 crashed = result;
+                 var (t, game) = (selected, Installed!);
+-                damaged = game.Managed && (result.Message.StartsWith("Failed to start", StringComparison.Ordinal) ||
++                damaged = t.Id != Game.Halo3 && game.Managed && (result.Message.StartsWith("Failed to start", StringComparison.Ordinal) ||
+                     await Task.Run(() => InstallTransaction.Damaged(t, game)));
+             }
+--- a/GameLibrary.cs
++++ b/GameLibrary.cs
+@@ -389,15 +389,8 @@
+                 catch (OperationCanceledException) when (limit.IsCancellationRequested) { }
+             }
+-            var command = Store.IsMac ? MacGame.Launch(game, Profiles[t]) : Command.Play(t, game, Profiles[t]);
+             var stopwatch = Stopwatch.StartNew();
+-            var result = await processes.Run(command, (fraction, detail) =>
+-            {
+-                if (t != Title.Halo3 || detail != "HALO3_SHADER_REPAIR") return;
+-                // The bootstrap retries startup once after repairing the shader pack.
+-                // Do not include setup time in the player's game statistics.
+-                if (fraction >= 1) stopwatch.Restart();
+-                else stopwatch.Reset();
+-                preparingShaders?.Invoke(fraction);
+-            }, CancellationToken.None);
++            var result = t == Title.Halo3
++                ? await DevGame.Play(game, Profiles[t])
++                : await processes.Run(Command.Play(t, game, Profiles[t]), null, CancellationToken.None);
+             stopwatch.Stop();
+             if (result.ExitCode == 78)
