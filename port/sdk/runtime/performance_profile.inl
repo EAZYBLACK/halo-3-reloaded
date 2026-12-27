@@ -1,4 +1,4 @@
-// All of these measurements are local and opt-in. No sensor, thread snapshot
+// Detailed profiling stays local. No sensor, thread snapshot
 // or file access on the renderer. Producers publish short completed spans.
 #include "profile_host.h"
 typedef unsigned long long prof_time;

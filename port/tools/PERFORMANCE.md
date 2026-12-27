@@ -1,6 +1,8 @@
 # Reading a performance report
 
-Enable **Settings → Display → Performance Profiling** before playing. It works independently of the overlay and Game Diagnostics. Use **Save Last Match Report** after multiplayer or **Save Last 30 Seconds** for recent frames in any mode. The two files are separate. Only the multiplayer report survives a restart without a manual save. The most recent recorded match can be older than the last game played if recording was off.
+Check **Settings → Display → Performance Profiling** before playing. Beta and dev builds enable it by default when Game Diagnostics is set to Local or Share. Stable builds default to Off. An explicit On or Off overrides the default, even with the overlay hidden. The detailed report stays local until you share the file yourself.
+
+Use **Save Last Match Report** after multiplayer or **Save Last 30 Seconds** for recent frames in any mode. The two files are separate. Only the multiplayer report survives a restart without a manual save. The most recent recorded match can be older than the last game played if recording was off.
 
 ## Finding the cause of a slowdown
 
