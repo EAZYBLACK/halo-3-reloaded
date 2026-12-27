@@ -48,7 +48,7 @@ static port_setting_descriptor k_display_rows[] = {
       "Capture CPU work, waits, scene counts, GPU passes and available system sensors locally. May lower FPS. Enable before playing, then save a report.",
       { "0", "1" }, { "Off", "On" } },
     { PORT_SETTING_PERFORMANCE_OVERLAY, "Performance Overlay",
-      "Show FPS, a frame graph or CPU and GPU timings. The overlay or Game Diagnostics keeps your last multiplayer report locally and 30 seconds of frame details.",
+      "Show FPS, a frame graph or CPU and GPU timings. Any overlay mode enables basic reports. Performance Profiling works with the overlay off.",
       { "off", "fps", "graph", "detailed" }, { "Off", "FPS", "Frame Graph", "Detailed" } },
 };
 

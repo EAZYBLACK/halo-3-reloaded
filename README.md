@@ -128,7 +128,13 @@ After eligible signed-in matches, summaries include match details, combat statis
 
 After a multiplayer match, press **F1** or **Start** and open **Settings → Display**. Choose **Copy Last Match Summary** to paste the numbers into a bug report, or **Save Last Match Report** to attach `performance-match.txt`. The report includes CPU and GPU timings over the match, when the worst frame happened and when the game used the most CPU. Mention what you were doing and where you were on the map.
 
-Turn on **Performance Overlay** or **Settings → Privacy → Game Diagnostics** before playing. Either one enables recording. The game keeps the last recorded multiplayer match locally in `performance-last-match.txt` when you leave the map. You can return to the lobby or restart the game before exporting. Export before finishing another match if you want to keep it. Recording partway through a match gives a partial report. Turning both options off stops recording and discards the unfinished capture.
+For a detailed report, turn on **Settings → Display → Performance Profiling** before playing. You can leave the overlay off. After the match, choose **Save Last Match Report** and attach the file. Turn profiling off when you're done. It can lower FPS, especially on systems where timing individual GPU passes is expensive.
+
+Profiling adds game thread and subsystem CPU times, waits, scene counts, available system readings and GPU work for the slowest frames. The full details are in the file. **Copy Last Match Summary** gives a short overview. [How to interpret the readings](port/tools/PERFORMANCE.md)
+
+The game keeps one recorded multiplayer match locally in `performance-last-match.txt` when you leave the map. You can return to the lobby or restart before exporting. Save it before finishing another recorded match if you want to keep it. Turning on profiling partway through a game only captures the remaining action. A crash before leaving the map can lose the current report.
+
+With profiling off, **Performance Overlay** or **Settings → Privacy → Game Diagnostics** still enables basic timing reports. Turn all three off to stop recording and discard the unfinished capture.
 
 For individual frames in any mode, use **Copy Last 30 Seconds** or **Save Last 30 Seconds** soon after the drop. This window includes menus. Saving writes `performance.txt`. Each export replaces its own previous file and shows the location.
 

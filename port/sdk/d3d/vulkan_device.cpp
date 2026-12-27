@@ -2111,6 +2111,7 @@ long long pipeline_stats_begin()
 
 void pipeline_stats_end(long long started)
 {
+    if (g_perf_active) ++g_perf_frame.pipeline_events;
     PD_ADD(PM_SHADER_BUILDS, 1);
     if (started < 0) {
         const unsigned us = (unsigned)lan_host_microseconds() - (unsigned)(-started);
@@ -2184,9 +2185,14 @@ void frame_trace_present(long long now)
 // A texture conversion's time (HALO3_FRAME_TRACE), from construction to the end of the scope.
 struct s_texture_trace_timer {
     long long started;
-    s_texture_trace_timer() : started(g_frame_trace.on ? frame_stats_now() : 0) {}
+    port_profile_probe probe = {};
+    s_texture_trace_timer() : started(g_frame_trace.on ? frame_stats_now() : 0)
+    {
+        if (g_perf_active) port_profile_step(&probe, pp_textures);
+    }
     ~s_texture_trace_timer()
     {
+        if (probe.zone) port_profile_step(&probe, pp_none);
         if (started != 0) {
             g_frame_trace.textures++;
             g_frame_trace.texture_ms += frame_stats_ms(started, frame_stats_now());
@@ -8975,7 +8981,11 @@ void PORT_MS_ABI port_vk_draw(const s_port_vk_draw *packet, uint64_t dirty_mask,
     const s_draw_geometry draw = { packet, geometry };
     xe_apply_placements();
     g_frame_trace.draws++;
-    if (g_perf_active) port_profile_draw();
+    if (g_perf_active) {
+        ++g_perf_frame.draws;
+        if (indexed) g_perf_frame.indices += count;
+        else g_perf_frame.vertices += count;
+    }
     g_half_pixel_offset = draw->pixel_center_offset != 0.0f;
     ring_ensure_headroom(); // before the draw records anything
     if (g_ui_atlas.upload.count && !ui_atlas_flush())

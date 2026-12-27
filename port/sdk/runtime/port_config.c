@@ -164,7 +164,7 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
     { k_section_display, "performance_profiling", "HALO3_PERFORMANCE_PROFILING", k_kind_flag, 1, 0, 0, 0, "0",
       "Include CPU, waits, workload, GPU passes and available system sensors in local performance reports. Adds overhead." },
     { k_section_display, "performance_overlay", "HALO3_PERFORMANCE_OVERLAY", k_kind_choice, 1, 0, 0,
-      k_performance_modes, "off", "off, fps, graph or detailed. Overlay or Game Diagnostics keeps the last multiplayer report locally and 30 seconds of frame details." },
+      k_performance_modes, "off", "off, fps, graph or detailed. Any overlay mode enables basic reports. Performance Profiling also works with the overlay off." },
     { k_section_audio, "backend", "HALO3_AUDIO_BACKEND", k_kind_text, 0, 0, 0, 0, "auto",
       "auto (the system's sound), null (no sound), pulse, alsa or pipe (Linux), wasapi or winmm (Windows)" },
     { k_section_audio, "speakers", "HALO3_AUDIO_CHANNELS", k_kind_choice, 0, 0, 0, k_audio_channels, "2",

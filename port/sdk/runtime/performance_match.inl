@@ -193,6 +193,7 @@ static char *match_report(void)
         free(report);
         return NULL;
     }
+    profile_summary(report, &len, &deep);
     len += (size_t)snprintf(report + len, bytes - len,
         "\n\nGame CPU is time used by all game threads as a percentage of available logical CPUs.\n"
         "Draw CPU is a subset. GPU runs concurrently. These timings do not add up to frame time.\n"
@@ -292,7 +293,7 @@ static const char *export_match(int save_file)
         unsigned error = port_storage_data_read(last_match, file, match_bytes, &size);
         if (error || size > match_bytes) {
             free(file);
-            return error == 2 ? "No match saved. Enable Performance Overlay or Game Diagnostics and play a multiplayer match."
+            return error == 2 ? "No match saved. Enable Performance Profiling and play a multiplayer match."
                               : "Could not read the last match report.";
         }
         file[size] = 0;

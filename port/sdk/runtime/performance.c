@@ -39,11 +39,13 @@ static unsigned long long map_mode = ~0ull;
 static unsigned long long last_end, cpu_start, last_view;
 static unsigned last_serial, cpu_frames;
 static double cpu_base, process_base;
+static void clear_scene(void);
 
 PORT_MS_ABI void port_perf_map(int map, int mode)
 {
     const unsigned long long pair = ((unsigned long long)(unsigned)mode << 32) | (unsigned)map;
     __atomic_store_n(&map_mode, pair, __ATOMIC_RELAXED);
+    clear_scene();
 }
 
 int port_perf_enabled(void)
@@ -92,6 +94,7 @@ void port_perf_reset(void)
         leave();
     } else {
         // One writer. The next present starts a new history after the reader finishes.
+        switch_profiler(-1);
         last_end = 0;
     }
 }
@@ -160,6 +163,9 @@ static const char *saved_notice(const char *name)
 void port_profile_gpu(unsigned serial, const port_profile_pass *passes, unsigned n, int truncated)
 {
     if (!serial || !n || !port_profile_enabled() || !enter()) return;
+    // A synchronous readback can retire the first command buffer before
+    // the frame presents. Later buffers retire against the saved range.
+    if (serial > last_serial) attach_passes(&submitting, serial, passes, n, truncated);
     if (match.active)
         for (unsigned i = 0; i < pp_hitches; ++i)
             attach_passes(&deep.worst[i], serial, passes, n, truncated);
@@ -219,6 +225,7 @@ void port_perf_present(const port_perf_frame *f)
         clear_history();
         if (port_profile_enabled()) {
             clear_probes();
+            submitting.count = submitting.retired = submitting.last_retired = submitting.truncated = 0;
             memset(&recent_profile, 0, sizeof(recent_profile));
         }
         cpu_start = last_end = now;
@@ -279,11 +286,12 @@ void port_perf_present(const port_perf_frame *f)
     if (live.count < capacity) ++live.count;
     while (live.count && now - recent(&live, live.count - 1)->end >= history_us) --live.count;
     last_end = now;
+    const unsigned first_serial = last_serial + 1;
     last_serial = f->serial;
     live.cap = f->cap;
     live.width = f->width;
     live.height = f->height;
-    collect_profile(s, match.active && !match.stopped && match.baseline, match.start);
+    collect_profile(s, match.active && !match.stopped && match.baseline, match.start, first_serial, f);
     match_frame(s);
     const int mode = port_config_performance_overlay();
     if (mode && now - last_view >= 200000) {
@@ -378,7 +386,7 @@ static const char *save(history *h, const char *head, const profile_recent_log *
 
 PORT_MS_ABI const char *port_perf_export(int save_file)
 {
-    if (!port_perf_enabled()) return "Turn on Performance Overlay, play for a few seconds, then try again.";
+    if (!port_perf_enabled()) return "Turn on Performance Profiling or the overlay, play for a few seconds, then try again.";
     const int snapshot = save_file && port_profile_enabled();
     history *h = (history *)malloc(sizeof(history) + (snapshot ? sizeof(profile_recent_log) : 0));
     if (!h) return "Not enough memory for a performance report.";

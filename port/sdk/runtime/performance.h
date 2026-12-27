@@ -33,6 +33,8 @@ typedef struct {
     const char *api, *gpu;
     unsigned long long begun, submit, ended;
     unsigned begin_us, pipeline_us;
+    unsigned draws, pipeline_events;
+    unsigned long long vertices, indices;
 } port_perf_frame;
 
 int port_perf_enabled(void);
@@ -47,7 +49,6 @@ typedef struct {
 enum { PORT_PROFILE_PASSES = 500 };
 void port_profile_gpu(unsigned serial, const port_profile_pass *passes, unsigned count, int truncated);
 void port_profile_shutdown(void);
-void port_profile_draw(void);
 
 #ifdef __cplusplus
 }

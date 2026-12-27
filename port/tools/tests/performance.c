@@ -21,6 +21,12 @@ unsigned long long port_profile_thread_cpu(unsigned long long *cycles)
 void *port_gpu_thread_start(void (*entry)(void *), void *param) { (void)entry; (void)param; return 0; }
 void port_gpu_thread_join(void *thread) { (void)thread; }
 void port_gpu_thread_set_low_priority(void) {}
+s_port_gpu_monitor *port_gpu_monitor_create(void) { return NULL; }
+void port_gpu_monitor_destroy(s_port_gpu_monitor *m) { (void)m; }
+void port_gpu_monitor_lock(s_port_gpu_monitor *m) { (void)m; }
+void port_gpu_monitor_unlock(s_port_gpu_monitor *m) { (void)m; }
+void port_gpu_monitor_wait(s_port_gpu_monitor *m) { (void)m; }
+void port_gpu_monitor_broadcast(s_port_gpu_monitor *m) { (void)m; }
 void port_profile_host_pause(void) {}
 void port_profile_host_close(void) {}
 void port_profile_host_read(profile_host *h)
@@ -101,6 +107,7 @@ static void present(unsigned serial, unsigned interval, unsigned timed_serial, f
         .pass = timed_serial == 19 ? "depth_pass" : 0, .pass_us = 13250, .pass_draws = 37,
         .width = 1280, .height = 800, .cap = 40, .api = "Vulkan", .gpu = "Test GPU",
         .begun = now - 12000, .submit = now - 2000, .ended = now,
+        .draws = 2, .vertices = 64, .indices = 124, .pipeline_events = 3,
         .begin_us = 1500, .pipeline_us = interval > 50000 ? 3800 : 0
     };
     port_perf_present(&frame);
@@ -281,8 +288,6 @@ int main(void)
         if (i == 5) now += 90000;
         port_profile_step(&p, pp_none);
         port_profile_world((int)i, 140, 9, 28, 236);
-        port_profile_draw();
-        port_profile_draw();
         present(i, 24000, i - 2, 16.0f);
         if (i == 7) {
             const port_profile_pass spans[] = {{"depth_test", 1024, 1024, 8, 18, 3500},
@@ -300,15 +305,55 @@ int main(void)
     CHECK(sensor_reads > 30 && recordings == 4);
     CHECK(strstr(recorded, "Profiled frames 1601") && strstr(recorded, "Frame 115.000 ms"));
     CHECK(strstr(recorded, "draws 2, tick 5") && strstr(recorded, "objects 140, actors 9, active bodies 28, particles 236"));
+    CHECK(strstr(recorded, "Vertices 64, indices 124, pipeline events 3"));
     CHECK(strstr(recorded, "GPU passes 2") && strstr(recorded, "0,depth_test,1024,1024,8,18,3500"));
     CHECK(strstr(recorded, "1,light_test,1280,800,2,36,4500") && strstr(recorded, "ai,1000,500,1000000"));
     CHECK(strstr(recorded, ",75,62,3690,1250,-1,59,-1,-1,0,") && strstr(recorded, ",50.00,50,ai "));
     CHECK(!strstr(recorded, "87654321") && !strstr(recorded, "65432187"));
     CHECK(strstr(port_perf_export(1), "Saved") && !strstr(file, "light_test"));
+    CHECK(strstr(port_perf_match_export(0), "copied") && strstr(clipboard, "Map ID 320"));
+    CHECK(strstr(clipboard, "Largest measured CPU total ai") && strstr(clipboard, "Largest wait total command_wait"));
+    // The first submission retires before present, the second after it.
+    // Keep both lists and reject a duplicate even though a single GPU time
+    // for the entire interval cannot be established.
+    port_perf_match_begin(340);
+    present(1603, 25000, 0, -1);
+    const port_profile_pass first = {"first_buffer", 64, 32, 1, 80, 1440};
+    const port_profile_pass second = {"second_buffer", 128, 64, 2, 40, 2300};
+    port_profile_gpu(1604, &first, 1, 0);
+    present(1605, 200000, 0, -1);
+    port_profile_gpu(1605, &second, 1, 0);
+    port_profile_gpu(1605, &second, 1, 0);
+    present(1606, 20000, 1605, 4.0f);
+    port_perf_match_flush();
+    CHECK(strstr(recorded, "GPU passes 2, submissions 2/2"));
+    CHECK(strstr(recorded, "first_buffer,64,32,1,80,1440,1") && strstr(recorded, "second_buffer,128,64,2,40,2300,2"));
+    CHECK(!strstr(recorded, "light_test") && strstr(recorded, "GPU n/a"));
+    // Long capture, capacity limit on pass lists, unavailable readings.
+    port_perf_match_begin(390);
+    present(1607, 20000, 0, -1);
+    present(1608, 1150000, 0, -1);
+    static port_profile_pass overflow[PORT_PROFILE_PASSES + 1];
+    for (unsigned i = 0; i <= PORT_PROFILE_PASSES; ++i) overflow[i] = first;
+    port_profile_gpu(1608, overflow, PORT_PROFILE_PASSES + 1, 0);
+    for (unsigned i = 1609; i <= 3410; ++i) {
+        present(i, 1000000, 0, -1);
+        port_profile_sample();
+    }
+    port_perf_match_flush();
+    CHECK(strstr(recorded, "Profiled frames 1803") && strstr(recorded, "GPU passes 500 (truncated)"));
+    CHECK(strstr(recorded, "499,first_buffer,") && !strstr(recorded, "500,first_buffer,"));
+    CHECK(strstr(recorded, "GPU passes 0 (unavailable)") && strstr(recorded, "1803150.0,"));
     CHECK(port_config_set(PORT_SETTING_PERFORMANCE_PROFILING, "0") == 1);
     port_perf_reset();
     CHECK(!port_profile_enabled() && !port_perf_enabled());
     CHECK(strstr(port_perf_match_export(1), "Saved") && !strcmp(recorded, exported_match));
+    CHECK(port_config_set(PORT_SETTING_PERFORMANCE_OVERLAY, "fps") == 1);
+    port_perf_match_begin(480);
+    present(1, 25000, 0, -1);
+    present(2, 25000, 0, -1);
+    port_perf_match_flush();
+    CHECK(strstr(recorded, "Map ID 480") && !strstr(recorded, "Profiled frames") && !strstr(recorded, "first_buffer"));
     port_profile_shutdown();
     return 0;
 }

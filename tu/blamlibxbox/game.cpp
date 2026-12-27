@@ -2254,7 +2254,6 @@ static __forceinline void game_tick_destroy_update(simulation_update *update)
         queue->clear();
 }
 
-// @address 0xb37d0 ?game_tick@@YAXXZ
 #if !defined(_XBOX) || defined(__clang__)
 #include "memory/tls_effect_data.h"
 #include "phys/phys_dynamics.h"
@@ -2277,6 +2276,7 @@ static void profile_simulation_load(long tick)
 }
 #endif
 
+// @address 0xb37d0 ?game_tick@@YAXXZ
 void game_tick()
 {
 #if !defined(_XBOX) || defined(__clang__)

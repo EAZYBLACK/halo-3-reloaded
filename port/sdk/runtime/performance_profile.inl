@@ -6,7 +6,7 @@ enum { pp_windows = 900, pp_recent = 31, pp_hitches = 5, pp_report_bytes = 1536 
 static const char *const zone_name[pp_count] = {
     "none", "simulation", "ai", "objects", "physics", "effects", "network", "game_audio",
     "render", "commands", "bots", "render_wait", "command_wait", "gpu_fence", "acquire",
-    "frame_pacing", "lock"
+    "frame_pacing", "lock", "audio_mixer", "textures"
 };
 
 typedef struct {
@@ -20,7 +20,8 @@ typedef struct {
 typedef struct {
     zone_sum zones[pp_count];
     scene_load scene;
-    unsigned draws;
+    unsigned draws, pipeline_events;
+    prof_time vertices, indices;
 } profile_work;
 typedef struct {
     prof_time id, birth;
@@ -28,7 +29,11 @@ typedef struct {
 } thread_delta;
 typedef struct {
     prof_time end, duration;
+    int game_tenths;
     int cpu_busy, gpu_busy, cpu_mhz, gpu_mhz, cpu_c, gpu_c, thermal, cpu_limit, gpu_limit;
+} profile_gauges;
+typedef struct {
+    profile_gauges data;
     unsigned count, truncated;
     thread_delta threads[profile_thread_limit];
 } profile_reading;
@@ -36,14 +41,15 @@ typedef struct {
     prof_time end, duration;
     unsigned frames, max_frame;
     profile_work work;
-    profile_reading system;
+    profile_gauges system;
     unsigned top_alias, top_us;
 } profile_period;
 typedef struct {
     prof_time end;
-    unsigned serial, interval, count;
+    unsigned first, serial, interval, count, retired, last_retired;
     int truncated;
     profile_work work;
+    unsigned submission[PORT_PROFILE_PASSES];
     port_profile_pass passes[PORT_PROFILE_PASSES];
 } profile_hitch;
 typedef struct {
@@ -59,6 +65,7 @@ typedef struct {
 } profile_match_log;
 typedef struct {
     profile_period period;
+    profile_reading reading;
     profile_hitch worst;
 } profile_second;
 typedef struct {
@@ -69,9 +76,11 @@ static profile_work pending_work;
 static unsigned char work_busy, sensor_busy;
 static unsigned profiling, generation, sensor_stop;
 static void *sensor_worker;
+static s_port_gpu_monitor *sensor_monitor;
 static profile_reading latest;
 static profile_match_log deep;
 static profile_recent_log recent_profile;
+static profile_hitch submitting;
 
 static void pp_lock_data(unsigned char *lock)
 {
@@ -79,6 +88,14 @@ static void pp_lock_data(unsigned char *lock)
 }
 static void pp_unlock_data(unsigned char *lock) { __atomic_clear(lock, __ATOMIC_RELEASE); }
 PORT_MS_ABI int port_profile_enabled(void) { return (int)__atomic_load_n(&profiling, __ATOMIC_ACQUIRE); }
+
+static void clear_scene(void)
+{
+    if (!port_profile_enabled()) return;
+    pp_lock_data(&work_busy);
+    pending_work.scene = (scene_load){0};
+    pp_unlock_data(&work_busy);
+}
 
 PORT_MS_ABI void port_profile_step(port_profile_probe *p, unsigned zone)
 {
@@ -113,19 +130,12 @@ PORT_MS_ABI void port_profile_world(int tick, int objects, int actors, int bodie
     pp_unlock_data(&work_busy);
 }
 
-// Draw calls and presents run on the recording thread.
-void port_profile_draw(void)
-{
-    if (port_profile_enabled()) __atomic_fetch_add(&pending_work.draws, 1u, __ATOMIC_RELAXED);
-}
-
 static void clear_probes(void)
 {
     pp_lock_data(&work_busy);
     __atomic_add_fetch(&generation, 1u, __ATOMIC_RELAXED);
     memset(pending_work.zones, 0, sizeof(pending_work.zones));
     pending_work.scene = (scene_load){0};
-    __atomic_store_n(&pending_work.draws, 0u, __ATOMIC_RELAXED);
     pp_unlock_data(&work_busy);
 }
 
@@ -134,6 +144,7 @@ static void read_sensors(profile_host *h)
     memset(h, 0, sizeof(*h));
     h->cpu_mhz = h->gpu_mhz = h->cpu_c = h->gpu_c = h->thermal = h->cpu_limit = h->gpu_limit = h->gpu_busy = -1;
     port_profile_host_read(h);
+    h->process_ms = port_gpu_process_cpu_ms();
 }
 
 // Match both TID and birth to avoid attributing a recycled thread ID to the
@@ -142,13 +153,17 @@ static void publish_sensors(const profile_host *a, const profile_host *b, prof_t
                             unsigned *aliases, unsigned *next_alias)
 {
     if (end <= begin) return;
-    profile_reading r = {.end = end, .duration = end - begin, .cpu_busy = -1, .gpu_busy = b->gpu_busy,
+    profile_reading r = {.data = {.end = end, .duration = end - begin, .game_tenths = -1,
+        .cpu_busy = -1, .gpu_busy = b->gpu_busy,
         .cpu_mhz = b->cpu_mhz, .gpu_mhz = b->gpu_mhz, .cpu_c = b->cpu_c, .gpu_c = b->gpu_c,
-        .thermal = b->thermal, .cpu_limit = b->cpu_limit, .gpu_limit = b->gpu_limit,
+        .thermal = b->thermal, .cpu_limit = b->cpu_limit, .gpu_limit = b->gpu_limit},
         .truncated = a->truncated || b->truncated};
+    const unsigned cores = port_gpu_cpu_count();
+    if (cores && a->process_ms >= 0 && b->process_ms >= a->process_ms)
+        r.data.game_tenths = (int)((b->process_ms - a->process_ms) * 1e6 / (end - begin) / cores + 0.5);
     if (a->system_total && b->system_total > a->system_total && b->system_busy >= a->system_busy) {
         const prof_time total = b->system_total - a->system_total, used = b->system_busy - a->system_busy;
-        if (used <= total) r.cpu_busy = (int)(100.0 * used / total + 0.5);
+        if (used <= total) r.data.cpu_busy = (int)(100.0 * used / total + 0.5);
     }
     unsigned new_aliases[profile_thread_limit] = {0};
     for (unsigned i = 0; i < b->count; ++i) {
@@ -199,31 +214,57 @@ static void profile_worker(void *unused)
     port_gpu_thread_set_low_priority();
     while (!__atomic_load_n(&sensor_stop, __ATOMIC_ACQUIRE)) {
         port_profile_sample();
+        if (!port_profile_enabled()) {
+            port_profile_sample(); // close any drivers opened before a concurrent opt-out
+            port_gpu_monitor_lock(sensor_monitor);
+            while (!port_profile_enabled() && !__atomic_load_n(&sensor_stop, __ATOMIC_ACQUIRE))
+                port_gpu_monitor_wait(sensor_monitor);
+            port_gpu_monitor_unlock(sensor_monitor);
+        }
         port_profile_host_pause();
     }
     port_profile_sample();
 }
 
+static void wake_sampler(void)
+{
+    if (!sensor_monitor) return;
+    port_gpu_monitor_lock(sensor_monitor);
+    port_gpu_monitor_broadcast(sensor_monitor);
+    port_gpu_monitor_unlock(sensor_monitor);
+}
+
 static void switch_profiler(int on)
 {
+    // If a reader is copying the recent ring, clear it on the next activation.
+    if (on < 0) {
+        __atomic_store_n(&profiling, 0u, __ATOMIC_RELEASE);
+        return;
+    }
     if (port_profile_enabled() == on) return;
     __atomic_store_n(&profiling, 0u, __ATOMIC_RELEASE);
     clear_probes();
     pp_lock_data(&sensor_busy);
-    latest.end = 0;
+    latest.data.end = 0;
+    submitting.count = submitting.retired = submitting.last_retired = submitting.truncated = 0;
     pp_unlock_data(&sensor_busy);
     memset(&recent_profile, 0, sizeof(recent_profile));
     if (on) {
         __atomic_store_n(&profiling, 1u, __ATOMIC_RELEASE);
-        if (!sensor_worker) sensor_worker = port_gpu_thread_start(profile_worker, NULL);
+        if (!sensor_monitor) sensor_monitor = port_gpu_monitor_create();
+        if (!sensor_worker && sensor_monitor) sensor_worker = port_gpu_thread_start(profile_worker, NULL);
+        else wake_sampler();
     }
 }
 
 void port_profile_shutdown(void)
 {
-    switch_profiler(0);
+    __atomic_store_n(&profiling, 0u, __ATOMIC_RELEASE);
     __atomic_store_n(&sensor_stop, 1u, __ATOMIC_RELEASE);
+    wake_sampler();
     if (sensor_worker) port_gpu_thread_join(sensor_worker);
+    if (sensor_monitor) port_gpu_monitor_destroy(sensor_monitor);
+    sensor_monitor = NULL;
     sensor_worker = NULL;
     __atomic_store_n(&sensor_stop, 0u, __ATOMIC_RELEASE);
 }
@@ -241,15 +282,18 @@ static void merge_work(profile_work *a, const profile_work *b)
         if (from->thread) to->thread = from->thread;
     }
     a->draws += b->draws;
+    a->vertices += b->vertices;
+    a->indices += b->indices;
+    a->pipeline_events += b->pipeline_events;
 }
 
 static void add_reading(profile_match_log *log, profile_period *period, const profile_reading *r)
 {
-    if (!r->end || r->end <= log->last_sensor) return;
-    log->last_sensor = r->end;
+    if (!r->data.end || r->data.end <= log->last_sensor) return;
+    log->last_sensor = r->data.end;
     log->overflow |= r->truncated;
     log->sensor_samples++;
-    period->system = *r;
+    period->system = r->data;
     period->top_alias = period->top_us = 0;
     for (unsigned i = 0; i < r->count; ++i) {
         const thread_delta *t = &r->threads[i];
@@ -258,9 +302,9 @@ static void add_reading(profile_match_log *log, profile_period *period, const pr
         if (j == profile_thread_limit) { log->overflow = 1; continue; }
         if (j == log->nthreads) log->threads[log->nthreads++].alias = t->alias;
         profile_total *total = &log->threads[j];
-        total->duration += r->duration;
+        total->duration += r->data.duration;
         total->cpu += t->us;
-        unsigned pct = (unsigned)(100.0 * t->us / r->duration + 0.5);
+        unsigned pct = (unsigned)(100.0 * t->us / r->data.duration + 0.5);
         if (pct > total->peak) total->peak = pct;
         for (unsigned z = 1; z < pp_count; ++z)
             if (period->work.zones[z].thread == t->id) total->roles |= 1u << z;
@@ -291,12 +335,23 @@ static void add_period(profile_period *a, const profile_period *b)
 static void store_hitch(profile_hitch *list, unsigned capacity, const sample *s, const profile_work *work)
 {
     profile_hitch *slot = list;
-    for (unsigned i = 1; i < capacity; ++i) if (list[i].interval < slot->interval) slot = &list[i];
+    for (unsigned i = 0; i < capacity; ++i) {
+        if (list[i].interval && list[i].end / 1000000 == s->end / 1000000) { slot = &list[i]; break; }
+        if (list[i].interval < slot->interval) slot = &list[i];
+    }
     if (slot->interval >= s->interval) return;
     slot->interval = s->interval;
-    slot->serial = s->serial;
+    slot->first = submitting.first;
+    slot->serial = submitting.serial;
     slot->end = s->end;
-    slot->count = slot->truncated = 0;
+    slot->count = submitting.count;
+    slot->truncated = submitting.truncated;
+    slot->retired = submitting.retired;
+    slot->last_retired = submitting.last_retired;
+    if (slot->count) {
+        memcpy(slot->passes, submitting.passes, slot->count * sizeof(*slot->passes));
+        memcpy(slot->submission, submitting.submission, slot->count * sizeof(*slot->submission));
+    }
     slot->work = *work;
 }
 
@@ -321,20 +376,27 @@ static void add_profile_frame(profile_period *p, const sample *s, const profile_
     merge_work(&p->work, work);
 }
 
-static void collect_profile(const sample *s, int playing, prof_time match_start)
+static void collect_profile(const sample *s, int playing, prof_time match_start, unsigned first, const port_perf_frame *f)
 {
     if (!port_profile_enabled()) return;
+    submitting.first = first;
+    submitting.serial = f->serial;
     profile_work work;
     pp_lock_data(&work_busy);
     memcpy(work.zones, pending_work.zones, sizeof(work.zones));
     work.scene = pending_work.scene;
+    if (work.scene.observed > s->end) work.scene.observed = 0;
     memset(pending_work.zones, 0, sizeof(pending_work.zones));
     pp_unlock_data(&work_busy);
-    work.draws = __atomic_exchange_n(&pending_work.draws, 0u, __ATOMIC_RELAXED);
+    work.draws = f->draws;
+    work.indices = f->indices;
+    work.vertices = f->vertices;
+    work.pipeline_events = f->pipeline_events;
     prof_time second = s->end / 1000000;
     profile_second *recent = &recent_profile.seconds[second % pp_recent];
     if (recent->period.end / 1000000 != second) {
         memset(&recent->period, 0, sizeof(recent->period));
+        recent->reading.data.end = 0;
         recent->worst.interval = 0;
     }
     add_profile_frame(&recent->period, s, &work);
@@ -357,23 +419,51 @@ static void collect_profile(const sample *s, int playing, prof_time match_start)
         add_profile_frame(p, s, &work);
         store_hitch(deep.worst, pp_hitches, s, &work);
     }
+    submitting.count = submitting.retired = submitting.last_retired = submitting.truncated = 0;
     if (!__atomic_test_and_set(&sensor_busy, __ATOMIC_ACQUIRE)) {
-        if (latest.end && latest.end <= s->end && latest.end > recent->period.system.end &&
-            s->end - latest.end < 2000000) {
-            recent->period.system = latest;
+        if (latest.data.end && latest.data.end <= s->end && latest.data.end > recent->reading.data.end &&
+            s->end - latest.data.end < 2000000) {
+            recent->reading = latest;
             pp_unlock_data(&sensor_busy);
-            if (p && recent->period.system.end - recent->period.system.duration >= match_start)
-                add_reading(&deep, p, &recent->period.system);
+            if (p && recent->reading.data.end - recent->reading.data.duration >= match_start)
+                add_reading(&deep, p, &recent->reading);
         } else pp_unlock_data(&sensor_busy);
     }
 }
 
 static void attach_passes(profile_hitch *h, unsigned serial, const port_profile_pass *passes, unsigned n, int truncated)
 {
-    if (!h->interval || h->serial != serial || h->count) return;
-    h->truncated = truncated || n > PORT_PROFILE_PASSES;
-    h->count = n > PORT_PROFILE_PASSES ? PORT_PROFILE_PASSES : n;
-    memcpy(h->passes, passes, h->count * sizeof(*passes));
+    if (h != &submitting && (!h->interval || serial < h->first || serial > h->serial)) return;
+    if (serial <= h->last_retired) return;
+    h->last_retired = serial;
+    ++h->retired;
+    h->truncated |= truncated || n > PORT_PROFILE_PASSES - h->count;
+    if (n > PORT_PROFILE_PASSES - h->count) n = PORT_PROFILE_PASSES - h->count;
+    memcpy(h->passes + h->count, passes, n * sizeof(*passes));
+    for (unsigned i = 0; i < n; ++i) h->submission[h->count++] = serial;
+}
+
+// A short hint for clipboard users. Never call a large elapsed span CPU cost.
+static void profile_summary(char *report, size_t *len, const profile_match_log *log)
+{
+    if (!log->frames) return;
+    profile_work total = {0};
+    for (unsigned i = 0; i < log->count; ++i) merge_work(&total, &log->periods[i].work);
+    unsigned cpu = 0, wait = 0;
+    for (unsigned i = 1; i < pp_count; ++i) {
+        if ((i >= pp_wait_render && i <= pp_lock)) {
+            if (total.zones[i].wall > total.zones[wait].wall) wait = i;
+        } else if (total.zones[i].cpu > total.zones[cpu].cpu) cpu = i;
+    }
+    char text[230], busy[54] = "n/a", waiting[54] = "n/a";
+    if (cpu) snprintf(busy, sizeof(busy), "%s %.1f ms", zone_name[cpu], total.zones[cpu].cpu / 1000.0);
+    if (wait) snprintf(waiting, sizeof(waiting), "%s %.1f ms", zone_name[wait], total.zones[wait].wall / 1000.0);
+    int n = snprintf(text, sizeof(text), "\nProfiled %u frames | Largest measured CPU total %s | Largest wait total %s | %u thread samples",
+                     log->frames, busy, waiting, log->sensor_samples);
+    if (n > 0 && (size_t)n < sizeof(text) && *len + (size_t)n < PORT_CLIPBOARD_MAX - 1) {
+        memcpy(report + *len, text, (size_t)n + 1);
+        *len += (size_t)n;
+    }
 }
 
 // Serialize into the existing manual report. All sections use relative times
@@ -415,23 +505,25 @@ static int append_profile(char *report, size_t bytes, size_t *length, const prof
     PP_WRITE("\nTimeline in milliseconds. Latest sensor sample per window. -1 means unavailable. System GPU is a device or busiest-engine reading and can differ from the game adapter.\n"
         "Windows CPU MHz is a processor average and CPU limit is an OS frequency cap. Linux uses CPU0 and package throttle counter changes.\n"
         "Thermal state on macOS is 0 nominal through 3 critical. GPU limit is a thermal slowdown or critical alarm where supported.\n"
-        "Scene counts are the most recent simulation snapshot at the slowest frame in the window. Draws are window totals.\n"
-        "end_ms,frames,peak_ms,draws,tick,objects,actors,active_bodies,particles,sensor_end_ms,system_cpu_pct,system_gpu_pct,cpu_mhz,gpu_mhz,cpu_c,gpu_c,thermal_state,cpu_limit,gpu_limit,hottest_thread,one_core_pct");
+        "Scene counts use the last completed simulation snapshot at the slowest frame. Draw requests, elements and pipeline events are window totals.\n"
+        "end_ms,frames,peak_ms,draws,vertices,indices,pipeline_events,tick,objects,actors,active_bodies,particles,sensor_end_ms,sensor_window_ms,game_cpu_pct,system_cpu_pct,system_gpu_pct,cpu_mhz,gpu_mhz,cpu_c,gpu_c,thermal_state,cpu_limit,gpu_limit,hottest_thread,one_core_pct");
     for (unsigned z = 1; z < pp_count; ++z) PP_WRITE(",%s_cpu_ms,%s_wall_ms", zone_name[z], zone_name[z]);
     PP_WRITE("\n");
     for (unsigned i = 0; i < log->count; ++i) {
         const profile_period *p = &log->periods[i];
         scene_load c = p->work.scene;
         if (!c.observed) c.tick = c.objects = c.actors = c.bodies = c.particles = -1;
-        PP_WRITE("%.1f,%u,%.3f,%u,%d,%d,%d,%d,%d,", (p->end - start) / 1000.0, p->frames, p->max_frame / 1000.0,
-                 p->work.draws, c.tick, c.objects, c.actors, c.bodies, c.particles);
-        const profile_reading *r = &p->system;
+        PP_WRITE("%.1f,%u,%.3f,%u,%.0f,%.0f,%u,%d,%d,%d,%d,%d,", (p->end - start) / 1000.0, p->frames, p->max_frame / 1000.0,
+                 p->work.draws, (double)p->work.vertices, (double)p->work.indices, p->work.pipeline_events,
+                 c.tick, c.objects, c.actors, c.bodies, c.particles);
+        const profile_gauges *r = &p->system;
         if (r->end && r->end >= start) {
-            PP_WRITE("%.1f,%d,%d,%d,%d,%d,%d,%d,%d,%d,", (r->end - start) / 1000.0,
+            PP_WRITE("%.1f,%.1f,%.1f,%d,%d,%d,%d,%d,%d,%d,%d,%d,", (r->end - start) / 1000.0,
+                     r->duration / 1000.0, r->game_tenths < 0 ? -1.0 : r->game_tenths / 10.0,
                      r->cpu_busy, r->gpu_busy, r->cpu_mhz, r->gpu_mhz, r->cpu_c, r->gpu_c, r->thermal, r->cpu_limit, r->gpu_limit);
             if (p->top_alias) PP_WRITE("T%u,%.2f", p->top_alias, 100.0 * p->top_us / r->duration);
             else PP_WRITE(",");
-        } else PP_WRITE(",,,,,,,,,,,");
+        } else PP_WRITE(",,,,,,,,,,,,,");
         for (unsigned z = 1; z < pp_count; ++z) {
             const zone_sum *work = &p->work.zones[z];
             if (!work->calls) PP_WRITE(",,");
@@ -440,7 +532,7 @@ static int append_profile(char *report, size_t bytes, size_t *length, const prof
         }
         PP_WRITE("\n");
     }
-    PP_WRITE("\nSlow frames. Passes are in submission order and can overlap. Missing lists include pending, split or unsupported GPU submissions.\n");
+    PP_WRITE("\nSlowest frames from up to five distinct seconds. Passes can overlap. Pending or unsupported submissions may be missing.\n");
     for (unsigned i = 0; i < pp_hitches; ++i) {
         const profile_hitch *h = &log->worst[i];
         if (!h->interval || h->end < start) continue;
@@ -450,6 +542,8 @@ static int append_profile(char *report, size_t bytes, size_t *length, const prof
             PP_WRITE("tick %d (%.2f ms old), objects %d, actors %d, active bodies %d, particles %d\n",
                 c->tick, (h->end - c->observed) / 1000.0, c->objects, c->actors, c->bodies, c->particles);
         else PP_WRITE("scene n/a\n");
+        PP_WRITE("Vertices %.0f, indices %.0f, pipeline events %u\n", (double)h->work.vertices,
+                 (double)h->work.indices, h->work.pipeline_events);
         PP_WRITE("stage,wall_us,cpu_us,cycles\n");
         for (unsigned j = 1; j < pp_count; ++j) {
             const zone_sum *z = &h->work.zones[j];
@@ -460,11 +554,14 @@ static int append_profile(char *report, size_t bytes, size_t *length, const prof
             if (z->cycles) PP_WRITE("%.0f", (double)z->cycles);
             PP_WRITE("\n");
         }
-        PP_WRITE("GPU passes %u%s\n", h->count, h->truncated ? " (truncated)" : !h->count ? " (unavailable)" : "");
-        if (h->count) PP_WRITE("index,kind,width,height,format,draws,gpu_us\n");
+        const unsigned expected = h->serial - h->first + 1;
+        PP_WRITE("GPU passes %u%s, submissions %u/%u\n", h->count, h->truncated ? " (truncated)" :
+                 !h->count ? " (unavailable)" : h->retired != expected ? " (partial)" : "", h->retired, expected);
+        if (h->count) PP_WRITE("index,kind,width,height,format,draws,gpu_us,submission\n");
         for (unsigned j = 0; j < h->count; ++j) {
             const port_profile_pass *v = &h->passes[j];
-            PP_WRITE("%u,%.48s,%u,%u,%u,%u,%u\n", j, v->kind ? v->kind : "unknown", v->width, v->height, v->format, v->draws, v->us);
+            PP_WRITE("%u,%.48s,%u,%u,%u,%u,%u,%u\n", j, v->kind ? v->kind : "unknown", v->width, v->height, v->format, v->draws, v->us,
+                     h->submission[j] - h->first + 1);
         }
     }
 #undef PP_WRITE
@@ -484,8 +581,7 @@ static int append_recent(char *report, size_t bytes, size_t *len, const profile_
         profile_period *p = &log->periods[log->count++];
         *p = sec->period;
         log->frames += p->frames;
-        if (p->system.end > log->last_sensor && p->system.end >= begin) add_reading(log, p, &sec->period.system);
-        else p->system.end = 0;
+        if (sec->reading.data.end >= begin) add_reading(log, p, &sec->reading);
         profile_hitch *min = log->worst;
         for (unsigned i = 1; i < pp_hitches; ++i)
             if (log->worst[i].interval < min->interval) min = &log->worst[i];

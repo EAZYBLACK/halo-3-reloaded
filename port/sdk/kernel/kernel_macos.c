@@ -15,6 +15,7 @@
 #include "storage.h"
 #include "xapi_io.h"
 #include "../runtime/port_runtime.h"
+#include "../../../include/main/port_profile.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -139,8 +140,10 @@ void PORT_MS_ABI RtlEnterCriticalSection(void *section)
         cs->recursion++;
         return;
     }
+    port_profile_probe contention = {0};
     unsigned int zero = 0;
     if (!__atomic_compare_exchange_n(&cs->state, &zero, 1u, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED)) {
+        port_profile_step(&contention, pp_lock);
         if (cs->spin_count != 0u) {
             unsigned int spins = cs->spin_count;
             do {
@@ -162,6 +165,7 @@ void PORT_MS_ABI RtlEnterCriticalSection(void *section)
 acquired:
     __atomic_store_n(&cs->owner, self, __ATOMIC_RELAXED);
     cs->recursion = 1;
+    if (contention.zone) port_profile_step(&contention, pp_none);
 }
 void PORT_MS_ABI RtlLeaveCriticalSection(void *section)
 {

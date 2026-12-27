@@ -38,16 +38,25 @@ typedef struct { unsigned index, max, current, limit, max_idle, idle; } power_in
 typedef struct { char *name; struct { unsigned status; double value; } data; } counter_item;
 static struct {
     int tried;
-    void *power, *pdh, *query, *counter;
+    void *power, *pdh, *query, *counter, *gdi;
     unsigned (*read_power)(unsigned, void *, unsigned, void *, unsigned);
     unsigned (*collect)(void *);
     unsigned (*get)(void *, unsigned, unsigned *, unsigned *, counter_item *);
     unsigned (*close)(void *);
+    int (*enumerate)(void *);
+    int (*query_adapter)(void *);
+    int (*close_adapter)(const unsigned *);
 } sensors;
 
 static void sensors_open(void)
 {
     sensors.tried = 1;
+    sensors.gdi = host_LoadLibraryExA("gdi32.dll", 0, 0x800);
+    if (sensors.gdi) {
+        sensors.enumerate = (__typeof__(sensors.enumerate))host_GetProcAddress(sensors.gdi, "D3DKMTEnumAdapters2");
+        sensors.query_adapter = (__typeof__(sensors.query_adapter))host_GetProcAddress(sensors.gdi, "D3DKMTQueryAdapterInfo");
+        sensors.close_adapter = (__typeof__(sensors.close_adapter))host_GetProcAddress(sensors.gdi, "D3DKMTCloseAdapter");
+    }
     sensors.power = host_LoadLibraryExA("powrprof.dll", 0, 0x800);
     if (sensors.power)
         sensors.read_power = (__typeof__(sensors.read_power))host_GetProcAddress(sensors.power, "CallNtPowerInformation");
@@ -65,6 +74,39 @@ static void sensors_open(void)
     if (!open || !add || !sensors.collect || !sensors.get || !sensors.close || open(NULL, 0, &sensors.query)) return;
     if (add(sensors.query, "\\GPU Engine(*)\\Utilization Percentage", 0, &sensors.counter))
         sensors.counter = NULL;
+}
+
+// WDDM 2.4+ performance data. Do not mix temperatures or clocks from two
+// devices. Query node zero (normally the graphics engine) on a single adapter.
+static void adapter_readings(profile_host *out)
+{
+#ifdef _WIN64
+    if (!sensors.enumerate || !sensors.query_adapter || !sensors.close_adapter) return;
+    struct adapter { unsigned handle, luid_lo, luid_hi, sources, precise; } adapters[16] = {0};
+    struct { unsigned count; struct adapter *list; } enumeration = {16, adapters};
+    if (sensors.enumerate(&enumeration)) return;
+    int mhz = -1, degrees = -1, reporting = 0;
+    for (unsigned i = 0; i < enumeration.count && i < 16; ++i) {
+        if (!adapters[i].handle) continue;
+        struct { unsigned ordinal, physical; p_time hz, max, oc; unsigned voltage[3]; p_time latency; } node = {0};
+        struct { unsigned physical; p_time memory[3], bandwidth[2]; unsigned fan, power, deci_c; unsigned char state; } perf = {0};
+        _Static_assert(sizeof(node) == 56 && sizeof(perf) == 64, "WDDM performance data layout");
+        struct { unsigned handle, type; void *data; unsigned size; } query = {adapters[i].handle, 61, &node, sizeof(node)};
+        int clock = -1, temp = -1;
+        if (!sensors.query_adapter(&query) && node.hz >= 1000000 && node.hz < 20000000000ull)
+            clock = (int)(node.hz / 1000000);
+        query.type = 62;
+        query.data = &perf;
+        query.size = sizeof(perf);
+        if (!sensors.query_adapter(&query) && perf.deci_c && perf.deci_c < 1500)
+            temp = (int)(perf.deci_c / 10);
+        sensors.close_adapter(&adapters[i].handle);
+        if (clock > 0 || temp > 0) { ++reporting; mhz = clock; degrees = temp; }
+    }
+    if (reporting == 1) { out->gpu_mhz = mhz; out->gpu_c = degrees; }
+#else
+    (void)out;
+#endif
 }
 
 // PDH exposes one item per process per engine. Sum within the same physical
@@ -110,6 +152,7 @@ void port_profile_host_read(profile_host *out)
         if (info[0].max && info[0].limit) out->cpu_limit = info[0].limit < info[0].max;
     }
     nv_sample(out);
+    if (out->gpu_mhz < 0 && out->gpu_c < 0) adapter_readings(out);
     if (out->gpu_busy < 0) out->gpu_busy = engine_usage();
     p_time idle, k, u;
     if (host_GetSystemTimes(&idle, &k, &u)) {
@@ -138,6 +181,7 @@ void port_profile_host_close(void)
     if (sensors.query && sensors.close) sensors.close(sensors.query);
     if (sensors.pdh) host_FreeLibrary(sensors.pdh);
     if (sensors.power) host_FreeLibrary(sensors.power);
+    if (sensors.gdi) host_FreeLibrary(sensors.gdi);
     memset(&sensors, 0, sizeof(sensors));
     nv_close();
 }

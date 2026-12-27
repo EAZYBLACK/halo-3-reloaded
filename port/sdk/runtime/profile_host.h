@@ -6,6 +6,7 @@ typedef struct {
 } profile_thread;
 typedef struct {
     unsigned long long system_busy, system_total;
+    double process_ms;
     // -1 if unavailable. Thermal pressure is an OS warning level, not a temperature.
     int cpu_mhz, gpu_mhz, cpu_c, gpu_c, thermal, cpu_limit, gpu_limit, gpu_busy;
     unsigned count, truncated;
