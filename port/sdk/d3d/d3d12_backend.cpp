@@ -622,6 +622,7 @@ enum e_report {
     k_report_vertex_buffer,
     k_report_layout,
     k_report_chunks,
+    k_report_image_buffer,
 };
 
 // A driver allocation that failed for lack of memory (s_gpu_stats::memory_failures): the frontend then gives back the
@@ -3332,11 +3333,16 @@ void copy_image_to_buffer(s_d3d12 *d, s_image *image, uint32_t level, uint32_t l
     ID3D12GraphicsCommandList *list = recording_list(d, "gpu_cmd_copy_image_to_buffer");
     if (list == 0 || image == 0 || buffer == 0 || width == 0 || height == 0)
         return;
-    uint32_t block_width, block_height, block_bytes;
-    if (image->aspect != k_aspect_color ||
-        !gpu_format_block_info(image->internal_format, &block_width, &block_height, &block_bytes)) {
-        log_text(d, "d3d12: gpu_cmd_copy_image_to_buffer from a %s image it cannot copy from",
-                 gpu_format_name(image->desc.format));
+    // A depth and stencil image: its depth, 4 bytes a texel (D24: the low 24 bits), as Vulkan copies it. Direct3D 12 copies
+    // depth only as whole subresources.
+    const bool depth = (image->aspect & k_aspect_depth) != 0;
+    uint32_t block_width = 1, block_height = 1, block_bytes = 4;
+    if (depth ? x != 0 || y != 0 || level != 0 || width != image->desc.width ||
+                    height != image->desc.height
+              : !gpu_format_block_info(image->internal_format, &block_width, &block_height, &block_bytes)) {
+        if (report_once(d, k_report_image_buffer))
+            log_text(d, "d3d12: gpu_cmd_copy_image_to_buffer from a %s image it cannot copy from",
+                     gpu_format_name(image->desc.format));
         return;
     }
     if (d->rendering)
@@ -3345,16 +3351,17 @@ void copy_image_to_buffer(s_d3d12 *d, s_image *image, uint32_t level, uint32_t l
     image_state(d, image, D3D12_RESOURCE_STATE_COPY_SOURCE);
     const uint32_t pitch = (width + block_width - 1u) / block_width * block_bytes;
     const uint32_t rows = (height + block_height - 1u) / block_height;
-    const DXGI_FORMAT format = format_of(image->internal_format).format;
+    const DXGI_FORMAT format = depth ? DXGI_FORMAT_R32_TYPELESS : format_of(image->internal_format).format;
     const uint32_t copy_width = align_up(width, block_width), copy_height = align_up(height, block_height);
     const D3D12_TEXTURE_COPY_LOCATION source = texture_location(image, subresource(image, level, layer, 0));
-    const D3D12_BOX box = { (UINT)x, (UINT)y, 0, (UINT)x + copy_width, (UINT)y + copy_height, 1 };
+    const D3D12_BOX region = { (UINT)x, (UINT)y, 0, (UINT)x + copy_width, (UINT)y + copy_height, 1 };
+    const D3D12_BOX *box = depth ? 0 : &region;
     if (footprint_placeable(d, offset, pitch, block_bytes)) {
         buffer_state(d, buffer, k_list_frame, D3D12_RESOURCE_STATE_COPY_DEST);
         flush_barriers(d, list);
         const D3D12_TEXTURE_COPY_LOCATION destination =
             buffer_location(buffer, offset, format, copy_width, copy_height, pitch);
-        list->lpVtbl->CopyTextureRegion(list, &destination, 0, 0, 0, &source, &box);
+        list->lpVtbl->CopyTextureRegion(list, &destination, 0, 0, 0, &source, box);
     } else {
         // tight rows at any offset (as Vulkan writes them): through a scratch buffer of 256-byte rows
         const uint32_t aligned = align_up(pitch, D3D12_TEXTURE_DATA_PITCH_ALIGNMENT);
@@ -3365,7 +3372,7 @@ void copy_image_to_buffer(s_d3d12 *d, s_image *image, uint32_t level, uint32_t l
         flush_barriers(d, list);
         const D3D12_TEXTURE_COPY_LOCATION destination =
             buffer_location(scratch, 0, format, copy_width, copy_height, aligned);
-        list->lpVtbl->CopyTextureRegion(list, &destination, 0, 0, 0, &source, &box);
+        list->lpVtbl->CopyTextureRegion(list, &destination, 0, 0, 0, &source, box);
         buffer_state(d, scratch, k_list_frame, D3D12_RESOURCE_STATE_COPY_SOURCE);
         buffer_state(d, buffer, k_list_frame, D3D12_RESOURCE_STATE_COPY_DEST);
         flush_barriers(d, list);
