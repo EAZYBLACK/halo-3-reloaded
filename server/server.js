@@ -1857,24 +1857,32 @@ function withholdCredit(match, mine) {
 }
 
 const didNothing = (p) => !p.kills && !p.assists && p.score <= 0 && !Object.keys(p.medals).length;
-function noteIdlePlayers(players, t) {
+function noteIdlePlayers(players, game, t) {
+    const view = skillViewForIndex(game.xlast, game.ranked);
     for (const p of players) {
         if (!didNothing(p))
             continue;
+        // Several sessions can still have this player's closing write. Replaying an older one
+        // would restore its pre-match counters and rating over progress from subsequent games.
+        let session, latest;
         for (const m of matches.values()) {
-            const rec = m.stats && m.stats.get(p.xuid);
-            if (!rec || rec.idle || !rec.skill || !rec.skill.finished || rec.matchNo !== m.matchNo || !rec.closed ||
-                t - rec.closed > IDLE_RESULT_MS)
-                continue; // not a matchmaking match this player has just finished
-            rec.idle = true;
-            const mine = stats.get(p.xuid);
-            if (mine)
-                withholdCredit(rec, mine);
-            rateMatch(m, p.xuid);
-            saveStats();
-            log('idle:', JSON.stringify(accounts.get(p.xuid).gamertag),
-                'did nothing all match (no kill, assist, score or medal): no EXP, win or rating from it');
+            const rec = m.stats.get(p.xuid);
+            if (rec && rec.skill && rec.closed && (!latest || rec.closed > latest.closed)) {
+                session = m;
+                latest = rec;
+            }
         }
+        if (!latest || latest.idle || !latest.skill.finished || latest.matchNo !== session.matchNo ||
+            t - latest.closed > IDLE_RESULT_MS || latest.skill.view !== view)
+            continue;
+        latest.idle = true;
+        const mine = stats.get(p.xuid);
+        if (mine)
+            withholdCredit(latest, mine);
+        rateMatch(session, p.xuid);
+        saveStats();
+        log('idle:', JSON.stringify(accounts.get(p.xuid).gamertag),
+            'did nothing all match (no kill, assist, score or medal): no EXP, win or rating from it');
     }
 }
 
@@ -1903,6 +1911,10 @@ const isSkillView = (viewId) => viewId > 0xFFFE0000 && viewId <= 0xFFFF0020 && (
 // indexes 20 and 30 swap theirs (0x21 and 0x17: online_statistics_xenon.cpp); its ratings are 0xFFFx0000 + index + 1
 function skillViewOf(playlistView, ranked) {
     const xlast = playlistView === 2 ? 0 : playlistView === 0x21 ? 20 : playlistView === 0x17 ? 30 : playlistView - 3;
+    return skillViewForIndex(xlast, ranked);
+}
+
+function skillViewForIndex(xlast, ranked) {
     return (ranked ? 0xFFFF0000 : 0xFFFE0000) + xlast + 1;
 }
 
@@ -4178,6 +4190,7 @@ function parseGameResult(body) {
         map: blfText(description, 285, 32, le),
         playlist: blfText(options, 14, 32, le),
         ranked: !!(options && options[78]),
+        xlast: options && options[80], // matchmaking_options.xlast_index in the game's mpmo chunk
         teams: !!(description && description[12]),
         players: [],
     };
@@ -4350,9 +4363,11 @@ function routeGameResult(body, ip) {
     log('game result:', JSON.stringify(game.map), JSON.stringify(game.playlist || 'custom game'), 'for',
         known.map((p) => JSON.stringify(accounts.get(p.xuid).gamertag)).join(', '),
         ...(game.seconds === null ? [] : ['(' + game.seconds + ' s)']));
-    if (game.playlist)
+    // Custom games count towards the career, but have no matchmaking result to correct.
+    if (game.playlist) {
         keepResultFile(game, body, t);
-    noteIdlePlayers(known, t);
+        noteIdlePlayers(known, game, t);
+    }
     return null;
 }
 
