@@ -10592,11 +10592,20 @@ static bool apple_sync_active()
 #endif
 }
 
+// Whether the backend's GPU frame time is the GPU's work alone, as the pacer's delay needs. Direct3D 11 / 10 and OpenGL
+// send a frame's commands while the CPU still records it: their timestamps span the recording too, and a delay sized by
+// them grows the next measurement, up to the pacer's 50 ms a frame.
+static bool jit_gpu_time_known()
+{
+    const uint32_t kind = g_gpu->caps.kind;
+    return kind != k_gpu_backend_d3d11 && kind != k_gpu_backend_d3d10 && kind != k_gpu_backend_gl;
+}
+
 static gpu_result submit_present_frame(bool readback)
 {
     const uint32_t fps = port_vk_frame_rate();
     if (g_perf_active) g_perf_frame.cap = fps;
-    const bool active = !readback && !g_swapchain_fifo &&
+    const bool active = !readback && !g_swapchain_fifo && jit_gpu_time_known() &&
                         __atomic_load_n(&g_record.jit_active, __ATOMIC_ACQUIRE) != 0;
     const bool single_submit = g_record.jit_last_frame_serial != 0 &&
                                g_frame_serial == g_record.jit_last_frame_serial + 1u;
