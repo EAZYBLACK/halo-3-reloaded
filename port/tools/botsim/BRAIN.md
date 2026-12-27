@@ -2,6 +2,26 @@
 
 The new on-foot policy (2) is on by default. To compare, set HALO3_BOT_BRAIN in the game process environment before launch; it is read once. 0 keeps the earlier policy. 1 keeps it too and evaluates shadow bids. Anything else is 2. Scripted journey tests and vehicle control retain their existing decisions.
 
+## Where it is in the code
+
+A bot's turn is one page: `bot_play_turn` in `mp_bots.cpp`. It takes the steps below in order, 30 times a second. Each step has a file of its own, `mp_bots_step_<name>.inl`. What the steps find out and hand on is in `s_bot_now` (`mp_bots_now.inl`), with a line on every value. What a bot remembers from one tick to the next is in `s_bot_brain`.
+
+| Step | What it settles |
+| --- | --- |
+| begin | Is it alive, what is in its hands, how hurt is it |
+| look, track | Who is in view, what the motion tracker showed, and who the target is |
+| objective | What the game, the team or a teammate asks of it, and whether that or the fight comes first |
+| survive | Where to fight from, and breaking off a losing fight |
+| pickup | A weapon or equipment worth going over to |
+| choose | Everything it could do now, and which of it wins. Ends with one destination |
+| travel, route | What happens on the way, and the way itself |
+| aim, turn | Where to look, and turning there as a hand on a stick does |
+| steer, unstick, avoid, air, edge | Which way to push the stick, and everything that can change that |
+| act | Trigger, melee, grenades, equipment, reloading, changing weapon |
+| report | The logs and the finished set of inputs |
+
+To move code about without changing how bots play, use `repeat.py` (LAB.md, "The same match again"): the old and the new build must play the same match tick for tick.
+
 ## What changes
 
 In active mode the goal, tactical method and current movement intent have separate lifetimes. A player keeps their strategy across a change of unit on the same side. Their tactical target and movement commitments must be revalidated. Round, team and player identity changes clear the strategic context. Role and threat changes, a new score, carrying an objective or entering the final 15 seconds can prompt a review. A routine strategy change normally takes 20 to 40 seconds, depending on patience.
