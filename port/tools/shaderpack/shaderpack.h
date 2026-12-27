@@ -1,6 +1,6 @@
 // port/tools/shaderpack: what its files share (main.cpp: options and the pack helpers; map.cpp: the .map reader;
 // microcode.cpp: the retail shaders; xenos.cpp: the version 3 pack; dxil.cpp: the version 4 pack; dxbc.cpp: its
-// Direct3D 11 form; spawn.cpp: running DXC / spirv-opt).
+// Direct3D 11 form; glsl.cpp: its OpenGL form; spawn.cpp: running DXC / spirv-opt).
 #ifndef PORT_TOOLS_SHADERPACK_SHADERPACK_H
 #define PORT_TOOLS_SHADERPACK_SHADERPACK_H
 
@@ -36,6 +36,7 @@ struct Options {
     bool dxil;           // --dxil: the version 4 pack, the retail microcode translated to HLSL and compiled to DXIL
     Str dxil_work;       // --dxil-work DIR
     bool dxbc;           // --dxbc: the Direct3D 11 pack, as --dxil compiled to shader model 5.0 DXBC (dxbc.cpp)
+    bool glsl;           // --glsl: the OpenGL pack, as --dxil with GLSL 3.30 text for modules (glsl.cpp)
     bool out_given;
     bool progress; // --progress: emit "PROGRESS <0..100> <message>" lines for GUI launchers
 };
@@ -248,6 +249,7 @@ struct Dxil_Compile_Pool {
     Str dxc_version;
     Str work;
     bool dxbc; // --dxbc: shader model 5.0 through D3DCompile (dxbc.cpp)
+    bool glsl; // --glsl: GLSL text (glsl.cpp)
 };
 
 // ---- dxbc.cpp ----
@@ -261,5 +263,17 @@ Str dxbc_profile(Str profile);
 Str dxbc_check_container(Slice<u8> code);
 void dxbc_compile_module(Dxil_Compile_Pool *pool, isize i);
 Str dxbc_compiler_error();
+
+// ---- glsl.cpp ----
+
+static const u32 GLSL_FORMAT = 0x4C534C47; // "GLSL" little-endian (shader_pack.h SHADER_PACK_MODULE_FORMAT_GLSL)
+
+// The Direct3D 12 module text as GLSL 3.30 without its #version line (a heap string), or false and *err.
+bool glsl_module(Str text, Str profile, Str *out, Str *err);
+Str glsl_helper_rect_gs(u32 locations);
+Str glsl_helper_point_gs();
+Str glsl_helper_tess_vs();
+Str glsl_helper_tess_tcs();
+void glsl_compile_module(Dxil_Compile_Pool *pool, isize i);
 
 #endif

@@ -2,12 +2,13 @@
       "id": "renderer",
       "label": "Renderer",
       "group": "Display",
-      "help": "Auto tries Vulkan first. Direct3D 11 and 12 are experimental. Initial shader setup can take several minutes and gameplay may stutter.",
+      "help": "Auto tries Vulkan first. Direct3D 11, Direct3D 12 and OpenGL are experimental. Initial shader setup can take several minutes and gameplay may stutter.",
       "choices": [
         { "label": "Auto", "set": { "display/renderer": "auto" } },
         { "label": "Vulkan", "set": { "display/renderer": "vulkan" } },
         { "label": "Direct3D 12", "set": { "display/renderer": "d3d12" } },
-        { "label": "Direct3D 11", "set": { "display/renderer": "d3d11" } }
+        { "label": "Direct3D 11", "set": { "display/renderer": "d3d11" } },
+        { "label": "OpenGL", "set": { "display/renderer": "opengl" } }
       ],
       "defaults": { "display/renderer": "auto" }
     },

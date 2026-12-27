@@ -60,13 +60,13 @@ static const char *const k_sections[k_section_count] = { "display", "audio", "ne
 static const char *const k_window_modes[] = { "windowed", "borderless", "fullscreen", 0 };
 static const char *const k_vsync_modes[] = { "auto", "1", "0", 0 };
 #if defined(_WIN32)
-static const char *const k_renderers[] = { "auto", "vulkan", "d3d12", "d3d11", 0 };
+static const char *const k_renderers[] = { "auto", "vulkan", "d3d12", "d3d11", "opengl", 0 };
 static const char *const k_https_providers[] = { "schannel", "openssl", 0 };
-#define PORT_RENDERER_COMMENT "the graphics API: auto (Vulkan), vulkan, d3d12 (Direct3D 12) or d3d11 (Direct3D 11);\n" \
-                              "the game uses Vulkan when Direct3D cannot start"
+#define PORT_RENDERER_COMMENT "the graphics API: auto (Vulkan), vulkan, d3d12 (Direct3D 12), d3d11 (Direct3D 11) or\n" \
+                              "opengl (OpenGL 3.1 or later); the game uses Vulkan when the one asked for cannot start"
 #else
-static const char *const k_renderers[] = { "auto", "vulkan", 0 }; // Direct3D is Windows only
-#define PORT_RENDERER_COMMENT "the graphics API: auto or vulkan (both Vulkan)"
+static const char *const k_renderers[] = { "auto", "vulkan", "opengl", 0 }; // Direct3D is Windows only
+#define PORT_RENDERER_COMMENT "the graphics API: auto (Vulkan), vulkan or opengl (OpenGL 3.1 or later)"
 #endif
 static const char *const k_text_chat_sizes[] = { "small", "normal", "large", "extra_large", 0 };
 static const char *const k_draw_distances[] = { "1", "2", "4", 0 };
@@ -1203,6 +1203,10 @@ static void find_shader_pack(const char *exe_directory, const char *data_directo
     dxil |= find_pack_file("HALO3_SHADER_PACK_DXBC", k_dxbc_names, 1, exe_directory, data_directory,
                            "Direct3D 11 shader pack");
 #endif
+    // the OpenGL renderer's GLSL pack (shaderpack --glsl), found the same way
+    static const char *const k_glsl_names[] = { "halo3_shaders_glsl.pack" };
+    dxil |= find_pack_file("HALO3_SHADER_PACK_GLSL", k_glsl_names, 1, exe_directory, data_directory,
+                           "OpenGL shader pack");
     // The renderer handles shaders/ in the effective data directory. Keep the Vulkan path automatic here
     // so it can try halo3_shaders.abi6.pack before falling back to the managed ABI 5 pack.
     const char *data_override = port_config_host_getenv("HALO3_DATA");
@@ -1215,7 +1219,7 @@ static void find_shader_pack(const char *exe_directory, const char *data_directo
                        data_directory, "shader pack"))
         return;
     if (dxil) {
-        port_write_error("port: config: no Vulkan shader pack found (halo3_shaders_xenos.pack): Direct3D only\n");
+        port_write_error("port: config: no Vulkan shader pack found (halo3_shaders_xenos.pack): Direct3D or OpenGL only\n");
         return;
     }
     port_write_error("port: config: no shader pack found (halo3_shaders_xenos.pack beside the executable");

@@ -26,9 +26,15 @@ const s_backend_entry k_backends[] = {
 #if defined(_WIN32)
     { k_gpu_backend_d3d12, "d3d12", "pipeline_cache_d3d12.bin", "HALO3_SHADER_PACK_DXIL", d3d12_gpu_backend_create },
     { k_gpu_backend_d3d11, "d3d11", "pipeline_cache_d3d11.bin", "HALO3_SHADER_PACK_DXBC", d3d11_gpu_backend_create },
+    { k_gpu_backend_gl, "gl", "pipeline_cache_gl.bin", "HALO3_SHADER_PACK_GLSL", gl_gpu_backend_create },
 #else
     { k_gpu_backend_d3d12, "d3d12", "pipeline_cache_d3d12.bin", "HALO3_SHADER_PACK_DXIL", 0 },
     { k_gpu_backend_d3d11, "d3d11", "pipeline_cache_d3d11.bin", "HALO3_SHADER_PACK_DXBC", 0 },
+#if defined(__linux__)
+    { k_gpu_backend_gl, "gl", "pipeline_cache_gl.bin", "HALO3_SHADER_PACK_GLSL", gl_gpu_backend_create },
+#else
+    { k_gpu_backend_gl, "gl", "pipeline_cache_gl.bin", "HALO3_SHADER_PACK_GLSL", 0 },
+#endif
 #endif
 };
 
@@ -125,17 +131,19 @@ uint32_t gpu_renderer_requested(void)
         return k_gpu_renderer_auto;
     if (equals_ignoring_case(text, "vulkan"))
         return k_gpu_renderer_vulkan;
+    if (equals_ignoring_case(text, "opengl"))
+        return k_gpu_renderer_gl;
 #if defined(_WIN32)
     if (equals_ignoring_case(text, "d3d12"))
         return k_gpu_renderer_d3d12;
     if (equals_ignoring_case(text, "d3d11"))
         return k_gpu_renderer_d3d11;
-    port_write_error("renderer: HALO3_RENDERER is not auto, vulkan, d3d12 or d3d11; using auto\n");
+    port_write_error("renderer: HALO3_RENDERER is not auto, vulkan, d3d12, d3d11 or opengl; using auto\n");
 #else
     if (equals_ignoring_case(text, "d3d12") || equals_ignoring_case(text, "d3d11"))
         port_write_error("renderer: Direct3D is Windows only; using Vulkan\n");
     else
-        port_write_error("renderer: HALO3_RENDERER is not auto or vulkan; using auto\n");
+        port_write_error("renderer: HALO3_RENDERER is not auto, vulkan or opengl; using auto\n");
 #endif
     return k_gpu_renderer_auto;
 }
@@ -169,6 +177,17 @@ uint32_t gpu_backend_candidates(uint32_t request, uint32_t *out_kinds)
             out_kinds[count++] = k_gpu_backend_d3d12;
         if (have_d3d11)
             out_kinds[count++] = k_gpu_backend_d3d11;
+        return count;
+    }
+    if (request == k_gpu_renderer_gl) {
+        const s_backend_entry *gl = backend_entry(k_gpu_backend_gl);
+        uint32_t count = 0;
+        if (gl != 0 && gl->create != 0)
+            out_kinds[count++] = k_gpu_backend_gl;
+        else
+            port_write_error("renderer: HALO3_RENDERER=opengl asked for, but the OpenGL renderer is not in this build\n");
+        if (gpu_renderer_fallback_allowed())
+            out_kinds[count++] = k_gpu_backend_vulkan;
         return count;
     }
     if (request == k_gpu_renderer_d3d11) {

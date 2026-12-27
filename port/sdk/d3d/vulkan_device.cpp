@@ -6526,6 +6526,7 @@ const char *module_format_name(uint32_t format)
 {
     return format == SHADER_PACK_MODULE_FORMAT_DXIL ? "DXIL"
          : format == SHADER_PACK_MODULE_FORMAT_DXBC ? "DXBC"
+         : format == SHADER_PACK_MODULE_FORMAT_GLSL ? "GLSL"
          : format == SHADER_PACK_MODULE_FORMAT_SPIRV ? "SPIR-V" : "unknown";
 }
 
@@ -7108,7 +7109,7 @@ int PORT_MS_ABI port_vulkan_device_startup(unsigned int back_buffer_width, unsig
                 port_write_error(module_format_name(shader_pack_module_format(g_pack)));
                 port_write_error(" modules, this renderer takes ");
                 port_write_error(module_format_name(g_gpu->caps.shader_module_format));
-                port_write_error(" (HALO3_SHADER_PACK, HALO3_SHADER_PACK_DXIL or HALO3_SHADER_PACK_DXBC)\n");
+                port_write_error(" (HALO3_SHADER_PACK, HALO3_SHADER_PACK_DXIL, HALO3_SHADER_PACK_DXBC or HALO3_SHADER_PACK_GLSL)\n");
                 why = "the shader pack is for another renderer";
             } else if (const char *rect_error = xe_rectangle_pack_error(g_pack, g_gpu->caps, rect_tess)) {
                 why = rect_error;
@@ -7117,6 +7118,11 @@ int PORT_MS_ABI port_vulkan_device_startup(unsigned int back_buffer_width, unsig
                     log_text(rect_error);
                     port_write_error("\n");
                 }
+            } else if (kind == k_gpu_backend_gl && g_window && i + 1u < kind_count &&
+                       gpu_surface_create(g_gpu, (uint32_t)port_window_system(), port_window_native_display(),
+                                          (uintptr_t)port_window_native_window()) != k_gpu_ok) {
+                // (a window takes one pixel format for good, which may not be the contexts'; the surface is made again below)
+                why = "the window cannot be drawn to";
             } else if (abi6 && !gpu_fp_supports_xenos_abi6(vk)) {
                 why = "the device lacks ABI 6 buffer address or descriptor indexing support";
             } else {
@@ -7619,6 +7625,11 @@ void PORT_MS_ABI port_vk_record_release(void)
 {
     if (record_remote() && record_owner())
         __atomic_store_n(&g_record.owner, 0u, __ATOMIC_RELEASE);
+#if defined(_WIN32) || defined(__linux__) // (the systems with an OpenGL backend)
+    // OpenGL's context belongs to one thread: the next owner waits for it otherwise
+    if (g_gpu != 0 && g_gpu->caps.kind == k_gpu_backend_gl)
+        gl_gpu_release_thread(g_gpu);
+#endif
 }
 
 // A CPU writer can reuse a movie plane or a dynamic buffer after its D3D
@@ -16389,7 +16400,7 @@ void prewarm_start()
     // Saved pipeline keys (observed, replayed per map by the workers): Vulkan, and Direct3D 12, whose pipeline state
     // objects are whole compiles a first draw would otherwise wait for (pso_get may run on any thread).
     if (g_gpu->caps.kind == k_gpu_backend_vulkan || g_gpu->caps.kind == k_gpu_backend_d3d12 ||
-        g_gpu->caps.kind == k_gpu_backend_d3d11) {
+        g_gpu->caps.kind == k_gpu_backend_d3d11 || g_gpu->caps.kind == k_gpu_backend_gl) {
         g_xe_link_layout_monitor = port_gpu_monitor_create();
         if (g_xe_link_layout_monitor != 0)
             xe_key_cache_load();
@@ -16859,10 +16870,15 @@ bool xe_key_resolve_formats(s_gpu_graphics_state &state)
     return true;
 }
 
+// OpenGL's programs do not hold the draw state (op_graphics_state_static_key keeps the topology alone), so a key that
+// was observed with pipeline libraries, whose cull / depth / stencil state is missing, is as good as a whole one.
+bool xe_keys_without_state() { return g_gpu->caps.kind == k_gpu_backend_gl; }
+
 // Both exact-pack files and the portable seed go through the same device, state
 // and shader checks. Only a successful lookup of the entire key can serve a draw.
 void xe_queue_replay(s_xe_pipeline_key key, bool monolithic)
 {
+    monolithic |= xe_keys_without_state();
     if ((!g_xe_libraries_on && !monolithic) || !xe_key_resolve_formats(key.state))
         return;
     if (g_xe_dynamic_state && monolithic)
@@ -16946,7 +16962,7 @@ void xe_queue_portable_seed()
         s_entry e;
         memcpy(&e, entries + i * sizeof(e), sizeof(e));
         const bool monolithic = (e.kind & k_xe_key_monolithic) != 0;
-        if ((!g_xe_libraries_on && !monolithic) || e.state >= counts[1])
+        if ((!g_xe_libraries_on && !monolithic && !xe_keys_without_state()) || e.state >= counts[1])
             continue;
         s_xe_pipeline_key key = {};
         key.kind = e.kind & ~k_xe_key_monolithic;
@@ -17040,7 +17056,8 @@ void xe_key_cache_load()
 {
     g_xe_key_pack = xe_key_pack_signature();
     const char *api = g_gpu->caps.kind == k_gpu_backend_d3d12 ? ".d3d12" :
-                      g_gpu->caps.kind == k_gpu_backend_d3d11 ? ".d3d11" : "";
+                      g_gpu->caps.kind == k_gpu_backend_d3d11 ? ".d3d11" :
+                      g_gpu->caps.kind == k_gpu_backend_gl ? ".gl" : "";
     const bool legacy_keys = !*api && shader_pack_xenos_abi_version(g_pack) == XE_ABI_VERSION;
     snprintf(g_xe_key_file, sizeof(g_xe_key_file), "pipeline_keys%s.abi%u.%08x.bin", api,
              shader_pack_xenos_abi_version(g_pack), shader_pack_table_crc(g_pack));
@@ -17114,6 +17131,10 @@ void xe_key_cache_load()
     }
     free(file);
     xe_replay_index_shaders();
+    // OpenGL: only the keys of shaders the game registers (the loading map's). A program is compiled from text and its
+    // binary kept: all of them would take minutes and hundreds of megabytes.
+    if (xe_keys_without_state() && g_xe_shader_registered != 0)
+        g_prewarm.replay_head = g_xe_replay.count;
     // Keep Vulkan's background seed walk. Registered map shaders take priority.
     // Direct3D builds only promoted or requested keys when the index is available.
     if (g_gpu->caps.kind != k_gpu_backend_vulkan && g_xe_shader_registered)

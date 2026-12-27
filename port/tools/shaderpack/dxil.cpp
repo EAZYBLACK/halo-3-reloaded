@@ -127,6 +127,10 @@ void dxil_compile_module(Dxil_Compile_Pool *pool, isize i) {
         dxbc_compile_module(pool, i);
         return;
     }
+    if (pool->glsl) {
+        glsl_compile_module(pool, i);
+        return;
+    }
     // the cache key: DXC's version, the flags, the profile, the entry point and the source, NUL-separated
     Buf key_text = {};
     key_text.str(pool->dxc_version);
@@ -203,6 +207,8 @@ void dxil_compile_module(Dxil_Compile_Pool *pool, isize i) {
     write_entire_file(cache_path, data.data, data.len);
 }
 
+const char *api_name(bool dxbc, bool glsl) { return glsl ? "OpenGL" : dxbc ? "Direct3D 11" : "Direct3D 12"; }
+
 void dxil_compile_worker(Dxil_Compile_Pool *pool) {
     isize total = pool->modules.len;
     for (;;) {
@@ -216,7 +222,7 @@ void dxil_compile_worker(Dxil_Compile_Pool *pool) {
             isize pct = 20 + (d * 75) / total;
             isize prev = atomic_load(&pool->last_pct);
             if (pct > prev && atomic_cas(&pool->last_pct, prev, pct)) {
-                outfln("PROGRESS %d Compiling Direct3D %s shaders (%d / %d)...", pct, pool->dxbc ? "11" : "12", d, total);
+                outfln("PROGRESS %d Compiling %s shaders (%d / %d)...", pct, api_name(pool->dxbc, pool->glsl), d, total);
                 out_flush();
             }
         } else if (d % 100 == 0 || d == total) {
@@ -282,13 +288,14 @@ void dxil_build(Microcode_Set *mc, isize maps) {
     pool.set = mc;
     pool.results.resize(n);
     bool dxbc = opts.dxbc;
-    const char *tag = dxbc ? "--dxbc" : "--dxil";
+    bool glsl = opts.glsl;
+    const char *tag = glsl ? "--glsl" : dxbc ? "--dxbc" : "--dxil";
     if (dxbc) {
         Str e = dxbc_compiler_error();
         if (e.n > 0) fail("%s", e);
     }
     if (opts.progress) {
-        outfln("PROGRESS 15 Translating Direct3D %s shaders...", dxbc ? "11" : "12");
+        outfln("PROGRESS 15 Translating %s shaders...", api_name(dxbc, glsl));
         out_flush();
     }
     run_threads(jobs, dxil_translate_worker, &pool);
@@ -331,8 +338,8 @@ void dxil_build(Microcode_Set *mc, isize maps) {
                  r.module, r.spv_module);
     }
     isize translated = modules.list.len;
-    isize tess_vs = modules.add(xenos::hlsl_helper_tess_vs(), S("vs_6_0"), S("main"), S("tessellation VS"));
-    isize tess_hs = modules.add(xenos::hlsl_helper_tess_hs(), S("hs_6_0"), S("main"), S("tessellation HS"));
+    isize tess_vs = modules.add(glsl ? glsl_helper_tess_vs() : xenos::hlsl_helper_tess_vs(), S("vs_6_0"), S("main"), S("tessellation VS"));
+    isize tess_hs = modules.add(glsl ? glsl_helper_tess_tcs() : xenos::hlsl_helper_tess_hs(), S("hs_6_0"), S("main"), S("tessellation HS"));
     Array<u32> rect_masks = {};
     for (Dxil_Result &r : pool.results) {
         if (r.meta.model != xenos::Model_Vertex) continue;
@@ -342,21 +349,23 @@ void dxil_build(Microcode_Set *mc, isize maps) {
     Buf rect_table = {};
     for (u32 mask : rect_masks) {
         Str text, err;
-        if (!xenos::hlsl_helper_rect_gs(mask, &text, &err) || err.n > 0) fail("rectangle-list GS %08x: %s", mask, err);
+        if (glsl) text = glsl_helper_rect_gs(mask);
+        else if (!xenos::hlsl_helper_rect_gs(mask, &text, &err) || err.n > 0) fail("rectangle-list GS %08x: %s", mask, err);
         rect_table.put32(mask);
         rect_table.put32((u32)modules.add(text, S("gs_6_0"), S("main"), afmt("rectangle-list GS %08x", mask)));
     }
-    isize point_gs = modules.add(xenos::hlsl_helper_point_gs(), S("gs_6_0"), S("main"), S("point-sprite GS"));
-    // Direct3D 11 has no root signature
-    isize root_sig = dxbc ? -1 : modules.add(xenos::hlsl_root_signature(), S("rootsig_1_1"), S("XE_ROOT_SIGNATURE"), S("root signature"));
+    isize point_gs = modules.add(glsl ? glsl_helper_point_gs() : xenos::hlsl_helper_point_gs(), S("gs_6_0"), S("main"), S("point-sprite GS"));
+    // Direct3D 11 and OpenGL have no root signature
+    isize root_sig = dxbc || glsl ? -1 : modules.add(xenos::hlsl_root_signature(), S("rootsig_1_1"), S("XE_ROOT_SIGNATURE"), S("root signature"));
     outfln("shaderpack %s: %d shaders translated by both backends in %s (metadata and module grouping agree): %d translated modules + %d helpers",
            tag, n, duration_str(translate_time), translated, modules.list.len - translated);
     for (Dxil_Result &r : pool.results) r.spirv.free_all();
 
     // compile
     Str work = opts.dxil_work;
-    static const char *const subs[3] = {"hlsl", "dxil", "cache"};
+    static const char *const subs[4] = {"hlsl", "dxil", "cache", "glsl"};
     for (const char *sub : subs) {
+        if (glsl != str_eq(S(sub), "glsl")) continue;
         Str d = afmt("%s/%s", work, sub);
         if (!path_exists(d)) make_directory_all(d);
         if (!path_exists(d)) fail("cannot create %s", d);
@@ -365,7 +374,8 @@ void dxil_build(Microcode_Set *mc, isize maps) {
     cpool.modules = modules.list.slice();
     cpool.work = work;
     cpool.dxbc = dxbc;
-    cpool.dxc_version = dxbc ? S("d3dcompiler_47") : tool_version(opts.dxc);
+    cpool.glsl = glsl;
+    cpool.dxc_version = glsl ? S("glsl.cpp") : dxbc ? S("d3dcompiler_47") : tool_version(opts.dxc);
     i64 t1 = time_tick();
     run_threads(jobs, dxil_compile_worker, &cpool);
     outfln("");
@@ -374,7 +384,7 @@ void dxil_build(Microcode_Set *mc, isize maps) {
     Map<Str, isize> profiles = {};
     for (isize mi = 0; mi < modules.list.len; mi++) {
         Dxil_Module &m = modules.list[mi];
-        if (m.error.n == 0) m.error = dxbc ? dxbc_check_container(m.code) : dxil_check_container(&m);
+        if (m.error.n == 0 && !glsl) m.error = dxbc ? dxbc_check_container(m.code) : dxil_check_container(&m);
         if (m.error.n > 0) {
             cfailed += 1;
             errfln("COMPILE FAIL module %d (%s, %s, %s/hlsl/%d.hlsl): %s", mi, m.label, m.profile, work, mi, m.error);
@@ -384,7 +394,7 @@ void dxil_build(Microcode_Set *mc, isize maps) {
         profiles[m.profile] += 1;
     }
     outfln("shaderpack %s: %d / %d modules compiled clean by %s (%d from the cache) in %s on %d workers", tag,
-           modules.list.len - cfailed, modules.list.len, dxbc ? S("d3dcompiler_47.dll") : opts.dxc, cached, duration_str(compile_time), jobs);
+           modules.list.len - cfailed, modules.list.len, glsl ? S("glsl.cpp") : dxbc ? S("d3dcompiler_47.dll") : opts.dxc, cached, duration_str(compile_time), jobs);
     if (cfailed > 0) fail("%d modules did not compile; no pack written", cfailed);
 
     // compress (zlib level 9, as version 3)
@@ -445,7 +455,7 @@ void dxil_build(Microcode_Set *mc, isize maps) {
     header.put32((u32)tess_hs);
     header.put32((u32)rect_masks.len);
     header.put32(rect_offset);
-    header.put32(dxbc ? DXBC_FORMAT : DXIL_FORMAT);
+    header.put32(glsl ? GLSL_FORMAT : dxbc ? DXBC_FORMAT : DXIL_FORMAT);
     header.put32((u32)point_gs);
     header.put32((u32)root_sig); // -1: SHADER_PACK_NOT_FOUND
     if (header.len() != (isize)DXIL_HEADER_SIZE) fail("internal: version 4 header is %d bytes", header.len());

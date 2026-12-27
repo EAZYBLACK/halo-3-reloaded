@@ -146,6 +146,14 @@ class DiscLocation(unittest.TestCase):
                    TEST_RENDERER="d3d12", TEST_DXIL="1", TEST_DXBC="1")
         self.assertEqual(stamp, (shaders / "halo3_shaders_dxbc.pack").stat().st_mtime_ns)
 
+    def test_renderer_opengl(self):
+        shaders = self.renderer_install()
+        self.check(self.disc, "--play", "--renderer", "opengl", TEST_RENDERER="opengl", TEST_GLSL="1")
+        self.assertTrue((shaders / "glsl.txt").read_text().startswith("ok|"))
+        stamp = (shaders / "halo3_shaders_glsl.pack").stat().st_mtime_ns
+        self.check(self.disc, "--play", "--renderer", "opengl", TEST_RENDERER="opengl", TEST_GLSL="1")
+        self.assertEqual(stamp, (shaders / "halo3_shaders_glsl.pack").stat().st_mtime_ns)
+
     def test_renderer_auto_request(self):
         shaders = self.renderer_install()
         self.assertFalse((shaders / "halo3_shaders_dxbc.pack").exists())
