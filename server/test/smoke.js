@@ -1349,7 +1349,7 @@ async function main() {
 
     // the host's carnage report at the end of a game: kills, medals and weapons on the service record, each game once
     assert.strictEqual(rec.career, null, 'no games uploaded yet');
-    const report = (uniqueId, people, le = true) => {
+    const report = (uniqueId, people, le = true, xlast = 9) => {
         const chunk = (type, size, fill) => {
             const c = Buffer.alloc(size);
             c.write(le ? [...type].reverse().join('') : type, 0, 'latin1');
@@ -1370,7 +1370,15 @@ async function main() {
         const file = Buffer.concat([
             chunk('_blf', 48, () => {}),
             chunk('mpgd', 384, (c) => { c.writeBigUInt64LE(uniqueId, 13); text(c, 285, 'Guardian'); }),
-            chunk('mpmo', 104, (c) => { text(c, 14, 'Team Slayer'); c[78] = 1; }),
+            chunk('mpmo', 104, (c) => {
+                if (xlast === null) { // custom game: no hopper
+                    c.writeUInt16LE(0xffff, 12);
+                    return;
+                }
+                text(c, 14, 'Team Slayer');
+                c[78] = 1;
+                c[80] = xlast;
+            }),
             chunk('mppl', 0x11f0, (c) => people.forEach((x, i) => {
                 const p = 16 + i * 0x11e;
                 c[p] = 1;
@@ -2061,7 +2069,8 @@ async function main() {
                     int('1000000B', won)] }] }, token);
         const look = async (xuid) => {
             const [, out] = await call('POST', `${T}/stats/read`, { xuids: [xuid], specs: [
-                { viewId: 1, columnIds: [4, 10, 11] }, { viewId: 0xFFFF0005, columnIds: [63, 64] }] }, a.token);
+                { viewId: 1, columnIds: [4, 10, 11] }, { viewId: 0xFFFF0005, columnIds: [63, 64] },
+                { viewId: 7, columnIds: [3, 5] }] }, a.token);
             return out.views.map((v) => v.rows.length ? Object.fromEntries(v.rows[0].columns.map((x) => [x.id, x.value])) : null);
         };
         const [aBefore] = await look(a.xuid);
@@ -2078,7 +2087,15 @@ async function main() {
         assert.strictEqual((await call('POST', '/xlive/v1/players', { xuid: a.xuid, gamertag: a.name,
             machineId: a.machineId, macAddress: a.macHex, hostAddress: '127.0.0.1', port: 3074 }, a.token))[0], 200);
         const idleGame = [{ name: a.name, xuid: a.xuid, won: true, kills: 0, deaths: 6, doubles: 0 }];
-        assert.ok((await upload(report(0x1D1En, idleGame))).endsWith('DONE'));
+        // An empty custom game just after a win used to take away that win and its EXP and rating.
+        const paid = await look(a.xuid);
+        assert.ok((await upload(report(0x1D1Cn, idleGame, true, null))).endsWith('DONE'));
+        assert.deepStrictEqual(await look(a.xuid), paid, 'a custom game cannot revoke matchmaking progress');
+        const [, afterCustom] = await web('/web/v1/players/' + encodeURIComponent(a.name));
+        assert.strictEqual(afterCustom.career.recent[0].playlist, '', 'the custom game still counted for the career');
+        assert.ok((await upload(report(0x1D1Dn, idleGame))).endsWith('DONE'));
+        assert.deepStrictEqual(await look(a.xuid), paid, 'a different playlist cannot revoke this win');
+        assert.ok((await upload(report(0x1D1En, idleGame, true, 4))).endsWith('DONE'));
         await new Promise((r) => setTimeout(r, 100));
         [aGlobal, aRating] = await look(a.xuid);
         assert.deepStrictEqual([aGlobal[4], aGlobal[11], aGlobal[10], aRating],
