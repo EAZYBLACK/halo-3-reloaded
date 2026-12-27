@@ -58,6 +58,7 @@
 #include "main/game_preferences_game_setup.h"
 #include "main/game_preferences_game_setup_copy.h"
 #if !defined(_XBOX) || defined(__clang__)
+#include "interface/c_gui_list_widget.h"
 #include "interface/c_gui_text_widget.h"
 #include "interface/user_interface_startup_motd.h"
 #include "../../port/sdk/runtime/port_config.h"
@@ -151,6 +152,11 @@ void c_main_menu_screen_widget::post_initialize()
             g_window_manager.m_fade_in = 1;
             g_window_manager.m_fade = 1.0f;
         }
+#if !defined(_XBOX) || defined(__clang__)
+        // Quit adds one entry after the campaign and locked rows are filtered.
+        // Fit it before restoring focus so the first item stays on screen too.
+        fit_extra_menu_option(get_child_list_widget(found->get_name()));
+#endif
         long handle;
         if (id != -1 && (handle = found->get_first_element_handle()) != -1) {
             for (;;) {

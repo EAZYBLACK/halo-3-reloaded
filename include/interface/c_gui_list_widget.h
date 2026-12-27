@@ -132,6 +132,10 @@ public:
 
 typedef char gui_list_widget_size[(sizeof(void *) != 4 || ((sizeof(c_gui_list_widget) == 0x140) )) ? 1 : -1];
 
+#if !defined(_XBOX) || defined(__clang__)
+void fit_extra_menu_option(c_gui_list_widget *list);
+#endif
+
 // Functions defined in tu/interfacelibxbox/c_gui_list_widget.cpp.
 
 
