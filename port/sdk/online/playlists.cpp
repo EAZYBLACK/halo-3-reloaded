@@ -6,8 +6,11 @@
 // kept for later.
 #include "cseries/cseries.h"
 #include "cseries/crt_xdk.h"
+#include "game/custom_game_presets.h"
+#include "game/game_engine_variant_lookup.h"
 #include "game/game_variant.h"
 #include "game/map_variant.h"
+#include "memory/static_arrays.h"
 #include "saved_games/saved_game_variant_file_types.h"
 #include "interface/gui_game_mode_types.h"
 #include "interface/user_interface_session.h"
@@ -164,24 +167,124 @@ void stop(bool notice)
     g_pick_pending = false;
 }
 
+// ---- the game's own names, for a name no file has ----
+
+// UTF-8 to UTF-16, at most size - 1 units (a character past U+FFFF as '?').
+void copy_wide(wchar_t *out, unsigned int size, const char *text)
+{
+    const unsigned char *s = (const unsigned char *)text;
+    unsigned int used = 0;
+    while (*s && used + 1 < size) {
+        unsigned int c = *s++;
+        int more = c >= 0xf0 ? 3 : c >= 0xe0 ? 2 : c >= 0xc0 ? 1 : 0;
+        c &= more == 2 ? 0x0f : more == 1 ? 0x1f : 0xff;
+        for (; more > 0 && (*s & 0xc0) == 0x80; more--)
+            c = (c << 6) | (*s++ & 0x3f);
+        out[used++] = (wchar_t)(c > 0xffff || more > 0 ? '?' : c);
+    }
+    out[used] = 0;
+}
+
+// Whether a character counts in a name: letters and digits. Case, spaces and punctuation do not, so "Rat's Nest" is
+// "Rat_s Nest" (as the archives' folders spell it) and "rats nest".
+bool name_character(unsigned int c)
+{
+    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+        (c >= 0xc0 && !(c >= 0x2000 && c < 0x2070));
+}
+
+bool same_name(const wchar_t *a, const wchar_t *b)
+{
+    for (;; a++, b++) {
+        while (*a && !name_character((unsigned short)*a))
+            a++;
+        while (*b && !name_character((unsigned short)*b))
+            b++;
+        if (!*a || !*b)
+            return !*a && !*b;
+        unsigned int x = (unsigned short)*a, y = (unsigned short)*b;
+        if ((x >= 'A' && x <= 'Z' ? x + 32 : x) != (y >= 'A' && y <= 'Z' ? y + 32 : y))
+            return false;
+    }
+}
+
+// A game type the game has without a file, by name: one of its own (the Game list's: Slayer, Team Slayer, Crazy King,
+// ...) or else a Custom Games preset (Team BRs, MLG Team Slayer, ...; custom_game_presets.inl), as the Game list has
+// them.
+bool builtin_game_variant(const char *name, c_game_variant *variant)
+{
+    wchar_t wide[PORT_PLAYLIST_NAME];
+    copy_wide(wide, PORT_PLAYLIST_NAME, name);
+    for (long engine = _game_engine_ctf; engine < k_game_engine_type_count; engine++) {
+        if (engine == _game_engine_sandbox)
+            continue; // Forge's
+        c_static_wchar_string<48> title;
+        c_static_wchar_string<256> description;
+        for (long i = 0; game_engine_tag_defined_variant_get_strings((e_game_engine_type)engine, i, &title, &description);
+             i++)
+            if (same_name(wide, title.get_string()))
+                return game_engine_tag_defined_variant_get_built_in_variant((e_game_engine_type)engine, i, variant);
+    }
+    for (long i = 0; i < custom_presets::count; i++)
+        if (same_name(wide, custom_presets::presets[i].name))
+            return custom_presets::load_by_index(i, variant);
+    return false;
+}
+
+// An installed map, by name (the Map list's: The Pit, Guardian, ...): its id, or -1. A map of a DLC pack that is not
+// installed is not one.
+long stock_map_id(const char *name)
+{
+    wchar_t wide[PORT_PLAYLIST_NAME];
+    copy_wide(wide, PORT_PLAYLIST_NAME, name);
+    long ids[52];
+    long count = 50;
+    levels_get_multiplayer_map_ids(ids, &count);
+    s_datum level;
+    for (long i = 0; i < count; i++)
+        if (levels_is_map_type_allowed(ids[i]) &&
+            levels_try_and_get_datum(g_level_globals.multiplayer_levels, (int)ids[i], &level) &&
+            same_name(wide, level.display_name))
+            return ids[i];
+    return -1;
+}
+
 // Picks a game of playlist `index` and sets it in the lobby. A pick whose variants do not load or whose map is not
-// installed is passed over for another.
+// installed is passed over for another: up to 24 times, enough for a playlist half of whose maps are a DLC pack's that
+// is not installed.
 bool apply(int index, const port_playlist_info &info)
 {
-    for (int attempt = 0; attempt < 8; attempt++) {
+    for (int attempt = 0; attempt < 24; attempt++) {
         g_seed = g_seed * 1664525u + 1013904223u + (unsigned int)_time64(0) + (unsigned int)GetTickCount();
         if (!port_playlists_pick(index, g_seed, &g_pick))
             break;
-        memcpy(&g_game_file, g_pick.game_variant, sizeof(g_game_file));
-        memcpy(&g_map_file, g_pick.map_variant, sizeof(g_map_file));
-        bool game_valid = false, map_valid = false;
-        if (!g_game_file.copy_to_and_validate(&g_game_variant, &game_valid) || !game_valid) {
-            log_line("game type not valid: ", g_pick.gametype, 0);
-            continue;
+        if (g_pick.game_builtin) {
+            if (!builtin_game_variant(g_pick.gametype, &g_game_variant)) {
+                log_line("no game type named ", g_pick.gametype, " (no file, built-in game type or preset)");
+                continue;
+            }
+        } else {
+            memcpy(&g_game_file, g_pick.game_variant, sizeof(g_game_file));
+            bool game_valid = false;
+            if (!g_game_file.copy_to_and_validate(&g_game_variant, &game_valid) || !game_valid) {
+                log_line("game type not valid: ", g_pick.gametype, 0);
+                continue;
+            }
         }
-        if (!g_map_file.copy_to_and_validate(&g_map_variant, &map_valid) || !map_valid) {
-            log_line("map variant not valid: ", g_pick.map, 0);
-            continue;
+        if (g_pick.map_builtin) {
+            const long map_id = stock_map_id(g_pick.map);
+            if (map_id < 0) {
+                log_line("no map named ", g_pick.map, " (no map variant file, and no installed map)");
+                continue;
+            }
+            g_map_variant.create_default((e_map_id)map_id);
+        } else {
+            memcpy(&g_map_file, g_pick.map_variant, sizeof(g_map_file));
+            bool map_valid = false;
+            if (!g_map_file.copy_to_and_validate(&g_map_variant, &map_valid) || !map_valid) {
+                log_line("map variant not valid: ", g_pick.map, 0);
+                continue;
+            }
         }
         if (!user_interface_squad_set_map_variant(&g_map_variant, false)) {
             log_line("map not installed: ", g_pick.map, 0);

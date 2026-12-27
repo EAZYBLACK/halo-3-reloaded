@@ -10,8 +10,10 @@
 // The playlists are <data>/playlists.ini (written with the default ones when there is none; its comments describe it),
 // read again at each key press. Names come from a playlist folder of the Halo 3 matchmaking archives
 // (Gametypes/<name>/<package> and Maps/<name>/<package>, Xbox 360 STFS packages) or from the player's saved game types
-// and map variants (<data>/content). playlists.cpp is the game side (the lobby, the keys, the variants);
-// playlists_files.c the host side (the file, the packages).
+// and map variants (<data>/content); a name no file has is one the game has without a file: one of its own game types
+// (Slayer, Team Slayer, ...), a Custom Games preset (Team BRs, MLG Team Slayer, ...) or an installed map. So the
+// default playlists need nothing but the game. playlists.cpp is the game side (the lobby, the keys, the variants, the
+// game's own names); playlists_files.c the host side (the file, the packages).
 //
 // Only ints and chars cross: alike in both ABIs.
 #ifndef PORT_ONLINE_PLAYLISTS_H
@@ -29,10 +31,13 @@ typedef struct port_playlist_info {
 } port_playlist_info;
 
 // A game of a playlist: its two variants as their files hold them, ready for s_blffile_*::copy_to_and_validate (the
-// map variant in the native byte order; the game variant in either).
+// map variant in the native byte order; the game variant in either). A name no file has is left to the game side
+// (game_builtin, map_builtin), which looks for it among the game's own.
 typedef struct port_playlist_pick {
     char gametype[PORT_PLAYLIST_NAME]; // as playlists.ini names them
     char map[PORT_PLAYLIST_NAME];
+    int game_builtin; // 1: no file has the game type (game_variant is not filled)
+    int map_builtin;  // 1: no file has the map (map_variant is not filled)
     unsigned char game_variant[PORT_PLAYLIST_GAME_VARIANT];
     unsigned char map_variant[PORT_PLAYLIST_MAP_VARIANT];
 } port_playlist_pick;
@@ -48,8 +53,8 @@ PORT_MS_ABI int port_playlists_info(int index, port_playlist_info *info);
 // The F key that stops a playlist (1..12), 0 for none.
 PORT_MS_ABI int port_playlists_stop_key(void);
 // Picks a game of playlist `index` (the game type by its share, then one of its maps; not the last pair again when
-// there is another) and loads both variants. `seed` varies the pick. Returns 1, or 0 when nothing could be loaded
-// (logged).
+// there is another) and loads the variants that files have (a name no file has: game_builtin, map_builtin). `seed`
+// varies the pick. Returns 1, or 0 when there is nothing to pick (logged).
 PORT_MS_ABI int port_playlists_pick(int index, unsigned int seed, port_playlist_pick *pick);
 
 // Game side (playlists.cpp): from the session's idle, every frame, for each session.

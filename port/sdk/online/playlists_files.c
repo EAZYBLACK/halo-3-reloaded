@@ -3,7 +3,8 @@
 // the Halo 3 matchmaking archives: Gametypes/<name>/ and Maps/<name>/ each hold the Xbox 360 STFS package the variant
 // came in), then among the player's saved game types and map variants (the packages of <data>/content, by display
 // name or file name). Map variants are decoded to the native byte order on the way (forge_blf.h), as Forge's loose
-// files are.
+// files are. A name neither has is passed to the game side (playlists.cpp), which has the game's own game types,
+// Custom Games presets and maps.
 //
 // Host C with no C library (the Windows build has none): static buffers and the port's storage functions.
 #include "playlists.h"
@@ -240,14 +241,19 @@ static const char k_default_playlists[] =
     "; game type * 2 = map, map   a game type and the maps it is played on. Every game type and map pair is as\n"
     ";                            likely as any other, unless * N gives a line its own share (2 comes up twice as\n"
     ";                            often as 1). A line whose maps are * uses the playlist's maps.\n"
+    "; gametypes = a, b           with no game type lines: the game types (with a folder, all of the folder's)\n"
+    "; maps = a, b                the maps of those game types and of * lines (with a folder, all of the folder's)\n"
+    "; mix = A * 2, B, C          each game comes from one of these playlists, by their shares\n"
     "; folder = path              a playlist folder of the Halo 3 matchmaking archives (Gametypes/<name>/ and\n"
     ";                            Maps/<name>/, each holding an Xbox 360 package), absolute or relative to the data\n"
-    ";                            folder. Its names are its subfolders'. A name it does not have, or every name\n"
-    ";                            without a folder, is one of your game types or map variants (imported from an\n"
-    ";                            Xbox 360 or saved in game), by its name or its file name.\n"
-    "; gametypes = a, b           with a folder and no game type lines: the game types (all of the folder's)\n"
-    "; maps = a, b                the maps of those game types and of * lines (all of the folder's)\n"
-    "; mix = A * 2, B, C          each game comes from one of these playlists, by their shares\n"
+    ";                            folder. Its names are its subfolders'.\n"
+    ";\n"
+    "; A name is looked for in the playlist's folder, then among your game types and map variants (imported from an\n"
+    "; Xbox 360 or saved in game, by name or file name), then among the game's own: its game types (Slayer, Team\n"
+    "; Slayer, Crazy King, ...), the Custom Games presets (Team BRs, MLG Team Slayer, ...) and the installed maps (The\n"
+    "; Pit, Guardian, ...). Case, spaces and punctuation do not count. The playlists below need only the game: Citadel,\n"
+    "; Ghost Town, Heretic, Rat's Nest, Standoff and the other maps of Halo 3: ODST's Disc 2 are passed over when it is\n"
+    "; not installed.\n"
     ";\n"
     "; [settings]\n"
     "; stop_key = F9              stops the playlist\n"
@@ -255,48 +261,61 @@ static const char k_default_playlists[] =
     "[settings]\n"
     "stop_key = F9\n"
     "\n"
-    "; MLG v8, Major League Gaming's settings: needs the MLG v8 game types and map variants imported.\n"
-    "[MLG]\n"
-    "key = F5\n"
-    "MLG TS 8 = MLG Amplified 8, MLG Narrows 8, MLG Heretic 8, MLG Pit 8\n"
-    "MLG CStruct TS8 = MLG Cons TS 8\n"
-    "MLG King 8 = MLG Cons King 8\n"
-    "MLG Ball 8 = MLG Guardian 8\n"
-    "MLG CTF Nar 8 = MLG Narrows 8, MLG Pit 8\n"
-    "MLG CTF 5Flag 8 = MLG Onslaught 8, MLG Heretic 8\n"
-    "\n"
-    "; The playlists below read the playlist folders of the Halo 3 matchmaking archives (not included): put their\n"
-    "; Matchmaking Playlists folder in the data folder, or change folder = to where it is. A folder holds a\n"
-    "; playlist's game types and maps but not which went together, so each game type is played on each of its maps.\n"
-    "\n"
-    "; MLG's free-for-all playlist.\n"
-    "[MLG FFA]\n"
-    "key = F7\n"
-    "folder = Matchmaking Playlists/MLG FFA\n"
-    "\n"
-    "; Social Slayer: 4 vs 4 team slayer (Team Slayer, Team BRs, Team Rockets, Team Duals) on its maps.\n"
+    "; Social Slayer: 4 vs 4 team slayer.\n"
     "[Social Slayer]\n"
     "key = F2\n"
-    "folder = Matchmaking Playlists/Social Slayer\n"
+    "gametypes = Team Slayer, Team BRs, Team Rockets, Team Duals\n"
+    "maps = Construct, Guardian, High Ground, Last Resort, Narrows, The Pit, Valhalla, Citadel, Ghost Town, Heretic, "
+    "Longshore, Rat's Nest, Standoff\n"
     "\n"
-    "; Rumble Pit: free-for-all. Its everyday game types, on its maps without the holiday ones.\n"
+    "; Rumble Pit: free-for-all.\n"
     "[Rumble Pit]\n"
     "key = F3\n"
-    "folder = Matchmaking Playlists/Rumble Pit\n"
-    "gametypes = Slayer, Slayer BRs, Swords, Oddball, Crazy King, Juggernaut\n"
-    "maps = Assembly, Blackout, Citadel, Cold Storage, Construct, Epitaph, Foundry, Ghost Town, Guardian, Heretic, "
-    "Isolation, Narrows, Pit Stop, Rat_s Nest, Sandbox, Snowbound, Standoff, The Pit\n"
+    "gametypes = Slayer, Swords, Oddball, Crazy King, Juggernaut\n"
+    "maps = Construct, Epitaph, Guardian, Isolation, Narrows, Snowbound, The Pit, Assembly, Blackout, Citadel, "
+    "Cold Storage, Foundry, Ghost Town, Heretic, Rat's Nest, Sandbox, Standoff\n"
     "\n"
-    "; Social Skirmish: team objective games (flag, bomb, territories, VIP, oddball) on its maps.\n"
+    "; Social Skirmish: team objective games (flag, bomb, territories, VIP, oddball).\n"
     "[Social Skirmish]\n"
     "key = F4\n"
-    "folder = Matchmaking Playlists/Social Skirmish\n"
-    "gametypes = Multi Flag CTF, 1 Flag CTF, One Bomb, Neutral Assault, Territories, Land Grab, VIP, Team Oddball\n"
+    "gametypes = Multi Flag, Multi Flag BRs, One Flag, Neutral Bomb, One Bomb, Territories, Land Grab, VIP, "
+    "Team Oddball\n"
+    "maps = Construct, Guardian, High Ground, Isolation, Last Resort, Narrows, Valhalla, Blackout, Citadel, "
+    "Ghost Town, Heretic, Longshore, Standoff\n"
+    "\n"
+    "; MLG: Major League Gaming's competitive rules, from the Custom Games presets.\n"
+    "[MLG]\n"
+    "key = F5\n"
+    "MLG Team Slayer = The Pit, Narrows, Construct, Guardian, Heretic\n"
+    "MLG Team Ball = Guardian, The Pit\n"
+    "MLG Team King = Construct, Guardian\n"
+    "MLG Multi Flag = The Pit, Narrows, Heretic\n"
     "\n"
     "; Social: a bit of everything, team slayer most often.\n"
     "[Social]\n"
     "key = F6\n"
-    "mix = Social Slayer * 2, Rumble Pit, Social Skirmish\n";
+    "mix = Social Slayer * 2, Rumble Pit, Social Skirmish\n"
+    "\n"
+    "; MLG's free-for-all.\n"
+    "[MLG FFA]\n"
+    "key = F7\n"
+    "MLG FFA = Guardian, The Pit, Construct, Citadel, Heretic, Blackout\n"
+    "\n"
+    "; With the MLG v8 game types and map variants imported, a playlist can name them, for example:\n"
+    ";[MLG v8]\n"
+    ";key = F10\n"
+    ";MLG TS 8 = MLG Amplified 8, MLG Narrows 8, MLG Heretic 8, MLG Pit 8\n"
+    ";MLG CStruct TS8 = MLG Cons TS 8\n"
+    ";MLG King 8 = MLG Cons King 8\n"
+    ";MLG Ball 8 = MLG Guardian 8\n"
+    ";MLG CTF Nar 8 = MLG Narrows 8, MLG Pit 8\n"
+    ";MLG CTF 5Flag 8 = MLG Onslaught 8, MLG Heretic 8\n"
+    ";\n"
+    "; With the Halo 3 matchmaking archives (not included), a playlist can read a playlist folder's game types and\n"
+    "; maps (each game type is played on each of its maps), for example:\n"
+    ";[Social Slayer]\n"
+    ";key = F2\n"
+    ";folder = Matchmaking Playlists/Social Slayer\n";
 
 // Enumerates a folder's subfolders (the names) into tokens.
 typedef struct pl_names_walk {
@@ -825,14 +844,9 @@ PORT_MS_ABI int port_playlists_pick(int index, unsigned int seed, port_playlist_
         if (attempt < 6 && top->last_gametype >= 0 && pl_same(pl_text(gametype), pl_text(top->last_gametype)) &&
             pl_same(pl_text(map), pl_text(top->last_map)))
             continue;
-        if (!pl_load(playlist, pl_text(gametype), 0, pick)) {
-            pl_log("no game type named ", pl_text(gametype), 0);
-            continue;
-        }
-        if (!pl_load(playlist, pl_text(map), 1, pick)) {
-            pl_log("no map variant named ", pl_text(map), 0);
-            continue;
-        }
+        // A name no file has is left to the game side: one of the game's own game types, presets or maps.
+        pick->game_builtin = !pl_load(playlist, pl_text(gametype), 0, pick);
+        pick->map_builtin = !pl_load(playlist, pl_text(map), 1, pick);
         pl_copy(pick->gametype, pl_text(gametype));
         pl_copy(pick->map, pl_text(map));
         top->last_gametype = gametype;
