@@ -1,0 +1,84 @@
+# Bot-only matches on Windows
+
+The service schedules 1,250 six-player Slayer games per UTC day. Each of the
+1,000 permanent bot profiles appears 5–10 times. Human matches are extra.
+The first five passes include everyone before any bonus passes start. New
+profiles begin with the normal starting rating. The Windows worker runs the
+game engine offline and reports the six final scores. Only the online service
+writes EXP, wins and Lone Wolves ratings.
+
+## Enable the private queue
+
+Install matching versions of the game and service, including `bot-league.js`
+next to `server.js`. The service needs the Lone Wolves playlist in
+`default_hoppers/matchmaking_hopper_011.bin` and its matching
+`network_configuration_125.bin`. Enable the queue with a systemd drop-in
+for `halo3-server.service` and restart the service.
+
+```ini
+[Service]
+Environment=BOT_LEAGUE_DIR=/opt/halo3-server/data/bot-league
+```
+
+The queue is off by default. The service refreshes its `ready` file every
+10 seconds. The SSH command and the service must use the same queue directory.
+Use one trusted worker with a dedicated SSH key, a verified host key and
+noninteractive permission for this command only.
+
+```sh
+sudo -n -u halo3 node /opt/halo3-server/bot-league.js exchange
+```
+
+Restrict the key to this command on the server. It can submit match results.
+The service checks the fixture, roster, map, seed, score limits and duration,
+and waits for active human matches to settle before applying results. It trusts
+the Windows machine to run the game honestly.
+
+## Configure the worker
+
+Use a stable game installation and a separate writable league folder.
+Python 3 and OpenSSH must be available to the signed-in Windows user. The
+default disc and shader locations are under `%LOCALAPPDATA%\halo3`. The
+worker uses one below-normal-priority process at a time, with graphics,
+audio and Live disabled.
+
+From this directory, a supervised run of one due match uses the following
+command. Substitute the installation paths and SSH destination. This runs
+a real game and submits the result if a match is due.
+
+```powershell
+python -B .\league.py --host league-host --key C:\Keys\league --exe C:\Games\Halo3\halo3.exe --folder D:\BotLeague --once
+```
+
+After verifying a complete game, register the worker for the current user's
+logon. Registration alone does not launch a game.
+
+```powershell
+.\install-league.ps1 -Server league-host -Key C:\Keys\league -Exe C:\Games\Halo3\halo3.exe -Folder D:\BotLeague
+```
+
+The task is called `Halo 3 Bot League`. It runs while that user is signed in.
+Disable the task to prevent subsequent starts. To pause new games, disable
+the server queue and let the current game finish before stopping the task.
+
+## Capacity and recovery
+
+The schedule releases games over 23 hours, about one every 66 seconds.
+The worker can catch up until 23:45 UTC. Full delivery requires about
+68 seconds per match on average, including game startup and SSH. The
+schedule expires at midnight. Missed matches never award progress.
+
+* `pending.json` holds a finished game until the service accepts it.
+  Leave it in place during network outages. The previous day's results
+  can still be submitted the following day. Duplicate submissions are safe.
+* `interrupted.json` blocks further play after a crash, incomplete game,
+  timeout or resource failure. Investigate the cause before resuming. Keep
+  the marker in place while the machine is unstable. Never infer scores
+  from a partial log.
+* The worker stops if available memory falls below 3 GiB or memory usage
+  reaches 85%. It also stops on device loss. No automatic game retry is
+  configured.
+* On the server, `.pending` results await processing, `.done` files identify
+  saved fixtures and `.invalid` or `.expired` files need inspection. The
+  service saves receipts in the same statistics file as the six results.
+  Count `.done` files with today's UTC day number to check actual throughput.

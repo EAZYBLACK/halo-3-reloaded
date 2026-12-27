@@ -1,0 +1,257 @@
+// Private offline match queue. Only the game service writes stats. The operator's
+// worker exchanges jobs over SSH, never via the public Xbox Live endpoints.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const DAY = 86400000;
+const maps = [300, 310, 320, 330, 350, 360, 380, 390];
+const dayOf = (ms) => Math.floor(ms / DAY);
+const dir = process.env.BOT_LEAGUE_DIR || path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'bot-league');
+
+function botId(number) {
+    if (!Number.isInteger(number) || number < 1 || number > 1000)
+        throw Error('Invalid bot number');
+    const suffix = number <= 150 ? 0x8000 + number : 0x8100 + number - 151;
+    return '0009B0700000' + suffix.toString(16).toUpperCase();
+}
+
+// A stable shuffle per UTC date, so restarts cannot change who was due to play.
+// Five full passes, then five progressively smaller ones. Rotate who gets the
+// extra games daily. A six-player game may straddle two passes.
+function plan(day) {
+    let state = crypto.createHash('sha256').update('bot fixtures ' + day).digest().readUInt32LE() || 1;
+    function roll(n) {
+        state ^= state << 13;
+        state ^= state >>> 17;
+        state ^= state << 5;
+        return (state >>> 0) % n;
+    }
+    function shuffle(a) {
+        for (let i = a.length - 1; i > 0; --i) {
+            const j = roll(i + 1);
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+    const pool = shuffle(Array.from({ length: 1000 }, (_, i) => i + 1));
+    const seats = [];
+    for (const n of [1000, 1000, 1000, 1000, 1000, 834, 666, 498, 336, 166]) {
+        const round = shuffle(pool.slice(0, n));
+        const partial = seats.length % 6;
+        if (partial) {
+            const tail = seats.slice(-partial);
+            for (let i = 0; i < 6 - partial; ++i)
+                if (tail.includes(round[i])) {
+                    const j = round.findIndex((x, k) => k >= 6 && !tail.includes(x));
+                    [round[i], round[j]] = [round[j], round[i]];
+                }
+        }
+        seats.push(...round);
+    }
+    const jobs = [];
+    for (let i = 0; i < seats.length; i += 6)
+        jobs.push({ id: day + '-' + (i / 6), players: seats.slice(i, i + 6), map: maps[roll(maps.length)],
+            seed: roll(0x7ffffffe) + 1, due: day * DAY + Math.floor(i * (DAY - 3600000) / seats.length) });
+    return jobs;
+}
+
+let today, jobs;
+function scheduled(day) {
+    if (day !== today) {
+        jobs = plan(day);
+        today = day;
+    }
+    return jobs;
+}
+
+function validate(result, now) {
+    if (!result || typeof result.id !== 'string' || !/^\d{5}-\d{1,4}$/.test(result.id))
+        throw Error('Invalid fixture');
+    const [day, index] = result.id.split('-').map(Number);
+    if (day > dayOf(now) || day < dayOf(now) - 1)
+        throw Error('Expired fixture');
+    const job = scheduled(day)[index];
+    if (!job || job.id !== result.id || job.due > now || result.map !== job.map || result.seed !== job.seed ||
+        !Array.isArray(result.players) || result.players.length !== 6 ||
+        !job.players.every((p, i) => p === result.players[i]))
+        throw Error('Result does not match a scheduled game');
+    const scores = result.scores;
+    if (!Array.isArray(scores) || scores.length !== 6 ||
+        !scores.every(s => Number.isInteger(s) && s >= -200 && s <= 30) ||
+        !Number.isInteger(result.ticks) || result.ticks < 300 || result.ticks > 30 * 3600 ||
+        (Math.max(...scores) < 25 && result.ticks < 30 * 8 * 60 - 30) || Math.max(...scores) < 1)
+        throw Error('Incomplete Slayer result');
+    return job;
+}
+
+function exchange(result, now = Date.now(), folder = dir) {
+    // No games until the installed service has verified its playlist.
+    const ready = fs.statSync(path.join(folder, 'ready'), { throwIfNoEntry: false });
+    if (!ready || now - ready.mtimeMs > 60000)
+        return { offline: true };
+    const day = dayOf(now);
+    const files = new Set(fs.readdirSync(folder));
+    if (result) {
+        const job = validate(result, now);
+        if (!files.has(job.id + '.done') && !files.has(job.id + '.pending')) {
+            // A finished game can be waiting on SSH across midnight. validate()
+            // accepts yesterday's fixture, with its original id and receipts.
+            const tmp = path.join(folder, job.id + '.tmp-' + process.pid);
+            fs.writeFileSync(tmp, JSON.stringify(result), { mode: 0o600 });
+            fs.renameSync(tmp, path.join(folder, job.id + '.pending'));
+            files.add(job.id + '.pending');
+        }
+    }
+    // Stop issuing games in the last 15 minutes (the runner's hard timeout).
+    // No yesterday jobs are launched when a worker returns after downtime.
+    const midnight = (day + 1) * DAY;
+    if (now >= midnight - 900000)
+        return { wait: Math.ceil((midnight - now) / 1000) };
+    const next = scheduled(day).find(j => !files.has(j.id + '.done') && !files.has(j.id + '.pending'));
+    if (!next || next.due > now)
+        return { wait: Math.ceil(((next ? next.due : (day + 1) * DAY) - now) / 1000) };
+    return { job: next };
+}
+
+if (require.main === module) {
+    if (process.argv[2] !== 'exchange') throw Error('Usage: bot-league.js exchange');
+    process.stdout.write(JSON.stringify(exchange(JSON.parse(fs.readFileSync(0, 'utf8')))) + '\n');
+}
+
+// Same playlist rules as multiplayer_game_hopper.cpp. The league uses the
+// installed Lone Wolves table, FFA standings, normal game quality and weights.
+function level(rules, mu, sigma, won) {
+    const score = (mu - rules.multiplier * sigma) * 8.3333;
+    let skill = 1;
+    rules.thresholds.forEach((t, i) => { if (score >= t) skill = i + 2; });
+    rules.wins.forEach((n, i) => { if (n > 0 && won >= n) skill = Math.max(skill, i + 1); });
+    return skill;
+}
+
+function weight(table, step, value) {
+    const i = Math.min(table.length - 1, Math.floor(value / step));
+    return i === table.length - 1 ? table[i] :
+        table[i] + Math.trunc((value % step) * (table[i + 1] - table[i]) / step);
+}
+
+function rate(players, rules, rateCounted) {
+    const c = 2 * rules.beta ** 2;
+    let quality = 100;
+    for (const p of players)
+        for (const q of players) {
+            if (p === q) continue;
+            const v = c + p.sigma ** 2 + q.sigma ** 2;
+            quality = Math.min(quality, Math.floor(100 * Math.sqrt(c / v) * Math.exp(-0.5 * (p.mu - q.mu) ** 2 / v)));
+        }
+    const clamp = x => Math.max(1, Math.min(100, Math.trunc(x)));
+    const qualityWeight = clamp(weight(rules.quality, 25, clamp(quality)));
+    for (const p of players) {
+        const skill = level(rules, p.mu, p.sigma, p.won);
+        const base = clamp(clamp(weight(rules.games, 50, p.played)) * clamp(weight(rules.skill, 10, skill)) / 100);
+        p.weight = clamp(base * qualityWeight / 100);
+    }
+    if (!rateCounted(players, rules) || players.some(p => !Number.isFinite(p.newMu) ||
+        !Number.isFinite(p.newSigma) || p.newSigma <= 0))
+        throw Error('Invalid bot rating');
+}
+
+// Receipts live with the same atomic stats.json write as all six players.
+// A retry, including a crash after that write, cannot award the fixture twice.
+function apply(result, now, { stats, matches, rules, rateCounted }) {
+    const job = validate(result, now);
+    const ids = job.players.map(botId);
+    const records = ids.map(id => stats.get(id) || {});
+    const done = records.filter(r => r.botLeague?.includes(job.id)).length;
+    if (done === 6) return 'duplicate';
+    if (done) throw Error('Inconsistent bot receipts');
+    const prior = [];
+    for (const m of matches.values()) {
+        for (const id of ids) {
+            const rec = m.stats.get(id);
+            if (!rec || rec.leagueClosed) continue;
+            // Leave time for quitters, host migration, late writes and idle corrections.
+            if (rec.closed ? now - rec.closed < 600000 : now - (m.opened || m.touched) < 3600000)
+                return 'busy';
+            prior.push(rec);
+        }
+    }
+    const view = 0xffff0009;
+    const players = records.map((r, i) => ({
+        team: i, place: result.scores[i], mu: r[view]?.[63] ?? 3, sigma: r[view]?.[64] ?? 1,
+        played: r[11]?.[2] || 0, won: r[11]?.[3] || 0
+    }));
+    rate(players, rules, rateCounted);
+    const seconds = Math.floor(now / 1000);
+    const updates = players.map((p, i) => {
+        const old = records[i], global = { ...old[1] }, playlist = { ...old[11] };
+        const win = players.filter(q => q.place > p.place).length < 3 ? 1 : 0;
+        const skill = level(rules, p.newMu, p.newSigma, p.won + win);
+        global[4] = (global[4] || 0) + win;
+        global[6] = global[6] || seconds;
+        global[7] = Math.max(global[7] || 1, skill);
+        global[8] = Math.max(global[8] || 0, seconds);
+        global[9] = (global[9] || 0) + 1;
+        global[10] = (global[10] || 0) + 1;
+        global[11] = (global[11] || 0) + win;
+        playlist[1] = (playlist[1] || 0) + 1;
+        playlist[2] = p.played + 1;
+        playlist[3] = p.won + win;
+        playlist[4] = skill;
+        playlist[5] = (playlist[5] ?? p.won) + win;
+        const receipts = (old.botLeague || []).filter(id => parseInt(id, 10) >= dayOf(now) - 1);
+        return { ...old, 1: global, 11: playlist, [view]: { 63: p.newMu, 64: p.newSigma },
+            botLeague: [...receipts, job.id] };
+    });
+    for (const rec of prior) rec.leagueClosed = true;
+    ids.forEach((id, i) => stats.set(id, updates[i]));
+    return 'counted';
+}
+
+function poll(context, now = Date.now(), folder = dir) {
+    const ready = path.join(folder, 'ready');
+    const completed = [];
+    for (const name of fs.readdirSync(folder).sort()) {
+        const m = /^(\d{5})-(\d{1,4})\.(done|pending)$/.exec(name);
+        if (!m) continue;
+        const file = path.join(folder, name);
+        if (Number(m[1]) < dayOf(now) - 1) {
+            if (m[3] === 'done') fs.unlinkSync(file);
+            else fs.renameSync(file, file + '.expired');
+            continue;
+        }
+        if (m[3] !== 'pending') continue;
+        let result;
+        try {
+            if (fs.statSync(file).size > 1024) throw Error('Oversized result');
+            result = JSON.parse(fs.readFileSync(file, 'utf8'));
+            if (result.id + '.pending' !== name) throw Error('Wrong fixture id');
+            validate(result, now);
+        } catch (e) {
+            fs.renameSync(file, file + '.invalid');
+            context.log('Rejected bot-only result', name, e.message);
+            continue;
+        }
+        if (apply(result, now, context) !== 'busy')
+            completed.push(file);
+        if (completed.length >= 8) break;
+    }
+    if (completed.length) {
+        context.flush();
+        for (const file of completed) fs.renameSync(file, file.replace(/\.pending$/, '.done'));
+    }
+    fs.writeFileSync(ready, String(now), { mode: 0o600 });
+}
+
+function start(context) {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const tick = () => {
+        try { poll(context); }
+        catch (e) { context.log('Bot league paused:', e.message); }
+    };
+    tick();
+    setInterval(tick, 10000).unref();
+}
+
+module.exports = { plan, botId, exchange, apply, poll, start };

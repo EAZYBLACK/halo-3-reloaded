@@ -21,6 +21,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y -q nodejs caddy iptables-persi
 id halo3 >/dev/null 2>&1 || useradd --system --home /opt/halo3-server --shell /usr/sbin/nologin halo3
 mkdir -p /opt/halo3-server/data
 cp "$HERE/server.js" /opt/halo3-server/
+cp "$HERE/bot-league.js" /opt/halo3-server/
 rm -rf /opt/halo3-server/title_storage
 cp -r "$HERE/title_storage" /opt/halo3-server/
 chown -R halo3:halo3 /opt/halo3-server
