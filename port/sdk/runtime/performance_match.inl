@@ -14,7 +14,8 @@ typedef struct {
     unsigned cores, width, height, cap, count;
     unsigned long long start, baseline, step;
     char api[32], gpu[128];
-    sample peak;
+    sample peak, longest_pass;
+    unsigned pass_samples;
     unsigned long long busiest_end;
     unsigned busiest_process, busiest_window;
     match_row rows[match_rows];
@@ -41,6 +42,7 @@ static void match_interrupt(int discard)
         // match, only keep the new segment. Leave the previous file alone.
         match.start = match.count = 0;
         match.peak = (sample){0};
+        match.pass_samples = 0;
         match.busiest_window = 0;
         match.step = 1000000;
     }
@@ -138,6 +140,10 @@ static void match_gpu(const sample *s)
     match.rows[i].gpu += (unsigned)s->gpu;
     ++match.rows[i].gpu_count;
     if (match.peak.end == s->end) match.peak.gpu = s->gpu;
+    if (s->pass) {
+        if (!match.pass_samples || s->pass_us > match.longest_pass.pass_us) match.longest_pass = *s;
+        ++match.pass_samples;
+    }
 }
 
 static char *match_report(void)
@@ -154,6 +160,12 @@ static char *match_report(void)
     average(draw, total.draw, total.draw_count);
     average(gpu, total.gpu, total.gpu_count);
     average(peak_gpu, worst->gpu < 0 ? 0u : (unsigned)worst->gpu, worst->gpu >= 0);
+    char pass[192] = {0};
+    if (match.pass_samples) {
+        const sample *p = &match.longest_pass;
+        snprintf(pass, sizeof(pass), "Longest sampled GPU pass (across %u frames) %.48s %.2f ms at %.2f s, %u draws\n",
+                 match.pass_samples, p->pass, p->pass_us / 1000.0, (p->end - match.start) / 1e6, p->pass_draws);
+    }
     const char *version = port_config_release_version();
     const size_t bytes = 2048 + match.count * 256u;
     char *report = (char *)malloc(bytes);
@@ -163,15 +175,15 @@ static char *match_report(void)
         "Map ID %d | %s%.2f s, %u frames, %.1f FPS, %u over 50 ms\n"
         "Game CPU %s (%.2f s sampled) | Busiest CPU sample %s\n"
         "Mean draw CPU %s/frame | GPU %s (%u samples)\n"
-        "Worst frame %.2f ms at %.2f s | GPU %s | Begin %.2f ms, pipeline %.2f ms, submit/present %.2f ms\n"
-        "Last display %ux%u, cap %u, VSync %d, interpolation %d, distance %.0fx, AF %ux, AA %u, shadows %u/%u, AO %u, reflections %u",
+        "Worst frame %.2f ms at %.2f s | GPU %s | Draw span %.2f ms, begin %.2f ms, pipeline %.2f ms, submit/present %.2f ms\n"
+        "%sLast display %ux%u, cap %u, VSync %d, interpolation %d, distance %.0fx, AF %ux, AA %u, sharpening %u, shadows %u/%u, AO %u, reflections %u",
         match_header, *version ? version : "(unversioned)", platform(), match.api, match.gpu, match.cores,
         match.map, match.partial ? "partial capture, " : "", total.elapsed / 1e6, total.frames,
         total.frames * 1e6 / total.elapsed, total.over50, cpu, total.window / 1e6, peak_cpu, draw, gpu, total.gpu_count,
-        worst->interval / 1000.0, (worst->end - match.start) / 1e6, peak_gpu, worst->begin / 1000.0,
-        worst->pipeline / 1000.0, worst->submit / 1000.0, match.width, match.height, match.cap,
+        worst->interval / 1000.0, (worst->end - match.start) / 1e6, peak_gpu, worst->draw / 1000.0,
+        worst->begin / 1000.0, worst->pipeline / 1000.0, worst->submit / 1000.0, pass, match.width, match.height, match.cap,
         port_config_vsync(), port_config_frame_interpolation(), (double)port_config_draw_distance(),
-        port_config_anisotropy(), port_config_antialiasing(), port_config_shadow_resolution(),
+        port_config_anisotropy(), port_config_antialiasing(), port_config_sharpening(), port_config_shadow_resolution(),
         port_config_shadow_quality(), port_config_ambient_occlusion(), port_config_reflections());
     if (len >= PORT_CLIPBOARD_MAX - 1) {
         free(report);
@@ -182,7 +194,7 @@ static char *match_report(void)
         "Draw CPU is a subset. GPU runs concurrently. These timings do not add up to frame time.\n"
         "CPU windows are sampled about twice a second and counted in the row where they end.\n"
         "Times in milliseconds from the first captured frame. Long games combine adjacent rows.\n"
-        "Blank CPU or GPU means unavailable. Begin, pipeline and submit/present are elapsed totals and can include waits.\n"
+        "Blank CPU or GPU means unavailable. Draw span includes waits. Begin, pipeline and submit/present are elapsed totals and can overlap it.\n"
         "end_ms,elapsed_ms,frames,fps,peak_ms,over_50ms,game_cpu_pct,cpu_window_ms,draw_cpu_ms_per_frame,gpu_ms_per_frame,gpu_samples,begin_ms,pipeline_ms,submit_present_ms\n");
     for (unsigned i = 0; i < match.count; ++i) {
         const match_row *row = &match.rows[i];
@@ -239,12 +251,14 @@ static void finish_match(int leaving)
     if (ready && !port_perf_enabled()) match_interrupt(1);
     if (ready) match.active = 0;
     leave();
-    if (!ready || !match.count) return;
-    char *report = match_report();
-    if (!report) return;
-    free(unsaved_match);
-    unsaved_match = report;
-    if (!port_storage_data_write(last_match, report, (unsigned)strlen(report))) {
+    if (ready && match.count) {
+        char *report = match_report();
+        if (!report) return;
+        free(unsaved_match);
+        unsaved_match = report;
+    }
+    // A failed write can be retried on a subsequent export or orderly exit.
+    if (unsaved_match && !port_storage_data_write(last_match, unsaved_match, (unsigned)strlen(unsaved_match))) {
         free(unsaved_match);
         unsaved_match = NULL;
     }

@@ -8,6 +8,7 @@ static char clipboard[PORT_CLIPBOARD_MAX], file[160000];
 static char recorded[480000], exported_match[480000];
 static unsigned recordings, reads;
 static int process_available = 1;
+static double process_extra_ms;
 static unsigned copies, saves;
 static int clipboard_ok = 1, disk_error;
 
@@ -24,7 +25,7 @@ void PORT_MS_ABI port_diag_event(unsigned code, int a, int b, int c, int d)
 unsigned long long lan_host_microseconds(void) { return now; }
 unsigned port_gpu_cpu_count(void) { return 8; }
 double port_gpu_thread_cpu_ms(void) { return now / 4000.0; }
-double port_gpu_process_cpu_ms(void) { return process_available ? now / 500.0 : -1.0; }
+double port_gpu_process_cpu_ms(void) { return process_available ? now / 500.0 + process_extra_ms : -1.0; }
 int port_clipboard_set(const char *text)
 {
     ++copies;
@@ -155,8 +156,10 @@ int main(void)
     port_perf_map(490, 2);
     port_perf_match_begin(490);
     present(2, 1200000, 0, -1); // map load must not become the match peak
-    for (unsigned i = 3; i <= 1602; ++i)
-        present(i, i == 22 ? 80000 : 25000, i - 2, i == 24 ? 46.5f : 10.0f);
+    for (unsigned i = 3; i <= 1602; ++i) {
+        if (i == 22) process_extra_ms = 2220; // four additional cores busy during the first CPU sample
+        present(i, i == 22 ? 80000 : 25000, i - 2, i == 24 ? 46.5f : 18.0f);
+    }
     CHECK(!recordings && strstr(port_perf_match_export(0), "No match"));
     port_perf_match_end();
     port_perf_map(-1, 3);
@@ -164,10 +167,11 @@ int main(void)
         present(i, i == 1603 ? 500000 : 25000, i - 2, 10.0f);
     port_perf_match_flush();
     port_perf_match_flush();
-    CHECK(recordings == 1 && strstr(recorded, "Map ID 490 | 40.05"));
+    CHECK(recordings == 1 && strstr(recorded, "Map ID 490 | 40.0") && strstr(recorded, "\n40055.0,"));
     CHECK(strstr(recorded, "1600 frames") && strstr(recorded, "1 over 50 ms"));
     CHECK(strstr(recorded, "Worst frame 80.00 ms at 0.56 s | GPU 46.5 ms"));
-    CHECK(strstr(recorded, "Game CPU 25.0%") && strstr(recorded, "Busiest CPU sample 25.0%"));
+    CHECK(strstr(recorded, "Game CPU 25.7%") && strstr(recorded, "Busiest CPU sample 75.0%"));
+    CHECK(strstr(recorded, "depth_pass 13.25 ms") && strstr(recorded, "Draw span 10.00 ms"));
     CHECK(strstr(recorded, "1600 samples") && strstr(recorded, "game_cpu_pct"));
     CHECK(!strstr(recorded, "private-folder") && !strstr(recorded, "partial"));
     CHECK(strstr(port_perf_export(1), "Saved") && strstr(file, "map ID -1") && !strstr(file, "490,2,"));
@@ -197,7 +201,7 @@ int main(void)
     port_perf_match_flush();
     CHECK(recordings == 1);
     // A long custom game crosses the timeline capacity. Retain the first
-    // hitch, a later hitch, all elapsed time and the final row on leaving.
+    // hitch, all elapsed time and the final row on leaving.
     port_perf_match_begin(300);
     CHECK(port_config_set(PORT_SETTING_PERFORMANCE_OVERLAY, "graph") == 1);
     process_available = 0;
@@ -229,5 +233,6 @@ int main(void)
     disk_error = 0;
     CHECK(strstr(port_perf_match_export(1), "Saved") && strstr(exported_match, "Map ID 400"));
     port_perf_match_flush();
+    CHECK(recordings == 3 && !strcmp(recorded, exported_match));
     return 0;
 }
