@@ -540,7 +540,7 @@ static const wchar_t *scoreboard_host_name(long mode)
     for (long user = 0; user < 4; user++) {
         const long player = membership.get_raw_peer(host)->user_player_indices[user];
         if (player >= 0 && player < 16 && membership.is_player_valid(player))
-            return membership.get_raw_player(player)->configuration.host.name;
+            return membership.get_raw_player(player)->player_data.host.name;
     }
     return 0;
 }

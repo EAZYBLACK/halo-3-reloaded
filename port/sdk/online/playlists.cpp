@@ -100,7 +100,7 @@ void copy_utf8(char *out, unsigned int size, const wchar_t *text, unsigned int c
 // archives' are) by the map's.
 void map_name(char *out, unsigned int size, const c_map_variant &variant)
 {
-    copy_utf8(out, size, variant.m_metadata.name, 16);
+    copy_utf8(out, size, variant.m_metadata.display_name, 16);
     s_level_datum level;
     char base[PORT_PLAYLIST_NAME];
     if (!levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, (int)variant.m_map_id, &level))
@@ -200,8 +200,8 @@ bool builtin_game_variant(const char *name, c_game_variant *variant)
 {
     wchar_t wide[PORT_PLAYLIST_NAME];
     copy_wide(wide, PORT_PLAYLIST_NAME, name);
-    for (long engine = _game_engine_ctf; engine < k_game_engine_type_count; engine++) {
-        if (engine == _game_engine_sandbox)
+    for (long engine = _game_engine_type_ctf; engine < k_number_of_game_engine_types; engine++) {
+        if (engine == _game_engine_type_sandbox)
             continue; // Forge's
         c_static_wchar_string<48> title;
         c_static_wchar_string<256> description;
@@ -227,7 +227,7 @@ long stock_map_id(const char *name)
     levels_get_multiplayer_map_ids(ids, &count);
     s_level_datum level;
     for (long i = 0; i < count; i++)
-        if (levels_is_map_type_allowed(ids[i]) &&
+        if (levels_get_multiplayer_map_is_allowed(ids[i]) &&
             levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, (int)ids[i], &level) &&
             same_name(wide, level.name))
             return ids[i];
@@ -272,11 +272,11 @@ bool apply(int index, const port_playlist_info &info, bool notice)
                 continue;
             }
         }
-        if (!user_interface_squad_set_map_variant(&g_map_variant, false)) {
+        if (!user_interface_squad_set_multiplayer_map_internal(&g_map_variant, false)) {
             log_line("map not installed: ", g_pick.map, 0);
             continue;
         }
-        if (!user_interface_squad_set_game_variant(&g_game_variant, false)) {
+        if (!user_interface_squad_set_game_variant_internal(&g_game_variant, false)) {
             log_line("game type not set: ", g_pick.gametype, 0);
             continue;
         }

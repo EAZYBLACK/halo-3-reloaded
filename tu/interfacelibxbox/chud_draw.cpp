@@ -3949,28 +3949,28 @@ void c_chud_messaging_manager::draw(long user_index)
 // where a full list of those ends.
 void chud_draw_text_chat(long user_index)
 {
-    const unsigned long color = chud_draw_get_skin_color(g_chud_draw_globals.skin_index, 2);
+    const unsigned long color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 2);
     s_text_chat_view view;
     if (!text_chat_get_view(&view) || view.scoreboard) // the overlay draws it beside the scoreboard
         return;
     bool drawn = false;
-    const float offset_scale = g_chud_draw_globals.curvature_info->message_offset_scale;
+    const float offset_scale = g_chud_draw_globals.current_curvature_info->message_height;
     const float size = port_config_text_chat_size();
-    const float height_scale = g_chud_draw_globals.curvature_info->message_height_scale * size;
+    const float height_scale = g_chud_draw_globals.current_curvature_info->message_scale * size;
     const float row_height = (offset_scale < 0.0f ? -offset_scale : offset_scale) * size;
-    const float base = offset_scale < 0.0f ? offset_scale * k_chud_message_count : 0.0f;
-    const float top = -g_chud_draw_globals.curvature_info->notification_vertical_offset * g_chud_draw_globals.height;
+    const float base = offset_scale < 0.0f ? offset_scale * k_normal_message_count : 0.0f;
+    const float top = -g_chud_draw_globals.current_curvature_info->message_anchor_vertical_offset * g_chud_draw_globals.virtual_height;
     s_widget_geometry geometry;
-    geometry.texture_handle = NONE;
+    geometry.texture_reference = NONE;
     for (long index = 0; index < view.count; index++)
     {
         const s_text_chat_line *line = &view.lines[index];
         if (base - (float)(index + 1) * row_height < top) // no room: a small split-screen view
             break;
-        if (!chud_compute_text_geometry((chud_navpoints_widget_geometry *)&geometry, line->text, 6, true, 1.0f, 0))
+        if (!chud_build_text_geometry(&geometry, line->text, _full_screen_hud_message_font, true, 1.0f, 0))
             continue;
         real_matrix4x3 basis;
-        chud_draw_directional_anchor(user_index, 0, _chud_draw_anchor_messaging, &basis);
+        chud_draw_directional_anchor(user_index, 0, _chud_widget_anchor_messages, &basis);
         s_chud_render_data render_data;
         chud_build_custom_render_data(&render_data, 2);
         // the shader's colour is output 0, and output 1 as far as scalar b says: not at all

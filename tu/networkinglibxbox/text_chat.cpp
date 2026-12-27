@@ -137,7 +137,7 @@ c_network_session *text_chat_session()
     return session;
 }
 
-bool text_chat_playing() { return game_in_progress() && !game_is_ui_shell(); }
+bool text_chat_playing() { return game_in_progress_inline() && !game_is_ui_shell(); }
 
 // The menus' screen on top, 0 while there is none or it is leaving. Alerts lie over a screen without taking its place.
 c_gui_screen_widget *text_chat_top_screen()
@@ -145,7 +145,7 @@ c_gui_screen_widget *text_chat_top_screen()
     if (!g_window_manager.m_active_screens)
         return 0;
     c_gui_screen_widget *top = g_window_manager.get_topmost_screen(_console_window);
-    while (top && (top->m_name == _string_id_gui_alert_nonblocking || top->m_name == _string_id_gui_alert_toast))
+    while (top && (top->m_name == _string_id_gui__gui_alert_nonblocking || top->m_name == _string_id_gui__gui_alert_toast))
         top = g_window_manager.get_screen_below(_console_window, top);
     return top && !top->transitioning_out() ? top : 0;
 }
@@ -159,7 +159,7 @@ bool text_chat_lobby_on_top(long *roster_rows)
     const e_gui_location location = top->get_gui_location();
     if (location != _gui_location_pregame_lobby && location != _gui_location_postgame_lobby)
         return false;
-    c_gui_list_widget *roster = top->get_child_list_widget(_pregame_lobby_string_roster); // the postgame lobby's has the name too
+    c_gui_list_widget *roster = top->get_child_list_widget(_string_id_gui__roster); // the postgame lobby's has the name too
     c_gui_data *players = roster ? roster->get_data() : 0;
     if (players)
         *roster_rows = players->get_current_item_count();
@@ -171,7 +171,7 @@ bool text_chat_scoreboard_shows()
 {
     return text_chat_playing() && g_window_manager.m_active_screens &&
         (c_gui_screen_scoreboard::get_scoreboard_screen(k_any_controller) ||
-         c_gui_screen_scoreboard::get_scoreboard_screen((e_controller_index)user_interface_controller_get_rumble_enabled(0)));
+         c_gui_screen_scoreboard::get_scoreboard_screen((e_controller_index)controller_index_from_user_index(0)));
 }
 
 // Whether a game is played or watched with no menu over it (the scoreboard is none).
@@ -180,7 +180,7 @@ bool text_chat_play_on_top()
     if (!text_chat_playing() || !g_window_manager.m_active_screens)
         return false;
     const c_gui_screen_widget *screen = input_abstraction_keyboard_screen(0);
-    return !screen || screen->m_name == _string_id_scoreboard || screen->m_name == _string_id_scoreboard_half;
+    return !screen || screen->m_name == _string_id_gui__scoreboard || screen->m_name == _string_id_gui__scoreboard_half;
 }
 
 // Forgets what is known of machines that left, before anything goes by it.
@@ -227,16 +227,16 @@ void text_chat_send(c_network_session *session, long peer_index, long size, cons
 {
     const long observer_channel = session->m_session_membership.get_observer_channel_index(peer_index);
     if (observer_channel != -1 && session->m_observer->observer_channel_connected(session->observer_owner(), observer_channel) &&
-        !session->m_observer->observer_channel_backlogged(session->observer_owner(), observer_channel, _network_message_type_test))
+        !session->m_observer->observer_channel_backlogged(session->observer_owner(), observer_channel, _network_message_test))
         session->m_observer->observer_channel_send_message(session->observer_owner(), observer_channel, false,
-            _network_message_type_test, size, message);
+            _network_message_test, size, message);
 }
 
 void text_chat_send_key(c_network_session *session, long peer_index)
 {
     s_key_message message;
     memset(&message, 0, sizeof(message));
-    message.header.id = k_key_identifier;
+    message.header.identifier = k_key_identifier;
     memcpy(message.key, g_text_chat.key, sizeof(message.key));
     text_chat_send(session, peer_index, sizeof(message), &message);
 }
@@ -258,7 +258,7 @@ void text_chat_send_text(c_network_session *session, long peer_index, bool team,
 {
     s_text_message message;
     memset(&message, 0, sizeof(message));
-    message.header.id = k_text_identifier;
+    message.header.identifier = k_text_identifier;
     message.counter = ++g_text_chat.sent;
     message.team = team;
     message.player_index = (unsigned char)player_index;
@@ -351,7 +351,7 @@ void text_chat_show(c_network_session *session, long player_index, bool team, co
     unsigned short raw_name[16];
     wchar_t name[PORT_TEXT_CHAT_LENGTH + 1];
     long name_length = 0;
-    const wchar_t *player_name = membership.get_raw_player(player_index)->configuration.host.name;
+    const wchar_t *player_name = membership.get_raw_player(player_index)->player_data.host.name;
     for (; name_length < 16 && player_name[name_length]; name_length++)
         raw_name[name_length] = (unsigned short)player_name[name_length];
     text_chat_clean(raw_name, name_length, name);
@@ -375,7 +375,7 @@ bool text_chat_peer_on_team(const c_network_session_membership &membership, long
     for (long user = 0; user < 4; user++) {
         long player_index;
         const s_network_session_player *player = text_chat_player(membership, peer_index, user, &player_index);
-        if (player && player->configuration.host.team_index == team_index)
+        if (player && player->player_data.host.team_index == team_index)
             return true;
     }
     return false;
@@ -404,7 +404,7 @@ void text_chat_host_say(c_network_session *session, long peer_index, long user_i
     if (!clean_length)
         return;
     team = team && text_chat_playing() && game_engine_has_teams();
-    const long team_index = player->configuration.host.team_index;
+    const long team_index = player->player_data.host.team_index;
 
     unsigned short clean_text[PORT_TEXT_CHAT_LENGTH];
     for (long i = 0; i < clean_length; i++)
@@ -429,7 +429,7 @@ void text_chat_say_hello(c_network_session *session)
     g_text_chat.hello_sent = now;
     s_network_message_test hello;
     memset(&hello, 0, sizeof(hello));
-    hello.id = k_hello_identifier;
+    hello.identifier = k_hello_identifier;
     const c_network_session_membership &membership = session->m_session_membership;
     for (long i = membership.get_first_peer(); i != -1; i = membership.get_next_peer(i))
         if (i != membership.local_peer_index() && (session->is_host() || i == membership.host_peer_index()))
@@ -494,7 +494,7 @@ bool text_chat_receive(c_network_channel *channel, long size, const void *storag
     if (size < (long)sizeof(s_network_message_test))
         return false;
     const s_network_message_test &header = *(const s_network_message_test *)storage;
-    if (header.in_sequence || header.id < k_hello_identifier || header.id > k_text_identifier)
+    if (header.in_sequence || header.identifier < k_hello_identifier || header.identifier > k_text_identifier)
         return false;
     c_network_session *session = g_text_chat.session;
     if (!session || session != text_chat_session())
@@ -506,12 +506,12 @@ bool text_chat_receive(c_network_channel *channel, long size, const void *storag
     if (peer_index < 0 || peer_index >= k_peer_count || peer_index == membership.local_peer_index())
         return true;
     s_peer &peer = g_text_chat.peers[peer_index];
-    if (header.id == k_hello_identifier) {
+    if (header.identifier == k_hello_identifier) {
         peer.hello_time = text_chat_time();
         text_chat_send_key(session, peer_index);
         return true;
     }
-    if (header.id == k_key_identifier) {
+    if (header.identifier == k_key_identifier) {
         if (size == (long)sizeof(s_key_message))
             text_chat_receive_key(peer, ((const s_key_message *)storage)->key);
         return true;
@@ -545,7 +545,7 @@ bool text_chat_get_view(s_text_chat_view *view)
     view->lobby = g_text_chat.lobby;
     view->roster_rows = g_text_chat.roster_rows;
     view->scoreboard = g_text_chat.scoreboard;
-    view->opacity = 1.0f - PIN(g_window_manager.m_fade, 0.0f, 1.0f);
+    view->opacity = 1.0f - PIN(g_window_manager.m_fade_amount, 0.0f, 1.0f);
     if (!g_text_chat.session || g_text_chat.hidden || GetTickCount() - g_text_chat.updated > k_update_stale_msec)
         return false;
     long &count = view->count;

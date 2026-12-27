@@ -24,7 +24,7 @@
 #include "mp_bots.h"
 #include <string.h>
 
-extern "C" bool gui_custom_bitmap_widget_get_map_image_path(e_custom_map_image_type type, int map_id,
+extern "C" bool gui_custom_bitmap_widget_get_map_filename(e_custom_map_image_type type, int map_id,
     c_static_string<256> *path);
 
 extern "C" {
@@ -83,7 +83,7 @@ void copy_utf8(char *out, unsigned int size, const wchar_t *text, unsigned int c
 }
 
 // A statistic's value: the high 15 bits of its halfword (bit 0 is its flag).
-int statistic_value(const s_game_results_statistic &statistic)
+int statistic_value(const s_integer_statistic &statistic)
 {
     return statistic.packed >> 1;
 }
@@ -133,11 +133,11 @@ void copy_weapon_names(port_service_record_game *game)
     const s_user_interface_shared_globals *shared = user_interface_shared_tag_globals_try_and_get();
     for (long i = 0; i < PORT_SERVICE_RECORD_WEAPONS; i++) {
         game->weapon_names[i][0] = 0;
-        if (!shared || shared->damage_reporting_strings.index == -1)
+        if (!shared || shared->ui_damage_reporting_list.index == -1)
             continue;
         c_static_wchar_string<1024> name;
         name.m_string[0] = 0;
-        if (text_group_get_string(shared->damage_reporting_strings.index, g_damage_reporting_type_string_list[i], &name))
+        if (text_group_get_string(shared->ui_damage_reporting_list.index, g_damage_reporting_type_string_list[i], &name))
             copy_utf8(game->weapon_names[i], PORT_SERVICE_RECORD_TEXT, name.m_string, 1024);
     }
 }
@@ -168,7 +168,7 @@ void record(const c_game_results *results)
             game->map_variant[0] = 0;
     }
     game->map_id = (int)results->map_id;
-    game->engine = (int)results->game_variant.engine_type;
+    game->engine = (int)results->game_variant.get_game_engine_index();
     game->teams = results->teams_enabled ? 1 : 0;
     copy_utf8(game->gametype, sizeof(game->gametype), results->game_variant.get_active_variant()->get_name(), 16);
     // A matchmade game has its hopper (game_results.cpp sets the identifier NONE for every other game): only its
@@ -180,24 +180,24 @@ void record(const c_game_results *results)
     }
     c_static_string<256> image;
     image.m_string[0] = 0;
-    if (gui_custom_bitmap_widget_get_map_image_path(_custom_map_image_type_small, (int)results->map_id, &image)) {
+    if (gui_custom_bitmap_widget_get_map_filename(_custom_map_image_type_small, (int)results->map_id, &image)) {
         strncpy(game->map_image, image.m_string, sizeof(game->map_image) - 1);
         game->map_image[sizeof(game->map_image) - 1] = 0;
     }
-    // The game's own clock (game_results.cpp): Unix seconds when it started (end_reason, set once the game starts) and
-    // finished (finish_value, after finish_valid); left at 0 when either is missing or makes no sense.
-    long started = results->summary_valid ? results->end_reason : 0;
-    long finished = results->finish_valid ? results->finish_value : 0;
+    // The game's own clock (game_results.cpp): Unix seconds when it started (start_time, set once the game starts) and
+    // finished (finish_time, after finished); left at 0 when either is missing or makes no sense.
+    long started = results->started ? results->start_time : 0;
+    long finished = results->finished ? results->finish_time : 0;
     if (started > 0 && finished >= started && finished - started < 6 * 3600)
         game->seconds = (int)(finished - started);
     for (int team = 0; team < 16; team++) {
-        game->team_scores[team] = results->teams.team[team].team_exists ? results->teams.team[team].final_score : -1;
-        game->team_standings[team] = results->teams.team[team].team_exists ? results->teams.team[team].standing : -1;
+        game->team_scores[team] = results->teams.team[team].exists ? results->teams.team[team].score : -1;
+        game->team_standings[team] = results->teams.team[team].exists ? results->teams.team[team].standing : -1;
     }
 
     for (int i = 0; i < PORT_SERVICE_RECORD_PLAYERS; i++) {
         const s_game_results_player_data &player = results->players[i];
-        if (!player.player_exists)
+        if (!player.exists)
             continue;
         const s_game_results_player_statistics &statistics = results->statistics.player[i];
         const unsigned long long xuid = player.configuration.client.xuid;
@@ -206,7 +206,7 @@ void record(const c_game_results *results)
         copy_utf8(line.name, sizeof(line.name), player.configuration.host.name, 16);
         line.team = game->teams ? (int)player.configuration.host.team_index : -1;
         line.standing = player.standing;
-        line.score = player.final_score;
+        line.score = player.score;
         line.kills = statistic_value(statistics.game_statistics[_game_results_statistic_kills]);
         line.deaths = statistic_value(statistics.game_statistics[_game_results_statistic_deaths]);
         line.assists = statistic_value(statistics.game_statistics[_game_results_statistic_assists]);
@@ -219,14 +219,14 @@ void record(const c_game_results *results)
         memcpy(me.name, line.name, sizeof(me.name));
         const s_player_appearance &appearance = player.configuration.client.appearance;
         copy_utf8(me.service_tag, sizeof(me.service_tag), appearance.service_tag, 4);
-        me.emblem_foreground = appearance.emblem.foreground;
-        me.emblem_background = appearance.emblem.background;
-        me.emblem_flags = appearance.emblem.flags;
-        me.emblem_colors[0] = player_color(appearance.emblem.primary_color);
-        me.emblem_colors[1] = player_color(appearance.emblem.secondary_color);
-        me.emblem_colors[2] = player_color(appearance.emblem.background_color);
-        me.armor_colors[0] = player_color(appearance.primary_color);
-        me.armor_colors[1] = player_color(appearance.secondary_color);
+        me.emblem_foreground = appearance.emblem_info.foreground_emblem_index;
+        me.emblem_background = appearance.emblem_info.background_emblem_index;
+        me.emblem_flags = appearance.emblem_info.emblem_info_flags;
+        me.emblem_colors[0] = player_color(appearance.emblem_info.primary_color_index);
+        me.emblem_colors[1] = player_color(appearance.emblem_info.secondary_color_index);
+        me.emblem_colors[2] = player_color(appearance.emblem_info.background_color_index);
+        me.armor_colors[0] = player_color(appearance.change_color_index[0]);
+        me.armor_colors[1] = player_color(appearance.change_color_index[1]);
         me.team = line.team;
         me.standing = line.standing;
         me.score = line.score;
@@ -236,8 +236,8 @@ void record(const c_game_results *results)
             me.medals[m] = statistic_value(statistics.medals[m]);
         for (int w = 0; w < PORT_SERVICE_RECORD_WEAPONS; w++)
             for (int v = 0; v < 5; v++)
-                me.weapons[w][v] = statistics.damage_statistics[w].active ?
-                    statistic_value(statistics.damage_statistics[w].values[v]) : 0;
+                me.weapons[w][v] = statistics.damage_statistics[w].valid ?
+                    statistic_value(statistics.damage_statistics[w].statistics[v]) : 0;
     }
     if (!game->local_count)
         return; // nobody of this PC played (a film, or watching): nothing to add to their record
@@ -258,8 +258,8 @@ extern "C" void port_service_record_tick(void)
     const c_game_results *results = game_results_get_final_results();
     if (!results || results->aborted)
         return;
-    const e_game_engine_type engine = (e_game_engine_type)results->game_variant.engine_type;
-    if (engine <= _game_engine_type_none || engine >= k_game_engine_type_count)
+    const e_game_engine_type engine = (e_game_engine_type)results->game_variant.get_game_engine_index();
+    if (engine <= _game_engine_type_none || engine >= k_number_of_game_engine_types)
         return; // not a multiplayer game
     const unsigned long long key = results_key(results);
     if (g_last_recorded_valid && key == g_last_recorded)
