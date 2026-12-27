@@ -1,0 +1,33 @@
+# Reading a performance report
+
+Check **Settings → Display → Performance Profiling** before playing. Beta and dev builds enable it by default when Game Diagnostics is set to Local or Share. Stable builds default to Off. An explicit On or Off overrides the default, even with the overlay hidden. The detailed report stays local until you share the file yourself.
+
+Use **Save Last Match Report** after multiplayer or **Save Last 30 Seconds** for recent frames in any mode. The two files are separate. Only the multiplayer report survives a restart without a manual save. The most recent recorded match can be older than the last game played if recording was off.
+
+## Finding the cause of a slowdown
+
+Start with the worst frame and the busiest CPU sample in the summary. They often happen at different times. For a sustained slowdown, look for several adjacent windows with high CPU use or long GPU times. Compare against a normal stretch on the same map with the same frame cap and settings.
+
+| Question | Where to look | Limits |
+| --- | --- | --- |
+| What used the CPU? | Stage totals and CPU columns cover the simulation, AI, objects, physics, effects, bots, networking, game audio, mixer, rendering, commands and textures. The host records multiplayer bot decisions under bots. | Some stages nest or run concurrently. Bot decisions can overlap simulation time. Windows thread time advances in coarse increments. Use aggregate CPU time and, where available, cycles for short regions. |
+| Was one thread busy? | Anonymous thread table with coverage, mean and peak CPU, observed roles and the busiest thread in each window. | A thread at 100% used one logical processor. The whole game and system percentages use the capacity of all logical processors. Short-lived threads can be missed. The table flags overflow beyond 128 entries. A thread can perform several roles. |
+| Was work blocked? | Compare CPU and wall time for render handoff, command queue, GPU fences, image acquisition, frame pacing and observed lock contention. | A long wait can be intentional at the frame cap. Wall time also includes time when the OS did not schedule the thread. These counters cannot identify every lock owner. |
+| What was the GPU doing? | Slow-frame lists contain ordered pass timings, draw counts, dimensions, format and submission numbers when Vulkan timestamps are supported. | The report keeps the slowest frame from each of up to five distinct seconds, with up to 500 passes per frame. Passes can overlap. A split submission can have pass timings even when a single frame GPU time is unavailable. Missing submissions and truncation are labelled. |
+| Was the hardware limited? | Check clock, temperature, thermal state and limit columns across several windows. | A clock drop alone does not prove throttling. An OS cap, a thermal warning and a driver-reported thermal slowdown are different signals. |
+| Was the whole machine busy? | Compare the paired game and system CPU percentages over the same approximate sample window, and compare device GPU activity with the game's measured GPU time. | GPU activity is device-wide or the busiest available engine. The adapter may differ on multi-GPU machines. Other programs are never listed. |
+| What changed in the scene? | At a slow frame, check draw requests, submitted vertices and indices, pipeline events, simulation tick, snapshot age, allocated objects, actors, particles and active physics island entities. | Simulation and rendering run asynchronously. Objects, actors and physics come from the latest simulation snapshot. Particles are the sum of counts reported by active particle systems on the render thread. Counts do not imply everything was drawn. |
+
+## Sampling and availability
+
+System readings are collected on a low-priority worker about once per second. A new baseline is needed at match start. Measurements that the platform cannot supply are marked unavailable. A missing GPU timing must never be treated as zero work. The report uses relative times and anonymous game-thread numbers. These additional sections stay local unless you share the report. The separate Game Diagnostics setting controls the existing automatic diagnostics.
+
+- **Windows** uses processor power information, system and thread clocks, and available NVIDIA or Windows graphics driver counters. The CPU limit flag indicates a frequency cap. There is no general CPU temperature reading in this path.
+- **Linux** uses process and system counters, CPU0 frequency, package throttle counter changes and available hardware monitors, including AMD GPU readings on supported handhelds. NVIDIA readings require the driver library. A sandbox can hide hardware monitor files.
+- **macOS** uses Mach CPU counters, system thermal pressure and available accelerator statistics. Thermal pressure ranges from nominal (0) to critical (3). CPU temperature and live CPU frequency are unavailable through this path.
+
+The timeline starts with approximately one-second windows. Longer matches merge adjacent windows while keeping totals, peaks and the latest available sensor reading in each combined window. Stage totals charge each measured call when it finishes. The rolling frame report includes menus. The multiplayer report freezes at game end or map departure. Save the latter before another recorded match replaces it.
+
+## Verification
+
+The recorder test in `port/tools/tests/performance.c` uses synthetic frames, clocks and sensors. It checks delayed and split GPU results, missing and truncated samples, CPU work versus waits, thread aliases, scene counts, a long match, opt-out and independent exports. For live verification, play a multiplayer match with profiling on and the overlay off. Leave the game, wait more than 30 seconds in the lobby, restart and export the match. Compare the exported bytes with the automatic file. Check that the frame counts and durations reconcile, that the activity is from gameplay, and that the reported sensors are supported by that machine. Repeat with profiling off to check that the extra sections disappear. Measure overhead separately on representative hardware before using profiling runs to judge baseline performance.

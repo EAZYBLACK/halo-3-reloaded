@@ -116,7 +116,8 @@ When reporting a problem, include your Windows version, beta build, which option
 - **Steam Deck and other controllers** can use **Settings → Controls → Guide Shortcut** if the system takes the Guide button. Turn on **Back + Start**, then hold Back and press Start to open the in-game Guide. The shortcut is off by default. Select **Quit to Desktop** in the Guide to exit using only the controller.
 - **Keyboard and mouse** are fully supported, and every key can be changed.
 - **Settings:** press **F1** (or Start) and open **Settings** for graphics, controls and audio.
-**Beta builds share logs by default.** **Game Diagnostics** is set to **Share** and **Bot Training Telemetry** to **Full Recording**, and a message tells you the first time you sign in. To opt out, open **Settings > Privacy** and set either one to **Off**. Your choice is kept when you update. If you had already turned Bot Training Telemetry off since beta.9, both stay off. Stable builds keep Game Diagnostics off and send match summaries only, unless you choose otherwise.
+
+**Beta and dev builds share diagnostics and bot recordings by default. Stable builds default to both off.** The first time you sign in with automatic sharing, the game displays a notice. Open **Settings → Privacy** to change **Game Diagnostics** and **Bot Training Telemetry** separately. To stop both uploads, set both to **Off**. Your explicit choices carry across updates and build changes.
 
 After eligible signed-in matches, summaries include match details, combat statistics, map positions and routes. Hosts also report bot navigation outcomes, including failed crossings, landing times and recovery attempts. The server links reports using a stable player hash and adds skill information. These reports help improve bot behaviour. **Full Recording** also shares match playback. **Game Diagnostics** shares numeric crash, hardware, timing, network and gameplay events, with no names, chat or voice.
 
@@ -126,11 +127,21 @@ After eligible signed-in matches, summaries include match details, combat statis
 
 ### Reporting a frame drop
 
-Within 30 seconds of a stutter, press **F1** or **Start** and open **Settings → Display**. Choose **Copy Performance Summary** to paste into a bug report, or **Save Performance Report** to attach `performance.txt`. The game shows where it saved the file. Each save replaces the previous report. Include what you were doing and where you were on the map.
+After a multiplayer match, press **F1** or **Start** and open **Settings → Display**. Choose **Copy Last Match Summary** to paste the numbers into a bug report, or **Save Last Match Report** to attach `performance-match.txt`. The report includes CPU and GPU timings over the match, when the worst frame happened and when the game used the most CPU. Mention what you were doing and where you were on the map.
 
-**Performance Overlay** defaults to **Off**. Choose **FPS**, **Frame Graph** for the last five seconds, or **Detailed** for draw thread CPU time and GPU time. Missing timings appear as **n/a**. The game keeps up to 30 seconds of timings in memory while the overlay or **Game Diagnostics** is on. If both were off, enable the overlay before trying to reproduce the drop.
+**Settings → Display → Performance Profiling** records detailed reports locally. It defaults to **On** for beta and dev when Game Diagnostics is enabled and **Off** on stable. You can switch profiling on or off independently and leave the overlay hidden. Profiling may lower FPS. To share a report, choose **Save Last Match Report** and attach the file yourself.
 
-The summary includes the game version, hardware, display settings, map ID and timings. The file also includes individual frames. You decide whether to share either one. The separate **Settings → Privacy** options still apply to automatic diagnostics.
+Profiling adds game thread and subsystem CPU times, waits, scene counts, available system readings and GPU work for the slowest frames. The full details are in the file. **Copy Last Match Summary** gives a short overview. [How to interpret the readings](port/tools/PERFORMANCE.md)
+
+The game keeps one recorded multiplayer match locally in `performance-last-match.txt` when you leave the map. You can return to the lobby or restart before exporting. Save it before finishing another recorded match if you want to keep it. Turning on profiling partway through a game only captures the remaining action. A crash before leaving the map can lose the current report.
+
+With profiling off, **Performance Overlay** or **Settings → Privacy → Game Diagnostics** still enables basic timing reports. Turn all three off to stop recording and discard the unfinished capture.
+
+For individual frames in any mode, use **Copy Last 30 Seconds** or **Save Last 30 Seconds** soon after the drop. This window includes menus. Saving writes `performance.txt`. Each export replaces its own previous file and shows the location.
+
+**Performance Overlay** defaults to **Off**. Choose **FPS**, **Frame Graph** for the last five seconds, or **Detailed**. CPU shows how much of your computer's total CPU capacity the game used. Draw shows CPU time on the rendering thread. GPU shows measured GPU time. Missing timings appear as **n/a**.
+
+Reports include the game version, hardware, display settings, map ID and timings. You decide whether to share these files. The separate **Settings → Privacy** options still apply to automatic diagnostics.
 
 ### Multiplayer colours
 
@@ -148,7 +159,7 @@ On Windows and Linux, some Vulkan devices have fewer sampler slots than the stan
 
 To share a key or mouse button, open **Start Menu → Settings → Game Controls → Keyboard & Mouse** and assign the same input to **Zoom** and **Vehicle Boost**. It zooms on foot or when using a passenger weapon and boosts when driving. The default bindings stay the same.
 
-Select **Reset PC Defaults** twice to confirm, or move off the row to cancel. This keeps your keyboard and mouse bindings and any Bot Training Telemetry opt-out.
+Select **Reset PC Defaults** twice to confirm, or move off the row to cancel. This keeps your keyboard and mouse bindings, privacy choices and Performance Profiling setting.
 
 ### Xbox 360 saves
 

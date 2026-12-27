@@ -44,8 +44,11 @@ static port_setting_descriptor k_display_rows[] = {
       { "0", "1", "2" }, { "Auto", "On", "Off" } },
     { PORT_SETTING_MAIN_MENU_SCENE, "Main Menu Scene", "Choose the Classic or Mythic main menu background.",
       { "classic", "mythic" }, { "Classic", "Mythic" } },
+    { PORT_SETTING_PERFORMANCE_PROFILING, "Performance Profiling",
+      "Local CPU, GPU and system reports. On by default with Game Diagnostics on beta and dev. May lower FPS. Save after a match to share manually.",
+      { "0", "1" }, { "Off", "On" } },
     { PORT_SETTING_PERFORMANCE_OVERLAY, "Performance Overlay",
-      "Show FPS, a five-second graph or draw thread and GPU timings. The overlay or Game Diagnostics keeps up to 30 seconds of timings in memory for reports.",
+      "Show FPS, a frame graph or CPU and GPU timings. Any overlay mode enables basic reports. Performance Profiling works with the overlay off.",
       { "off", "fps", "graph", "detailed" }, { "Off", "FPS", "Frame Graph", "Detailed" } },
 };
 
@@ -191,10 +194,10 @@ static const port_setting_descriptor k_kbm_rows[] = {
 };
 static const port_setting_descriptor k_privacy_rows[] = {
     { PORT_SETTING_BOT_TELEMETRY, "Bot Training Telemetry",
-      "Match Summary shares gameplay and bot stats linked by player hash for bot research. Off sends nothing. Full Recording (beta default) adds playback, route graphs, bot decisions, shot, input, timing, audio underrun and connection diagnostics.",
+      "Match Summary shares gameplay and bot stats linked by player hash. Full Recording adds playback, routes, bot decisions, shots, inputs, timing, audio and connection diagnostics. Defaults to Full on beta and dev, Off on stable.",
       { "off", "summary", "full" }, { "Off", "Match Summary", "Full Recording" } },
     { PORT_SETTING_DIAGNOSTICS, "Game Diagnostics",
-      "Numeric crashes, hardware, timing, network and gameplay events. Local stays on this PC. Share (beta default) sends reports online and can match a shared Full Recording. Restart to enable.",
+      "Numeric crash, hardware, timing, network and gameplay events. Local stays on this PC. Share sends reports online and can link to a Full Recording. Defaults to Share on beta and dev, Off on stable. Restart to enable.",
       { "off", "local", "share" }, { "Off", "Local", "Share" } },
 };
 
@@ -678,7 +681,7 @@ PORT_MS_ABI int port_settings_row_count(int category)
         return 0;
     const port_settings_category *c = &k_categories[category];
     // the bindings themselves are Game Controls' keyboard map (start_menu_pc_settings.cpp), not rows
-    return c->row_count + (c->has_bindings ? 1 : 0) + (category == PORT_DISPLAY_CATEGORY ? 2 : 0);
+    return c->row_count + (c->has_bindings ? 1 : 0) + (category == PORT_DISPLAY_CATEGORY ? 4 : 0);
 }
 
 PORT_MS_ABI void port_settings_prepare(int category)
@@ -709,13 +712,22 @@ PORT_MS_ABI int port_settings_read(int category, int index, int focused, int slo
         return 1;
     }
     if (category == PORT_DISPLAY_CATEGORY) {
-        const int save = index != c->row_count;
-        row->id = save ? PORT_ROW_PERF_SAVE : PORT_ROW_PERF_COPY;
+        const int action = index - c->row_count;
+        const int save = action & 1;
         row->enabled = 1;
-        copy(row->text, sizeof(row->text), save ? "Save Performance Report" : "Copy Performance Summary");
-        copy(row->hint, sizeof(row->hint), save
-            ? "Save the last 30 seconds of timings, map ID, GPU and display settings to performance.txt in your game data folder. Replaces the previous report."
-            : "Copy recent timings, map ID, GPU and settings to paste into a bug report. Nothing is sent automatically.");
+        if (action < 2) {
+            row->id = save ? PORT_ROW_MATCH_SAVE : PORT_ROW_MATCH_COPY;
+            copy(row->text, sizeof(row->text), save ? "Save Last Match Report" : "Copy Last Match Summary");
+            copy(row->hint, sizeof(row->hint), save
+                ? "Save the last recorded multiplayer match and its CPU, GPU and frame timings to performance-match.txt. Replaces your previous export."
+                : "Copy a summary of your last recorded multiplayer match, including the worst frame and busiest CPU sample. Works after restarting the game.");
+        } else {
+            row->id = save ? PORT_ROW_PERF_SAVE : PORT_ROW_PERF_COPY;
+            copy(row->text, sizeof(row->text), save ? "Save Last 30 Seconds" : "Copy Last 30 Seconds");
+            copy(row->hint, sizeof(row->hint), save
+                ? "Save recent individual frames, including menus, to performance.txt in your game data folder. Replaces your previous frame report."
+                : "Copy a summary of the last 30 seconds, including menus. Nothing is sent automatically.");
+        }
         return 1;
     }
     if (c->has_bindings && index == c->row_count) {
@@ -776,10 +788,9 @@ PORT_MS_ABI void port_settings_reset_defaults(void)
         for (int i = 0; i < k_categories[c].row_count; ++i) {
             const int setting = k_categories[c].rows[i].setting;
             if (setting < 0) continue; // game preferences have their own defaults
-            if (setting == PORT_SETTING_DIAGNOSTICS)
-                continue;
-            if (setting == PORT_SETTING_BOT_TELEMETRY && !port_config_bot_telemetry())
-                continue; // Resetting gameplay preferences must preserve a privacy opt-out.
+            if (setting == PORT_SETTING_DIAGNOSTICS || setting == PORT_SETTING_BOT_TELEMETRY ||
+                setting == PORT_SETTING_PERFORMANCE_PROFILING)
+                continue; // Preserve explicit choices, including Summary, Local and Off.
             if (!port_config_locked(setting) && port_config_set(setting, port_config_default(setting)) > 0) {
                 changed = 1;
                 if (setting == PORT_SETTING_MIC_DEVICE) xhv_voice_refresh();

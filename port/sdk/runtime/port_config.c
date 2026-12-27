@@ -161,8 +161,11 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
     { k_section_display, "multiplayer_motion", "HALO3_MULTIPLAYER_MOTION", k_kind_choice, 1, 0, 0,
       k_multiplayer_motion, "smooth",
       "live multiplayer above 30 FPS: smooth (blend frames) or current (show the latest tick with less smoothing)" },
+    { k_section_display, "performance_profiling", "HALO3_PERFORMANCE_PROFILING", k_kind_flag, 1, 0, 0, 0, "auto",
+      "Local CPU, GPU and system profiling. auto enables this on beta and dev when diagnostics are enabled.\n"
+      "Use 0 for off or 1 for on regardless of diagnostics. Profiling may lower FPS." },
     { k_section_display, "performance_overlay", "HALO3_PERFORMANCE_OVERLAY", k_kind_choice, 1, 0, 0,
-      k_performance_modes, "off", "off, fps, graph or detailed. Keep up to 30 seconds of timings locally while enabled." },
+      k_performance_modes, "off", "off, fps, graph or detailed. Any overlay mode enables basic reports. Performance Profiling also works with the overlay off." },
     { k_section_audio, "backend", "HALO3_AUDIO_BACKEND", k_kind_text, 0, 0, 0, 0, "auto",
       "auto (the system's sound), null (no sound), pulse, alsa or pipe (Linux), wasapi or winmm (Windows)" },
     { k_section_audio, "speakers", "HALO3_AUDIO_CHANNELS", k_kind_choice, 0, 0, 0, k_audio_channels, "2",
@@ -203,10 +206,10 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
     { k_section_network, "custom_bots", "HALO3_CUSTOM_BOTS", k_kind_number, 1, 0, 15, 0, "0",
       "number of built-in bots to add to your Custom Games lobby when hosting (0 to 15)" },
     { k_section_network, "diagnostics", "HALO3_DIAGNOSTICS", k_kind_choice, 1, 0, 0, k_diagnostic_modes, "auto",
-      "diagnostics: auto (default: share on beta builds, off on stable builds), off, local, or share numeric stability,\n"
+      "diagnostics: auto (share on beta and dev, off on stable), off, local, or share numeric stability,\n"
       "performance and gameplay data (restart to enable)" },
     { k_section_network, "bot_telemetry", "HALO3_BOT_TELEMETRY", k_kind_choice, 1, 0, 0, k_bot_telemetry_modes, "auto",
-      "bot research: auto (default: full on beta builds, summary on stable builds), off, summary (match stats linked by\n"
+      "bot research: auto (full on beta and dev, off on stable), off, summary (match stats linked by\n"
       "player hash), or full (playback, route graphs, bot decisions, shot, input, timing, audio underrun and connection\n"
       "diagnostics)" },
     { k_section_network, "sharing_chosen", "", k_kind_flag, 1, 0, 0, 0, "0",
@@ -297,6 +300,7 @@ static int exported(int setting)
            setting != PORT_SETTING_CROSSHAIR_POSITION && setting != PORT_SETTING_MIC_DEVICE &&
            setting != PORT_SETTING_MULTIPLAYER_MOTION &&
            setting != PORT_SETTING_PERFORMANCE_OVERLAY &&
+           setting != PORT_SETTING_PERFORMANCE_PROFILING &&
            setting != PORT_SETTING_VARIABLE_REFRESH &&
            setting != PORT_SETTING_BOT_VOICE_FEEDBACK &&
            setting != PORT_SETTING_BOT_VOICE &&
@@ -354,6 +358,7 @@ static unsigned int g_quality_cache[4];
 static unsigned long g_quality_revision;
 static unsigned long g_variable_refresh; // the revision it was read at, plus 1, and the value in the lowest bit
 static unsigned long g_performance_overlay;
+static unsigned long g_performance_profiling;
 
 static void config_lock(void)
 {
@@ -564,6 +569,10 @@ static int normalize(int setting, const char *text, config_size length, char out
         number_text(n, out);
         return 1;
     case k_kind_flag: {
+        if (setting == PORT_SETTING_PERFORMANCE_PROFILING && equals_word(text, length, "auto")) {
+            copy_string(out, PORT_CONFIG_VALUE, "auto");
+            return 1;
+        }
         const int on = flag_of(text, length);
         if (on < 0)
             return 0;
@@ -1237,11 +1246,15 @@ static void old_sharing_defaults(const char *text, config_size size)
 {
     char *telemetry = g_config.value[PORT_SETTING_BOT_TELEMETRY];
     char *diagnostics = g_config.value[PORT_SETTING_DIAGNOSTICS];
-    if (file_has(text, size, "sharing_chosen")) // written since "auto": every value in it is meant
+    if (g_config.given[PORT_SETTING_SHARING_CHOSEN])
         return;
-    if (same(telemetry, "summary") || (same(telemetry, "off") && file_has(text, size, "off (default), summary")))
+    // Only migrate known generated defaults. A hand-written file may omit the notice marker.
+    const int summary_default = file_has(text, size, "summary (default, match stats");
+    if ((same(telemetry, "summary") && summary_default) ||
+        (same(telemetry, "off") && file_has(text, size, "off (default), summary")))
         copy_string(telemetry, PORT_CONFIG_VALUE, "auto");
-    if (same(diagnostics, "off") || same(diagnostics, "auto"))
+    if (same(diagnostics, "auto") || (same(diagnostics, "off") &&
+        (summary_default || file_has(text, size, "diagnostics: off (default)"))))
         copy_string(diagnostics, PORT_CONFIG_VALUE, same(telemetry, "off") ? "off" : "auto");
 }
 
@@ -1303,7 +1316,15 @@ static void read_release_version(void)
 
 PORT_MS_ABI const char *port_config_release_version(void) { return g_release_version; }
 
-static int beta_build(void) { return file_has(g_release_version, length_of(g_release_version), "-beta."); }
+// The dev launcher passes dev-<commit>, or dev when no commit is available.
+// Unversioned launches and stable releases do not opt in by default.
+static int testing_build(void)
+{
+    const char *v = g_release_version;
+    config_size n = 0;
+    while (v[n] && v[n] != '+') ++n; // build metadata does not select a channel
+    return equals_word(v, n, "dev") || (n > 4 && equals_word(v, 4, "dev-")) || file_has(v, n, "-beta.");
+}
 
 void port_config_init(void)
 {
@@ -1312,6 +1333,7 @@ void port_config_init(void)
     __atomic_store_n(&g_quality_revision, 0ul, __ATOMIC_RELEASE);
     __atomic_store_n(&g_variable_refresh, 0ul, __ATOMIC_RELAXED);
     __atomic_store_n(&g_performance_overlay, 0ul, __ATOMIC_RELAXED);
+    __atomic_store_n(&g_performance_profiling, 0ul, __ATOMIC_RELAXED);
     read_release_version();
     // 1. what the launch set, and the defaults
     for (int i = 0; i < PORT_SETTING_COUNT; i++) {
@@ -1479,14 +1501,23 @@ const char *port_config_default(int setting)
     return setting == PORT_SETTING_LAN && !g_config.active ? "0" : k_settings[setting].fallback;
 }
 
+static void current(int setting, char out[PORT_CONFIG_VALUE]);
+
 static void resolve_auto(int setting, char out[PORT_CONFIG_VALUE])
 {
     if (!same(out, "auto"))
         return;
     if (setting == PORT_SETTING_DIAGNOSTICS)
-        copy_string(out, PORT_CONFIG_VALUE, beta_build() ? "share" : "off");
+        copy_string(out, PORT_CONFIG_VALUE, testing_build() ? "share" : "off");
     else if (setting == PORT_SETTING_BOT_TELEMETRY)
-        copy_string(out, PORT_CONFIG_VALUE, beta_build() ? "full" : "summary");
+        copy_string(out, PORT_CONFIG_VALUE, testing_build() ? "full" : "off");
+    else if (setting == PORT_SETTING_PERFORMANCE_PROFILING) {
+        // An explicit profiling choice is independent, including for offline troubleshooting.
+        char diagnostics[PORT_CONFIG_VALUE];
+        current(PORT_SETTING_DIAGNOSTICS, diagnostics);
+        copy_string(out, PORT_CONFIG_VALUE, testing_build() &&
+                    (same(diagnostics, "local") || same(diagnostics, "share")) ? "1" : "0");
+    }
 }
 
 // The setting's value now, in `out` (under the lock, or before port_config_init: from its variable alone).
@@ -1662,6 +1693,17 @@ PORT_MS_ABI int port_config_variable_refresh(void)
 }
 
 PORT_MS_ABI int port_config_frame_interpolation(void) { return flag_now(PORT_SETTING_FRAME_INTERPOLATION, 1); }
+
+PORT_MS_ABI int port_config_performance_profiling(void)
+{
+    const unsigned long revision = (port_config_revision() + 1) << 1;
+    unsigned long now = __atomic_load_n(&g_performance_profiling, __ATOMIC_RELAXED);
+    if ((now & ~1ul) != revision) {
+        now = revision | (flag_now(PORT_SETTING_PERFORMANCE_PROFILING, 0) > 0);
+        __atomic_store_n(&g_performance_profiling, now, __ATOMIC_RELAXED);
+    }
+    return (int)(now & 1);
+}
 
 PORT_MS_ABI int port_config_performance_overlay(void)
 {
@@ -1984,7 +2026,7 @@ PORT_MS_ABI int port_config_diagnostics(void)
 
 int port_config_sharing_notice(void)
 {
-    if (!g_config.active || !beta_build())
+    if (!g_config.active || !testing_build())
         return 0;
     config_lock();
     const int tell = !same(g_config.value[PORT_SETTING_SHARING_CHOSEN], "1") &&

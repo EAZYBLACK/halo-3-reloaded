@@ -111,7 +111,7 @@ build_host() {
   IFS='|' read -r kind src o <<<"$1"
   stale "$src" "$o" || return 0
   dep=${o%.o}.d
-  local compile=(--target="$tgt" -MD -MF "$dep.tmp" -MT deps -c "$src" -o "$o.tmp")
+  local compile=(--target="$tgt" -DPORT_GAME_DIAGNOSTICS=1 -MD -MF "$dep.tmp" -MT deps -c "$src" -o "$o.tmp")
   case $kind in
     c)
       local c_standard=()

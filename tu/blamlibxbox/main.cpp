@@ -15,6 +15,7 @@
 #include "simulation/simulation_watcher_types.h"
 // @address 0x75e330 widget_type_definitions
 #include "networking/simulation_netstats.h"
+#include "main/port_profile.h"
 #include "networking/simulation_campaign_state.h"
 #include "networking/network_trace.h"
 // @address 0x8e4a18 g_screenshots_uploader
@@ -727,8 +728,13 @@ void process_published_game_state(bool render)
     if (render && main_rasterizer_thread_owns_device()) {
 #if !defined(_XBOX) || defined(__clang__)
         render_interpolation_apply();
+        port_profile_probe render_probe = {};
+        port_profile_step(&render_probe, pp_render);
 #endif
         main_render();
+#if !defined(_XBOX) || defined(__clang__)
+        port_profile_step(&render_probe, pp_none);
+#endif
         return;
     }
     main_render_process_messages();
@@ -2967,7 +2973,14 @@ void main_loop_body()
         float world_seconds_elapsed = 0.0f;
         float game_seconds_elapsed = 0.0f;
         long game_ticks_elapsed = 0;
+#if !defined(_XBOX) || defined(__clang__)
+        port_profile_probe profile = {};
+        port_profile_step(&profile, pp_pacing);
+#endif
         seconds_elapsed = main_time_update();
+#if !defined(_XBOX) || defined(__clang__)
+        port_profile_step(&profile, pp_none);
+#endif
         overlapped_update();
         c_tag_resources_game_lock lock;
         // match: 0x1b8eb8: March calls main_time_halted() twice here (ternary, then set(6)); one cached call keeps
@@ -2990,9 +3003,13 @@ void main_loop_body()
         saved_film_manager_update();
 #if !defined(_XBOX) || defined(__clang__)
         simulation_netstats_phase(_net_receive);
+        port_profile_step(&profile, pp_network);
 #endif
         network_receive();
         network_update();
+#if !defined(_XBOX) || defined(__clang__)
+        port_profile_step(&profile, pp_none);
+#endif
         simulation_update();
         if (simulation_in_progress())
         {
@@ -3017,9 +3034,11 @@ void main_loop_body()
             game_update(game_ticks_elapsed, &game_seconds_elapsed);
 #if !defined(_XBOX) || defined(__clang__)
             simulation_netstats_phase(_net_send);
+            port_profile_step(&profile, pp_network);
 #endif
             network_send();
 #if !defined(_XBOX) || defined(__clang__)
+            port_profile_step(&profile, pp_none);
             simulation_netstats_phase(_net_other);
 #endif
             game_frame(game_seconds_elapsed);
@@ -3040,6 +3059,9 @@ void main_loop_body()
             achievements_update(world_seconds_elapsed);
             for (long i = 0; i < 4; ++i)
                 first_person_weapons_update_camera_estimate(i);
+#if !defined(_XBOX) || defined(__clang__)
+            port_profile_step(&profile, pp_audio);
+#endif
             if (main_time_halted()) sound_idle(); else sound_render();
         }
         else
@@ -3057,7 +3079,13 @@ void main_loop_body()
                 c_simulation_world::distribute_update(&update, &metadata);
                 simulation_destroy_update(&update);
             }
+#if !defined(_XBOX) || defined(__clang__)
+            port_profile_step(&profile, pp_network);
+#endif
             network_send();
+#if !defined(_XBOX) || defined(__clang__)
+            port_profile_step(&profile, pp_audio);
+#endif
             rumble_clear_all_now();
             g_main_gamestate_timing_data->flags.set(_game_published_pregame, true);
             if (main_time_halted()) sound_idle(); else sound_render();
@@ -3065,8 +3093,10 @@ void main_loop_body()
 #if !defined(_XBOX) || defined(__clang__)
         {
             extern void port_sim_scenario_tick(long game_ticks_elapsed, float world_seconds_elapsed);
+            port_profile_step(&profile, pp_bots);
             port_sim_scenario_tick(game_ticks_elapsed, world_seconds_elapsed);
             campaign_bots_tick();
+            port_profile_step(&profile, pp_none);
         }
 #endif
     }
@@ -3139,6 +3169,8 @@ void main_loop()
         const bool wall_clock = port_d3d_latch_wall_clock();
         const bool pace_publication = wall_clock && main_render_thread_enabled() && !disable_main_loop_throttle;
         simulation_netstats_phase(_net_render_wait);
+        port_profile_probe render_wait = {};
+        port_profile_step(&render_wait, pp_wait_render);
         if (pace_publication)
             rasterizer_main_wait_for_render_completion(16);
         // The wait below returns at once when a late frame left its event set. main_time_update then waited with this
@@ -3155,6 +3187,7 @@ void main_loop()
             }
         }
 #if !defined(_XBOX) || defined(__clang__)
+        port_profile_step(&render_wait, pp_none);
         simulation_netstats_phase(_net_other);
 #endif
         last_frame = main_loop_rasterizer_frame();

@@ -8,6 +8,7 @@
 #include "xapi_io.h"
 #include "win32_host.h"
 #include "../runtime/port_runtime.h"
+#include "../../../include/main/port_profile.h"
 
 typedef unsigned int port_dword;
 typedef __SIZE_TYPE__ port_size;
@@ -132,7 +133,9 @@ void RtlEnterCriticalSection(void *section)
         cs->recursion++;
         return;
     }
+    port_profile_probe contention = {0};
     if (owner != 0u) {
+        port_profile_step(&contention, pp_lock);
         port_dword spins;
         __builtin_memcpy(&spins, (unsigned char *)section + 24, sizeof(spins));
         while (spins-- != 0u) {
@@ -144,6 +147,7 @@ void RtlEnterCriticalSection(void *section)
     host_AcquireSRWLockExclusive(&cs->srw);
     __atomic_store_n(&cs->owner, self, __ATOMIC_RELAXED);
     cs->recursion = 1;
+    if (contention.zone) port_profile_step(&contention, pp_none);
 }
 void RtlLeaveCriticalSection(void *section)
 {

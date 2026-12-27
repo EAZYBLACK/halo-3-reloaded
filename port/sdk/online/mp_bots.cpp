@@ -28,6 +28,7 @@
 //        (CTF, Oddball, KOTH, Territories, Assault, Infection, VIP, Juggernaut, Slayer).
 #include "mp_bots.h"
 #include "../../../include/main/port_diagnostics.h"
+#include "../../../include/main/port_profile.h"
 #include "networking/logic/port_matchmaking_search.h"
 #include "networking/logic/logic_matchmaking_composition_types.h"
 #include "networking/logic/logic_matchmaking_composition_data_types.h"
@@ -9158,10 +9159,13 @@ static bool bot_play_turn(long player_absolute_index, void *out_player_action)
 // One bot's turn: what it presses this tick (called for each bot by the game that hosts the match).
 extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *out_player_action)
 {
+    port_profile_probe bot = {};
+    port_profile_step(&bot, pp_bots);
     const bool acts = bot_play_turn(player_absolute_index, out_player_action);
     if (acts && bot_sim_seed() != 0) {
         g_sim_input_sum = sum_add(g_sim_input_sum, &player_absolute_index, sizeof(player_absolute_index));
         g_sim_input_sum = sum_add(g_sim_input_sum, out_player_action, sizeof(player_action));
     }
+    port_profile_step(&bot, pp_none);
     return acts;
 }
