@@ -171,6 +171,16 @@ static void short_breaks(float angle)
     assert(step() && !duck && vec_dist_2d(out, world(0, .9f)) < .01f);
     assert(!bot_cover_arrived(-1, vec_dist_2d(out, v.pos)));
     assert(bot_cover_arrived(-1, .15f) && bot_cover_arrived(7, .9f));
+    long arrival = -1;
+    assert(!bot_cover_wait_for_view(7, .1f, 110, 101, arrival) && arrival == -1);
+    assert(!bot_cover_wait_for_view(-1, .4f, 111, 102, arrival) && arrival == -1);
+    assert(bot_cover_wait_for_view(-1, .1f, 112, 103, arrival) && arrival == 112);
+    assert(bot_cover_wait_for_view(-1, .1f, 120, 111, arrival));
+    assert(!bot_cover_wait_for_view(-1, .1f, 121, 112, arrival));
+    assert(!bot_cover_wait_for_view(-1, .3f, 122, 113, arrival));
+    assert(!bot_cover_wait_for_view(-1, .1f, 123, 114, arrival) && arrival == 112);
+    arrival = -1;
+    assert(!bot_cover_wait_for_view(-1, .1f, 124, 124, arrival));
     assert(stand_hidden(v, v.enemy, out, duck));
     // An exposed step, a blocked walk or a live grenade must rule out the exit.
     const real_point3d other = world(0, 4);
@@ -187,8 +197,13 @@ static void short_breaks(float angle)
     s.set = true;
     s.hide = world(0, 1.2f);
     assert(step() && vec_dist_2d(out, s.hide) < .01f);
-    boxes[0].top = .50f;
+    boxes[0].top = .46f;
     assert(step() && duck && stand_hidden(v, v.enemy, out, true));
+    const real_point3d eye = {out.x, out.y, out.z + .52f};
+    const real_point3d chest = world(8, 0, .44f);
+    assert(bot_has_los(stand_cover_eye(eye, out.z, 0.f), chest, 1, 2));
+    assert(!bot_has_los(stand_cover_eye(eye, out.z, 1.f), chest, 1, 2));
+    assert(fabsf(stand_cover_eye(world(0, 0, 3.52f), 3.f, .5f).z - 3.43f) < .001f);
     assert(bot_try_short_cover(.80f, .67f, 1.f, 8.f));
     assert(!bot_try_short_cover(.68f, .55f, 1.f, 8.f));
     assert(!bot_try_short_cover(.80f, .67f, 1.f, 2.f));

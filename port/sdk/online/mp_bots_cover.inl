@@ -19,6 +19,17 @@ static bool bot_cover_arrived(int node, float distance)
     return distance <= (node < 0 ? k_local_cover_stop : 1.0f);
 }
 
+// The opponent may still be in the bot's picture from before the step. Give
+// it one look from behind the corner, even if it drifts across the stop radius.
+static bool bot_cover_wait_for_view(int node, float distance, long now, long viewed, long &arrival)
+{
+    if (node >= 0 || !bot_cover_arrived(node, distance))
+        return false;
+    if (arrival < 0)
+        arrival = now;
+    return viewed < arrival;
+}
+
 // One chance per shield loss to take a short step before a losing trade becomes
 // desperate. Leave close fights, even trades and objective decisions alone.
 static bool bot_try_short_cover(float before, float shield, float theirs, float distance)

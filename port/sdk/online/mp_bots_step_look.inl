@@ -9,6 +9,10 @@ void s_bot_now::look()
     best_enemy_unit = 0;
     float best_enemy_score = 1e30f;
     best_enemy_dist = 1e30f;
+    const bool using_low_cover = !in_vehicle && now_tick < brain.retreat_until_tick &&
+        brain.has_cover && brain.cover_crouch;
+    const real_point3d sight_from = using_low_cover ?
+        stand_cover_eye(my_eye, my_pos.z, my_unit->unit.crouch_amount) : my_eye;
     // The target the bot already has, if still in view this tick (to hold onto it rather than flit between enemies).
     cur_target_unit_index = NONE;
     cur_target_unit = 0;
@@ -125,7 +129,7 @@ void s_bot_now::look()
             // (What they are riding in does not hide them.)
             long e_ignore = (eu->object.parent_object_index != NONE)
                 ? object_get_ultimate_parent(foe_unit) : foe_unit;
-            if (!bot_has_los(my_eye, e_chest, me->unit_index, e_ignore))
+            if (!bot_has_los(sight_from, e_chest, me->unit_index, e_ignore))
                 break;
             in_view = true;
         } while (0);

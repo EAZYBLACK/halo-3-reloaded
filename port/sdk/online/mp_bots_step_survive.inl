@@ -201,6 +201,7 @@ void s_bot_now::survive()
                 brain.cover_tried[0] = brain.cover_tried[1] = brain.cover_tried[2] = brain.cover_tried[3] = 0;
                 brain.cover_pos = cover_pos;
                 brain.cover_node = cover_node;
+                brain.cover_arrival_tick = -1;
                 brain.has_cover = true;
                 brain.cover_crouch = need_crouch;
                 brain.cover_check_tick = now_tick + 15;
@@ -265,6 +266,7 @@ void s_bot_now::survive()
                 brain.cover_tried[0] = brain.cover_tried[1] = brain.cover_tried[2] = brain.cover_tried[3] = 0;
                 brain.cover_pos = cover_pos;
                 brain.cover_node = cover_node;
+                brain.cover_arrival_tick = -1;
                 brain.has_cover = true;
                 brain.cover_crouch = false;
                 brain.cover_check_tick = now_tick + 15;
@@ -282,7 +284,12 @@ void s_bot_now::survive()
             }
         }
     }
+    const bool in_melee_range = best_enemy_unit && best_enemy_dist < skill.melee_range;
+    bool waiting_for_view = false;
     if (retreating) {
+        const float to_cover = vec_dist_2d(my_pos, brain.cover_pos);
+        waiting_for_view = brain.has_cover && !in_melee_range && bot_cover_wait_for_view(brain.cover_node,
+            to_cover, now_tick, g_view[player_absolute_index & 15].tick, brain.cover_arrival_tick);
         // (Hiding from a vehicle is not over when the shield is back.)
         // In cover from a vehicle for three seconds, shield up: time to move on somewhere it cannot see (the plan
         // to relocate takes it from there) rather than sit there waiting to be found.
@@ -321,10 +328,9 @@ void s_bot_now::survive()
             retreating = false;
             bot_intent_on_cover_exit((int)player_absolute_index, me->unit_index, now_tick, false);
             tele_event(now_tick, player_absolute_index, clear_of_pressure ? "clear" : "recovered", now_tick - brain.retreat_started_tick, 0);
-        } else if (now_tick >= brain.cover_check_tick) {
+        } else if (!waiting_for_view && now_tick >= brain.cover_check_tick) {
             brain.cover_check_tick = now_tick + 15;
             // Standing in the chosen cover and still being looked at: it is not cover.
-            const float to_cover = vec_dist_2d(my_pos, brain.cover_pos);
             // Give a short step time to finish. Still caught just short of it a second
             // later (e.g. blocked by another player), allow the usual repick.
             bool exposed = (brain.has_cover && to_cover < 1.3f &&
@@ -371,6 +377,7 @@ void s_bot_now::survive()
                     if (repicked) {
                         brain.cover_pos = cover_pos;
                         brain.cover_node = cover_node;
+                        brain.cover_arrival_tick = -1;
                         brain.has_cover = true;
                         brain.cover_crouch = repick_crouch;
                         brain.route_tick = 0;
@@ -385,10 +392,11 @@ void s_bot_now::survive()
             }
         }
     }
-    // Caught in the open at the cover spot by someone who can see the bot: fight (and look for better cover)
-    // rather than stand there.
+    // If the bot is still exposed after arriving, fight. At a low wall give the
+    // crouch until the next cover check, unless someone is in melee range.
+    const bool hold_cover = waiting_for_view || (brain.cover_crouch && !in_melee_range);
     running_to_cover = (retreating && brain.has_cover &&
-        !(best_enemy_unit && !brain.cover_crouch && bot_cover_arrived(brain.cover_node, vec_dist_2d(my_pos, brain.cover_pos))));
+        (!best_enemy_unit || hold_cover || !bot_cover_arrived(brain.cover_node, vec_dist_2d(my_pos, brain.cover_pos))));
     reasoning_answer={};
     if (reasoning) {
         s_brain_view view={};

@@ -47,6 +47,13 @@ enum { _stand_gone = 1, _stand_seen = 2, _stand_blind = 3, _stand_late = 4, _sta
 
 static const float k_stand_eye = 0.60f, k_stand_low = 0.34f; // a head standing, and crouched
 
+// Look over a low wall only as far as the bot has actually stood up.
+static real_point3d stand_cover_eye(real_point3d eye, float floor_z, float crouch)
+{
+    eye.z += (floor_z + k_stand_low - eye.z) * clampf(crouch, 0.0f, 1.0f);
+    return eye;
+}
+
 static bool stand_sees(const real_point3d &from, float from_up, const real_point3d &to, float to_up, long a, long b)
 {
     const real_point3d p = { from.x, from.y, from.z + from_up }, q = { to.x, to.y, to.z + to_up };
