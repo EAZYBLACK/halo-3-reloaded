@@ -88,6 +88,8 @@ static const port_setting_descriptor k_gameplay_rows[] = {
       { "0", "1" }, { "Off", "On" } },
     { PORT_SETTING_SPLITSCREEN_SYMMETRIC_HUD, "Split-Screen HUD Margins", "Symmetric gives each player equal margins. Retail TV uses the outer edges of the display.",
       { "0", "1" }, { "Retail TV", "Symmetric" } },
+    { PORT_SETTING_SCOREBOARD_HOST, "Host on Scoreboard", "Shows who is hosting the match on the scoreboard.",
+      { "0", "1" }, { "Off", "On" } },
     { PORT_SETTING_CAMPAIGN_BOTS, "Campaign Bots",
       "Bots match the mission difficulty. Halo 3 Online and System Link keep one slot open for a player. Changes apply in the lobby.",
       { "0", "1", "2", "3" }, { "Off", "1", "2", "3" } },

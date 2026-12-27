@@ -87,6 +87,10 @@
 #include "scenario/scenario.h"
 #include "cseries/crt_xdk.h"
 #include "networking/logic/network_search_globals.h"
+#if !defined(_XBOX) || defined(__clang__)
+#include "game/game_globals_inline.h"
+#include "../../port/sdk/runtime/port_config.h"
+#endif
 
 
 
@@ -518,15 +522,62 @@ extern "C" void gui_screen_scoreboard_update_coop_message(void)
 
 // @address 0x4f470 k_load_scoreboard_message_vtable
 
+#if !defined(_XBOX) || defined(__clang__)
+// PC port: the session host's first player, 0 where the setting is off (scoreboard_host) or there is none to name: a
+// film, or a campaign played alone.
+static const wchar_t *scoreboard_host_name(long mode)
+{
+    c_network_session *session = 0;
+    if (!port_config_scoreboard_host() || mode == 2 || mode == c_gui_screen_scoreboard::_scoreboard_mode_session_film ||
+        !user_interface_get_interactive_session(&session) || !session || !session->established())
+        return 0;
+    const c_network_session_membership &membership = session->m_session_membership;
+    const long host = membership.host_peer_index();
+    if (host < 0 || host >= 16 || !membership.is_peer_valid(host) ||
+        (game_is_campaign() && membership.get_peer_count() < 2))
+        return 0;
+    for (long user = 0; user < 4; user++) {
+        const long player = membership.get_raw_peer(host)->user_player_indices[user];
+        if (player >= 0 && player < 16 && membership.is_player_valid(player))
+            return membership.get_raw_player(player)->configuration.host.player_name;
+    }
+    return 0;
+}
+
+// Puts "Host: <name>" on the line over the board, after the game's own message (a round's number) where there is one.
+// False where there is no host to name.
+static bool scoreboard_show_host_name(c_gui_text_widget *text_widget, long mode, const wchar_t *message)
+{
+    const wchar_t *name = scoreboard_host_name(mode);
+    if (name == 0 || name[0] == 0)
+        return false;
+    c_static_wchar_string<256> host; // a size print is made for
+    if (message[0])
+        host.print(L"%s - Host: %s", message, name);
+    else
+        host.print(L"Host: %s", name);
+    if (wcscmp(host.get_string(), text_widget->get_text()) != 0)
+        text_widget->set_text(host.get_string());
+    return true;
+}
+#endif
+
 // @address 0x4a6c30 ?update_score_message@c_gui_screen_scoreboard@@AAAXXZ
 void c_gui_screen_scoreboard::update_score_message()
 {
-    if (!gui_screen_scoreboard_is_starting_up(m_scoreboard_mode))
-        return;
-
     c_gui_widget *text_widget = this->get_child_widget(_gui_text_widget, _scoreboard_string_message);
     if (text_widget == 0)
         return;
+
+#if !defined(_XBOX) || defined(__clang__)
+    if (!gui_screen_scoreboard_is_starting_up(m_scoreboard_mode)) {
+        scoreboard_show_host_name((c_gui_text_widget *)text_widget, m_scoreboard_mode, L"");
+        return;
+    }
+#else
+    if (!gui_screen_scoreboard_is_starting_up(m_scoreboard_mode))
+        return;
+#endif
 
     int user_index;
     if (this->get_driving_controller() != k_any_controller) {
@@ -545,8 +596,18 @@ void c_gui_screen_scoreboard::update_score_message()
     }
 
     wchar_t message[256];
+#if !defined(_XBOX) || defined(__clang__)
+    // PC port: gui_screen_scoreboard_is_starting_up holds for the whole of a match, and the message is empty for most of
+    // it: the line says who hosts too.
+    message[0] = 0;
+    const bool has_message = game_engine_hud_get_state_message(user_index, message, 0x100, false);
+    if (!scoreboard_show_host_name((c_gui_text_widget *)text_widget, m_scoreboard_mode, has_message ? message : L"") &&
+        has_message)
+        ((c_gui_text_widget *)text_widget)->set_text(message);
+#else
     if (game_engine_hud_get_state_message(user_index, message, 0x100, false))
         ((c_gui_text_widget *)text_widget)->set_text(message);
+#endif
 }
 
 // @address 0x4a82c0 ?show_scoreboard@c_gui_screen_scoreboard@@SAXW4e_controller_index@@_N@Z
@@ -1414,7 +1475,12 @@ void c_gui_screen_scoreboard::update(unsigned long current_milliseconds)
     gui_screen_scoreboard_set_child_visible(this, _gui_text_widget, _scoreboard_column_score, gui_screen_scoreboard_is_starting_up(m_scoreboard_mode));
     gui_screen_scoreboard_set_child_visible(this, _gui_text_widget, _scoreboard_column_round_score,
         gui_screen_scoreboard_is_rounds_visible(this, get_driving_controller(), m_scoreboard_mode));
+#if !defined(_XBOX) || defined(__clang__)
+    gui_screen_scoreboard_set_child_visible(this, _gui_text_widget, _scoreboard_string_message,
+        gui_screen_scoreboard_is_starting_up(m_scoreboard_mode) || scoreboard_host_name(m_scoreboard_mode) != 0);
+#else
     gui_screen_scoreboard_set_child_visible(this, _gui_text_widget, _scoreboard_string_message, gui_screen_scoreboard_is_starting_up(m_scoreboard_mode));
+#endif
 
     long text_id;
     long mode = m_scoreboard_mode;
