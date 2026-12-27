@@ -1,14 +1,14 @@
-// port/sdk/online/service_record.h: the offline Service Record. Halo 3 sent the carnage report of every multiplayer
-// game to Bungie.net, whose service record added it up; this keeps that record on this PC, with or without a
-// connection. Once a frame (port_service_record_tick, from the main loop) service_record.cpp watches for a finished
-// multiplayer game (the game's own final results, the numbers the carnage report shows) and copies the signed-in
-// players' lines of it into a port_service_record_game, which service_record_files.c adds to the record in
-// <data>/service-record: a file per game under games/, each map's picture under maps/ (taken once from the map's own
-// thumbnail), the running totals and the game list under data/, and index.html, the record to open in a browser, laid
-// out like Bungie.net's Career Stats. Recording a game takes as long however many came before it, and the page loads
-// the totals and only the part of the game list it shows.
+// port/sdk/online/service_record.h: the Local Match History. Halo 3 sent the carnage report of every multiplayer game
+// to Bungie.net, whose service record added it up; this keeps every game's record on this PC, with or without a
+// connection (rank, EXP and skill are left to Halo 3 Online's Records). Once a frame (port_service_record_tick, from
+// the main loop) service_record.cpp watches for a finished multiplayer game (the game's own final results, the numbers
+// the carnage report shows) and copies the signed-in players' lines of it into a port_service_record_game, which
+// service_record_files.c adds to the record in <data>/service-record: a file per game under games/, each map's picture
+// under maps/ (taken once from the map's own thumbnail), the running totals and the game list under data/, and
+// index.html, the record to open in a browser, laid out like Bungie.net's Career Stats. Recording a game takes as long
+// however many came before it, and the page loads the totals and only the part of the game list it shows.
 //
-// Off unless Settings > Gameplay / HUD > Service Record is on ([network] service_record in halo3.ini,
+// Off unless Settings > Gameplay / HUD > Local Match History is on ([network] service_record in halo3.ini,
 // HALO3_SERVICE_RECORD).
 //
 // Ranked and Social: only a matchmade game (its results have a hopper) is Ranked (its playlist was ranked) or Social.

@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <!--
-  The offline Service Record's page (port/sdk/online/service_record_files.c builds it into the game and writes it to
+  The Local Match History's page (port/sdk/online/service_record_files.c builds it into the game and writes it to
   <data>/service-record/index.html). It holds no games: it loads them from data/ beside it, which the game keeps after
   each game (summary.js, the totals; rows-<n>.js, the game list; games-<n>.js, the carnage reports), with script
   elements, which work for a page opened from disk. Career Stats come from the totals, so the page opens as quickly
   after 100,000 games as after one; a history loads only the files of the page it shows, and a carnage report when its
-  game is opened. The layout follows Bungie.net's Halo 3 Career Stats page; the medals, emblem and insignia are drawn
-  here, the map pictures are the game's own thumbnails (maps/, beside this page).
+  game is opened. The layout follows Bungie.net's Halo 3 Career Stats page, without its rank, EXP and skill (Halo 3
+  Online's Records has those); the medals and emblem are drawn here, the map pictures are the game's own thumbnails
+  (maps/, beside this page).
 -->
 <html lang="en">
 <head>
@@ -31,10 +32,6 @@ select { font: 11px Arial, sans-serif; background: #fff; color: #000; border: 1p
 .emblem { flex: none; width: 72px; height: 72px; border: 1px solid #666; background: #222; }
 .who { flex: 1; min-width: 220px; }
 .who .name { font-size: 21px; color: #fff; letter-spacing: .3px; }
-.who .rank { font-weight: bold; font-size: 13px; margin-top: 6px; display: flex; align-items: center; gap: 6px; }
-.who .line { color: var(--dim); font-size: 11px; margin-top: 3px; }
-.who .line b { color: #ccc; font-weight: normal; }
-.who .line .next { color: var(--link); }
 .who select { margin-left: 8px; vertical-align: middle; }
 .legend { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
 .showcase { display: flex; }
@@ -43,7 +40,6 @@ select { font: 11px Arial, sans-serif; background: #fff; color: #000; border: 1p
 .showcase svg { margin: 0 auto 2px; }
 .showcase b { display: block; font-size: 14px; color: #fff; }
 .showcase span { color: var(--dim); font-size: 11px; }
-.insignia-big { flex: none; width: 66px; height: 72px; margin-left: 6px; }
 
 /* the tabs */
 .tabs { display: flex; align-items: flex-end; gap: 6px; background: #000; padding: 10px 10px 0; flex-wrap: wrap; }
@@ -80,7 +76,6 @@ select { font: 11px Arial, sans-serif; background: #fff; color: #000; border: 1p
 .card table { flex: 1; font-weight: bold; font-size: 13px; }
 .card td { padding: 4px 0; }
 .card td + td { text-align: right; padding-right: 8px; }
-.card .insignia-big { width: 54px; height: 60px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 0 6px 3px; }
 .pair div { display: flex; justify-content: space-between; padding: 6px 7px; background: var(--cell); border: 1px solid var(--cell-line);
   font-weight: bold; font-size: 13px; }
@@ -187,29 +182,6 @@ const MEDALS = [
 const CHEST = [
   ['special', 3], ['multi', 3], ['spree', 3], ['weapon', 3], ['style', 3], ['objective', 3],
 ];
-
-// Halo 3's global ranks: [name, grade, EXP, highest skill], in order. Grade 4 has its own title.
-const RANKS = [
-  ['Recruit', 1, 0, 0], ['Apprentice', 1, 2, 0], ['Apprentice', 2, 3, 0], ['Private', 1, 5, 0], ['Private', 2, 7, 0],
-  ['Corporal', 1, 10, 0], ['Corporal', 2, 15, 0], ['Sergeant', 1, 20, 0], ['Sergeant', 2, 30, 0], ['Sergeant', 3, 40, 0],
-  ['Gunnery Sergeant', 1, 50, 0], ['Gunnery Sergeant', 2, 60, 0], ['Gunnery Sergeant', 3, 150, 0], ['Master Sergeant', 4, 300, 0],
-  ['Lieutenant', 1, 70, 10], ['Lieutenant', 2, 85, 10], ['Lieutenant', 3, 200, 10], ['First Lieutenant', 4, 400, 10],
-  ['Captain', 1, 100, 20], ['Captain', 2, 150, 20], ['Captain', 3, 300, 20], ['Staff Captain', 4, 600, 20],
-  ['Major', 1, 200, 30], ['Major', 2, 300, 30], ['Major', 3, 600, 30], ['Field Major', 4, 1200, 30],
-  ['Commander', 1, 300, 35], ['Commander', 2, 450, 35], ['Commander', 3, 900, 35], ['Strike Commander', 4, 1800, 35],
-  ['Colonel', 1, 400, 40], ['Colonel', 2, 600, 40], ['Colonel', 3, 1200, 40], ['Force Colonel', 4, 2400, 40],
-  ['Brigadier', 1, 500, 45], ['Brigadier', 2, 1000, 45], ['Brigadier', 3, 2000, 45], ['Brigadier General', 4, 4000, 45],
-  ['General', 1, 600, 50], ['General', 2, 1200, 50], ['General', 3, 2500, 50], ['5 Star General', 4, 5000, 50],
-];
-// Each rank's insignia: [kind, count] (chevrons for enlisted, diamonds and stars for officers).
-const INSIGNIA = {
-  'Recruit': ['dot', 1], 'Apprentice': ['chevron', 1], 'Private': ['chevron', 2], 'Corporal': ['chevron', 3],
-  'Sergeant': ['chevron', 3, 1], 'Gunnery Sergeant': ['chevron', 3, 2], 'Master Sergeant': ['chevron', 3, 3],
-  'Lieutenant': ['diamond', 1], 'First Lieutenant': ['diamond', 1], 'Captain': ['diamond', 2], 'Staff Captain': ['diamond', 2],
-  'Major': ['diamond', 3], 'Field Major': ['diamond', 3], 'Commander': ['star', 2], 'Strike Commander': ['star', 2],
-  'Colonel': ['star', 3], 'Force Colonel': ['star', 3], 'Brigadier': ['star', 4], 'Brigadier General': ['star', 4],
-  'General': ['star', 5], '5 Star General': ['star', 5],
-};
 
 // ---- small helpers ----
 const $ = id => document.getElementById(id);
@@ -322,61 +294,11 @@ function emblemSvg(me, size) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><rect width="100" height="100" fill="#151515"/>${shape}` +
     `<g fill="${primary}" stroke="${secondary}" stroke-width="3.5" stroke-linejoin="round">${mark}</g></svg>`;
 }
-function insigniaSvg(rank, width, height) {
-  const [name, grade] = rank;
-  const [kind, count, rockers] = INSIGNIA[name] || ['dot', 1];
-  let body = '';
-  const metal = '#e8edf3', edge = '#6d7d90';
-  if (kind === 'dot') {
-    body = `<circle cx="50" cy="42" r="12" fill="${metal}" stroke="${edge}" stroke-width="2"/>`;
-  } else if (kind === 'chevron') {
-    for (let i = 0; i < count; i++) {
-      const y = 18 + i * 14;
-      body += `<path d="M18 ${y + 12}L50 ${y}l32 ${12}v9L50 ${y + 9}l-32 ${12}z" fill="${metal}" stroke="${edge}" stroke-width="1.5"/>`;
-    }
-    for (let i = 0; i < (rockers || 0); i++) {
-      const y = 22 + count * 14 + i * 11;
-      body += `<path d="M18 ${y}q32 14 64 0v8q-32 14-64 0z" fill="${metal}" stroke="${edge}" stroke-width="1.5"/>`;
-    }
-  } else {
-    const r = kind === 'star' ? 11 : 10, gap = count > 3 ? 19 : 24;
-    const rows = count > 3 ? [Math.ceil(count / 2), Math.floor(count / 2)] : [count];
-    rows.forEach((n, row) => {
-      for (let i = 0; i < n; i++) {
-        const cx = 50 + (i - (n - 1) / 2) * gap, cy = 28 + row * 24 + (rows.length === 1 ? 6 : 0);
-        body += kind === 'star'
-          ? `<polygon points="${star(cx, cy, r + 2, (r + 2) * .45)}" fill="${metal}" stroke="${edge}" stroke-width="1.5"/>`
-          : `<polygon points="${cx},${cy - r - 2} ${cx + r},${cy} ${cx},${cy + r + 2} ${cx - r},${cy}" fill="${metal}" stroke="${edge}" stroke-width="1.5"/>`;
-      }
-    });
-  }
-  for (let i = 1; i < grade; i++)
-    body += `<rect x="24" y="${84 + (i - 1) * 7 - (grade - 2) * 7}" width="52" height="5" fill="${metal}" stroke="${edge}"/>`;
-  return `<svg width="${width}" height="${height}" viewBox="0 0 100 100">${body}</svg>`;
-}
 
 // ---- the record ----
-function rankFor(exp, skill) {
-  let index = 0;
-  RANKS.forEach((r, i) => { if (exp >= r[2] && skill >= r[3]) index = i; });
-  let nextExp = null, nextSkill = null;
-  for (let i = index + 1; i < RANKS.length; i++) {
-    const r = RANKS[i];
-    if (r[3] <= skill && r[2] > exp && (nextExp === null || r[2] < nextExp)) nextExp = r[2];
-    if (r[3] > skill && r[2] <= exp && (nextSkill === null || r[3] < nextSkill)) nextSkill = r[3];
-  }
-  return { rank: RANKS[index], nextExp, nextSkill };
-}
-function rankTitle(rank) {
-  const [name, grade] = rank;
-  if (grade === 4 || name === 'Recruit') return name;
-  const grades = RANKS.filter(r => r[0] === name).length;
-  return grades > 1 ? `${name}, Grade ${grade}` : name;
-}
-
-// A bucket of the totals: [player, kind, map, engine, games, exp, kills, deaths, assists, [medals], [[weapon, kills,
-// deaths, headshots], ...]]. Kinds: 0 a Custom Game, 1 Social, 2 Ranked (only matchmade games are Social or Ranked).
-const B = { player: 0, kind: 1, map: 2, engine: 3, games: 4, exp: 5, kills: 6, deaths: 7, assists: 8, medals: 9, weapons: 10 };
+// A bucket of the totals: [player, kind, map, engine, games, kills, deaths, assists, [medals], [[weapon, kills, deaths,
+// headshots], ...]]. Kinds: 0 a Custom Game, 1 Social, 2 Ranked (only matchmade games are Social or Ranked).
+const B = { player: 0, kind: 1, map: 2, engine: 3, games: 4, kills: 5, deaths: 6, assists: 7, medals: 8, weapons: 9 };
 // A line of the game list, oldest first: [time, kind, playlist, game type, map variant (else map), map, engine, teams,
 // carnage report's file, its place there, [[player, place, score, kills, deaths, assists, medals, result], ...]], the
 // result 0 lost, 1 won, 2 tied.
@@ -413,17 +335,11 @@ async function gameFile(n) {
 }
 
 function myBuckets(player) { return SR.data.buckets.filter(b => b[B.player] === player.index); }
-const counted = b => b[B.kind] > 0 || state.custom; // in Career Stats and the rank
+const counted = b => b[B.kind] > 0 || state.custom; // in Career Stats and the header's medals
 // Which column comes first: as chosen, else Ranked for a player with ranked games and Social for the rest.
 const sortFor = player => state.sort || (myBuckets(player).some(b => b[B.kind] === 2) ? 'r' : 's');
 const matches = (map, engine) => (!state.map || mapName(map) === state.map) &&
   (state.engine === '' || String(engine) === String(state.engine));
-
-// Everything the header shows: EXP over every game that counts, and the highest skill a ranked playlist reached.
-function career(player) {
-  const exp = myBuckets(player).filter(counted).reduce((sum, b) => sum + b[B.exp], 0);
-  return { exp, highest: player.highest, ...rankFor(exp, player.highest) };
-}
 
 function totals(buckets) {
   const t = { r: blank(), s: blank() };
@@ -447,32 +363,28 @@ function render() {
   const token = ++drawn;
   const data = SR.data;
   if (!data || !data.players.length) {
-    $('app').innerHTML = header(null, null) + tabs() + `<div class="empty">No games recorded yet. Finish a multiplayer game and ` +
-      `your Service Record fills in here.</div>`;
+    $('app').innerHTML = header(null) + tabs() + `<div class="empty">No games recorded yet. Finish a multiplayer game and ` +
+      `it is listed here.</div>`;
     return;
   }
   const list = data.players.map((p, index) => ({ ...p, index })).sort((a, b) => b.games - a.games);
   const player = list.find(p => p.xuid === state.xuid) || list[0];
   state.xuid = player.xuid;
-  const head = career(player);
-  let html = header(player, head, list) + tabs();
-  if (state.tab === 'career') html += careerTab(player, head);
+  let html = header(player, list) + tabs();
+  if (state.tab === 'career') html += careerTab(player);
   else html += historyTab(player, state.tab === 'custom');
-  html += `<div class="foot">Offline Service Record. EXP: 1 for each win (in a free-for-all, for finishing in the top half), as ` +
-    `Halo 3 gave it. Skill: each ranked playlist starts at 1 and goes up 1 for a win and down 1 for a loss (never below 1), up ` +
-    `to 50; Highest Skill is the best reached. Ranked and Social: games from Halo 3's matchmaking playlists. Custom Games: ` +
-    `every other game${state.custom ? ', counted as Social' : ', left out of Career Stats and EXP'}.</div>`;
+  html += `<div class="foot">Local Match History: every multiplayer game finished on this PC. Ranked and Social: games from ` +
+    `Halo 3's matchmaking playlists. Custom Games: every other game${state.custom ? ', counted as Social in Career Stats' :
+    ', left out of Career Stats'}. Rank, EXP and skill are on Halo 3 Online's Records.</div>`;
   $('app').innerHTML = html;
   wire();
   if (state.tab !== 'career') fillHistory(player, state.tab === 'custom', token);
 }
 
-function header(player, head, list) {
+function header(player, list) {
   if (!player)
     return `<div class="head"><div class="emblem">${emblemSvg(null, 70)}</div><div class="who"><div class="name">Service Record</div></div></div>`;
   const me = player, tag = me.tag ? ' - ' + esc(me.tag) : '';
-  const next = [head.nextSkill !== null ? 'Skill ' + head.nextSkill : '', head.nextExp !== null ? num(head.nextExp) + ' EXP' : '']
-    .filter(Boolean).join(' or ');
   // Each Live server gives a gamertag its own record, so each one is named with its server ("Ken (Halo 3 Online)",
   // "Ken (127.0.0.1:8080)", "Ken (Offline)"); a record from before servers were saved has none.
   const chooser = list.length > 1 ? `<select id="player">${list.map(p => `<option value="${esc(p.xuid)}"` +
@@ -486,12 +398,9 @@ function header(player, head, list) {
   const showcase = earned.slice(0, 5).sort((a, b) => a.i - b.i).map(m =>
     `<div title="${esc(MEDALS[m.i][0])}">${medalIcon(m.i, 28, true)}<b>${num(m[first])}</b><span>${num(m[second])}</span></div>`).join('');
   return `<div class="head"><div class="emblem">${emblemSvg(me, 70)}</div>` +
-    `<div class="who"><div class="name">${esc(me.name)}${tag}${chooser}</div>` +
-    `<div class="rank">Global Rank: ${esc(rankTitle(head.rank))}</div>` +
-    `<div class="line">High Skill: <b>${head.highest}</b> | EXP: <b>${num(head.exp)}</b>` +
-    `${next ? ` | Next: <span class="next">${next}</span>` : ''}</div></div>` +
+    `<div class="who"><div class="name">${esc(me.name)}${tag}${chooser}</div></div>` +
     (showcase ? `<div class="legend">${icon(first)}${icon(second)}</div><div class="showcase">${showcase}</div>` : '') +
-    `<div class="insignia-big" title="${esc(rankTitle(head.rank))}">${insigniaSvg(head.rank, 66, 72)}</div></div>`;
+    `</div>`;
 }
 
 function tabs() {
@@ -523,7 +432,7 @@ function filters(buckets) {
     `${esc(ENGINES[e] || 'Other')}</option>`).join('') + `</select></td></tr></table><div class="strip">${strip}</div></div>`;
 }
 
-function careerTab(player, head) {
+function careerTab(player) {
   const mine = myBuckets(player).filter(counted);
   let html = filters(mine);
   const t = totals(mine.filter(b => matches(b[B.map], b[B.engine]))), first = sortFor(player), second = first === 'r' ? 's' : 'r';
@@ -534,9 +443,7 @@ function careerTab(player, head) {
   html += `<div class="cols"><div class="panel"><div class="ph"><span class="me">${esc(player.name)}</span>` +
     `<span class="by">sorted first by ${icon(first)} then by ${icon(second)}</span></div>` +
     `<div class="card"><div class="emblem">${emblemSvg(player, 84)}</div><table>` +
-    `<tr><td>Total Games:</td><td>${num(t.r.games + t.s.games)}</td></tr><tr><td>Total EXP:</td><td>${num(head.exp)}</td></tr>` +
-    `<tr><td>Highest Skill:</td><td>${head.highest}</td></tr></table>` +
-    `<div class="insignia-big">${insigniaSvg(head.rank, 54, 60)}</div></div>` +
+    `<tr><td>Total Games:</td><td>${num(t.r.games + t.s.games)}</td></tr></table></div>` +
     `<div class="pair"><div class="top">Ranked K/D Ratio: <span>${kd(t.r.kills, t.r.deaths)}</span></div>` +
     `<div class="top">Social K/D Ratio: <span>${kd(t.s.kills, t.s.deaths)}</span></div></div>` +
     ['Kills', 'Deaths', 'Assists', 'Games'].map(label => {

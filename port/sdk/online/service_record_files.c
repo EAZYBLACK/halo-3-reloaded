@@ -1,4 +1,4 @@
-// port/sdk/online/service_record_files.c: the offline Service Record's files (service_record.h), all under
+// port/sdk/online/service_record_files.c: the Local Match History's files (service_record.h), all under
 // <data>/service-record:
 //
 //   games/<time>-<id>.json  each game a signed-in player of this PC finished, written once (durably) and never
@@ -8,7 +8,7 @@
 //   index.html              the page (port/data/service_record/index.html, built in), laid out like Bungie.net's Career
 //                           Stats. It holds no games: it loads data/ with <script> elements, which work for a page
 //                           opened from disk.
-//   data/state.bin          the running totals, read and written here alone: the players, maps, weapons, skill, and a
+//   data/state.bin          the running totals, read and written here alone: the players, maps, weapons, and a
 //                           bucket of numbers for each player, kind of game, map and game type.
 //   data/summary.js         the totals for the page: Career Stats and the header, however many games there are.
 //   data/rows-<n>.js        the game list, 500 games a file, oldest first: the histories page through it.
@@ -1051,22 +1051,14 @@ static int sr_tied(const sr_entry *e, const sr_local *m)
     return 0;
 }
 
-// Halo 3's EXP: 1 for a win; in a free-for-all, for finishing in the top half.
-static int sr_exp(const sr_entry *e, const sr_local *m)
-{
-    if (e->teams)
-        return sr_won(e, m);
-    return m->place >= 0 && 2 * m->place < e->roster_count;
-}
-
 // ---- the totals (data/state.bin) ----
 
 #define SR_STATE_MAGIC 0x52534833u // "3HSR"
-#define SR_STATE_VERSION 2u        // made again from the games when this changes (2: each player's server)
+#define SR_STATE_VERSION 3u        // made again from the games when this changes (2: each player's server; 3: no
+                                   // EXP or skill)
 #define SR_PLAYERS 16              // signed-in players of this PC, ever
 #define SR_MAPS 128
 #define SR_WEAPONS 128
-#define SR_SKILLS 64
 #define SR_BUCKETS 1024
 #define SR_ROWS_PER_CHUNK 500u
 #define SR_GAMES_PER_CHUNK 50u
@@ -1075,7 +1067,6 @@ typedef struct sr_player {
     unsigned long long xuid;
     unsigned long long last; // when their latest game was recorded: the name and emblem are that game's
     int games;
-    int highest;             // the highest skill reached
     char name[SR_NAME];
     char tag[16];
     char server[SR_NAME];    // the Live server their xuid is from (sr_server_name), "" when no game of theirs says
@@ -1084,17 +1075,10 @@ typedef struct sr_player {
     int armor_colors[2];
 } sr_player;
 
-// A ranked playlist's skill: from 1, up 1 for a win and down 1 for a loss, as far as 1 and 50.
-typedef struct sr_skill {
-    int player;
-    int level;
-    char playlist[SR_NAME];
-} sr_skill;
-
 // Everything counted for one player, kind of game, map and game type.
 typedef struct sr_bucket {
     int player, kind, map, engine;
-    int games, exp, kills, deaths, assists;
+    int games, kills, deaths, assists;
     int medals[PORT_SERVICE_RECORD_MEDALS];
     int weapons[SR_WEAPONS][3]; // kills, deaths, headshots, by sr_state::weapons
 } sr_bucket;
@@ -1106,12 +1090,11 @@ typedef struct sr_state {
     unsigned int games;                    // lines in the game list
     unsigned int game_chunk;               // the carnage reports' last file, games-<n>.js
     unsigned int game_chunk_count;         // and how many games it holds
-    int player_count, map_count, weapon_count, skill_count, bucket_count;
+    int player_count, map_count, weapon_count, bucket_count;
     sr_player players[SR_PLAYERS];
     char maps[SR_MAPS][SR_NAME];
     char map_images[SR_MAPS][160];
     char weapons[SR_WEAPONS][SR_NAME];
-    sr_skill skills[SR_SKILLS];
     sr_bucket buckets[SR_BUCKETS]; // the file holds bucket_count of them
 } sr_state;
 
@@ -1151,7 +1134,7 @@ static int sr_state_load(void)
         g_state.header_size != sr_state_bytes(0) || g_state.bucket_size != sizeof(sr_bucket) ||
         g_state.player_count < 0 || g_state.player_count > SR_PLAYERS || g_state.map_count < 0 ||
         g_state.map_count > SR_MAPS || g_state.weapon_count < 0 || g_state.weapon_count > SR_WEAPONS ||
-        g_state.skill_count < 0 || g_state.skill_count > SR_SKILLS || g_state.bucket_count < 0 ||
+        g_state.bucket_count < 0 ||
         g_state.bucket_count > SR_BUCKETS || size != sr_state_bytes(g_state.bucket_count))
         return 0;
     for (int i = 0; i < g_state.bucket_count; i++) {
@@ -1171,8 +1154,6 @@ static int sr_state_load(void)
     }
     for (int i = 0; i < SR_WEAPONS; i++)
         g_state.weapons[i][SR_NAME - 1] = 0;
-    for (int i = 0; i < SR_SKILLS; i++)
-        g_state.skills[i].playlist[SR_NAME - 1] = 0;
     return 1;
 }
 
@@ -1254,29 +1235,6 @@ static sr_bucket *sr_bucket_for(int player, int kind, int map, int engine)
     b->map = map;
     b->engine = engine;
     return b;
-}
-
-static void sr_skill_add(int player, const char *playlist, int up, int down)
-{
-    const char *name = playlist[0] ? playlist : "Ranked";
-    sr_skill *s = 0;
-    for (int i = 0; i < g_state.skill_count && !s; i++)
-        if (g_state.skills[i].player == player && sr_same(g_state.skills[i].playlist, name))
-            s = &g_state.skills[i];
-    if (!s) {
-        if (g_state.skill_count >= SR_SKILLS)
-            return;
-        s = &g_state.skills[g_state.skill_count++];
-        s->player = player;
-        s->level = 1;
-        sr_copy(s->playlist, sizeof(s->playlist), name);
-    }
-    if (up && s->level < 50)
-        s->level++;
-    else if (!up && down && s->level > 1)
-        s->level--;
-    if (s->level > g_state.players[player].highest)
-        g_state.players[player].highest = s->level;
 }
 
 // ---- the game list and the carnage reports (data/rows-<n>.js, data/games-<n>.js) ----
@@ -1464,7 +1422,7 @@ static int sr_add(const sr_entry *e, const char *json, unsigned int json_length)
         const int player = sr_player_add(m, e->time);
         if (player < 0)
             continue;
-        const int won = sr_won(e, m), tied = !won && sr_tied(e, m), exp = sr_exp(e, m);
+        const int won = sr_won(e, m), tied = !won && sr_tied(e, m);
         int medals = 0;
         for (int k = 0; k < PORT_SERVICE_RECORD_MEDALS; k++)
             medals += m->medals[k];
@@ -1476,7 +1434,6 @@ static int sr_add(const sr_entry *e, const char *json, unsigned int json_length)
         sr_bucket *b = map >= 0 ? sr_bucket_for(player, kind, map, e->engine) : 0;
         if (b) {
             b->games++;
-            b->exp += exp;
             b->kills += m->kills;
             b->deaths += m->deaths;
             b->assists += m->assists;
@@ -1491,8 +1448,6 @@ static int sr_add(const sr_entry *e, const char *json, unsigned int json_length)
                 b->weapons[w][2] += m->weapons[k][2];
             }
         }
-        if (kind == 2)
-            sr_skill_add(player, e->playlist, exp, !tied);
     }
     sr_str(&row, "]]");
     if (row.overflow || !sr_chunk_append(&g_rows, g_row_buffer, row.length)) {
@@ -1541,8 +1496,6 @@ static int sr_summary_write(void)
         sr_int(&t, p->games);
         sr_str(&t, ",\"last\":");
         sr_u64(&t, p->last);
-        sr_str(&t, ",\"highest\":");
-        sr_int(&t, p->highest);
         sr_put(&t, "}", 1);
     }
     sr_str(&t, "],\n\"maps\":[");
@@ -1561,14 +1514,14 @@ static int sr_summary_write(void)
             sr_put(&t, ",", 1);
         sr_json_string(&t, g_state.weapons[i]);
     }
-    // [player, kind, map, engine, games, exp, kills, deaths, assists, [medals], [[weapon, kills, deaths, headshots], ...]]
+    // [player, kind, map, engine, games, kills, deaths, assists, [medals], [[weapon, kills, deaths, headshots], ...]]
     sr_str(&t, "],\n\"buckets\":[");
     for (int i = 0; i < g_state.bucket_count; i++) {
         const sr_bucket *b = &g_state.buckets[i];
         sr_str(&t, i ? ",\n" : "\n");
-        const int head[9] = { b->player, b->kind, b->map, b->engine, b->games, b->exp, b->kills, b->deaths, b->assists };
+        const int head[8] = { b->player, b->kind, b->map, b->engine, b->games, b->kills, b->deaths, b->assists };
         sr_put(&t, "[", 1);
-        for (int k = 0; k < 9; k++) {
+        for (int k = 0; k < 8; k++) {
             sr_int(&t, head[k]);
             sr_put(&t, ",", 1);
         }

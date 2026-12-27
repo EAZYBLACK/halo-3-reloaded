@@ -218,8 +218,8 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
       "beta, for testing: campaign co-op games this PC hosts run each player's own moves at once (the multiplayer netcode)\n"
       "instead of in lockstep, when every player has a build that supports it: 1 on, 0 off" },
     { k_section_network, "service_record", "HALO3_SERVICE_RECORD", k_kind_flag, 1, 0, 0, 0, "0",
-      "keep a Service Record on this PC: each multiplayer game you finish is added to service-record/index.html in the\n"
-      "data folder (career stats, medals, weapons and every game's carnage report): 1 on, 0 off" },
+      "keep a Local Match History on this PC: each multiplayer game you finish is added to service-record/index.html\n"
+      "in the data folder (career stats, medals, weapons and every game's carnage report): 1 on, 0 off" },
     { k_section_network, "modded_maps", "HALO3_MODDED_MAPS", k_kind_flag, 0, 0, 0, 0, "0",
       "allow unsigned maps offline and disable Halo 3 Online and System Link for this launch" },
 #if defined(_WIN32)

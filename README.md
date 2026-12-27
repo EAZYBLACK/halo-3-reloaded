@@ -115,14 +115,14 @@ After eligible signed-in matches, summaries include match details, combat statis
 
 With Extended Colors enabled, Black and Zombie are shared with updated players in lobbies and games. Older players and compact session previews use Jet Black and White as fallbacks. A player can see the new colours without turning on the extended picker.
 
-### Service Record
+### Local Match History
 
-Turn on **Settings > Gameplay / HUD > Service Record** (`service_record = 1` under `[network]` in `halo3.ini`) to keep a Service Record on this PC, with or without a connection. Each multiplayer game a signed-in player finishes is saved to `service-record/games` in your data folder. Open `service-record/index.html` in any browser, straight from disk: it needs no web server and no internet connection. Refresh it after a game to see that game.
+Turn on **Settings > Gameplay / HUD > Local Match History** (`service_record = 1` under `[network]` in `halo3.ini`) to keep a history of every game you play on this PC: on Halo 3 Online, on a private server or offline. Each multiplayer game a signed-in player finishes is saved to `service-record/games` in your data folder. Open `service-record/index.html` in any browser, straight from disk: it needs no web server and no internet connection. Refresh it after a game to see that game.
 
 - **Career Stats** is laid out like the Bungie.net page. It shows Ranked and Social kills, deaths, assists and K/D, Tool of Destruction (kills, deaths or headshots by weapon) and the Medal Chest with each medal's count per game. You can filter by map and gametype.
 - **Matchmaking History** and **Custom Game History** list every game, newest first, 25 to a page. Select a game to see its carnage report.
 - **Ranked** and **Social** count games from Halo 3's matchmaking playlists, ranked or not. Every other game is a **Custom Game**, counted as Social unless you clear **Count Custom Games as Social**.
-- **EXP and rank** follow Halo 3's rules and rank table. A win earns 1 EXP; in free-for-all, finishing in the top half earns it. Officer ranks need skill. Offline, each ranked playlist's skill starts at 1 and moves up 1 for a win and down 1 for a loss, up to 50.
+- It has no **EXP, rank or skill**. Those are on [Records](https://haloreloaded.net/records), from Halo 3 Online.
 
 Map pictures are copied once from each map's own thumbnail into `service-record/maps`. Bots are listed in carnage reports but have no record of their own.
 

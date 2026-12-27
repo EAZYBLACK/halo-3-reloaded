@@ -1,4 +1,4 @@
-// port/sdk/online/service_record.cpp: the offline Service Record's game side (service_record.h). Once a frame it
+// port/sdk/online/service_record.cpp: the Local Match History's game side (service_record.h). Once a frame it
 // looks at the game's final results; when a multiplayer game has just been finalized, it copies the signed-in players'
 // numbers (statistics, medals, weapons), everyone's line of the carnage report and the game's own weapon names into a
 // port_service_record_game and hands it to the host side, which writes the files. Each game is recorded once: the

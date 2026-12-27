@@ -87,7 +87,7 @@ enum port_setting {
     PORT_SETTING_LOBBY_FRIENDS, // [network] lobby_friends  HALO3_LOBBY_FRIENDS  0 | 1                            (live)
     PORT_SETTING_CAMPAIGN_LEADER, // [network] campaign_prefer_leader HALO3_CAMPAIGN_PREFER_LEADER 0 | 1      (live)
     PORT_SETTING_CAMPAIGN_PREDICTED, // [network] campaign_predicted HALO3_CAMPAIGN_PREDICTED 0 | 1               (live)
-    PORT_SETTING_SERVICE_RECORD, // [network] service_record HALO3_SERVICE_RECORD 0 | 1 (offline Service Record)   (live)
+    PORT_SETTING_SERVICE_RECORD, // [network] service_record HALO3_SERVICE_RECORD 0 | 1 (Local Match History)      (live)
     PORT_SETTING_MODDED_MAPS,   // [network] modded_maps    HALO3_MODDED_MAPS   0 | 1 (offline, restart)
 #if defined(_WIN32)
     PORT_SETTING_HTTPS_PROVIDER, // [network] https_provider HALO3_HTTPS_PROVIDER schannel | openssl (restart)
