@@ -45,7 +45,9 @@ const MOTD_ORIGINS = new Set((process.env.MOTD_ORIGINS || 'https://halo3online.n
     .split(',').map((s) => s.trim()).filter(Boolean));
 const RELAY_PORT = +(process.env.RELAY_PORT || 3075);
 const STORAGE_PORT = +(process.env.STORAGE_PORT || 8000);
-const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
+// The offline scorer has no listeners and must never inherit the service's data directory.
+const bankDir = require.main === module && process.argv[2] === 'bot-bank' ? path.resolve(process.argv[3]) : null;
+const DATA_DIR = bankDir ? path.join(bankDir, 'standings') : path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
 const STORAGE_DIR = path.resolve(process.env.STORAGE_DIR || path.join(__dirname, 'title_storage'));
 const STORAGE_DIR_12070 = path.resolve(process.env.STORAGE_DIR_12070 || path.join(__dirname, 'title_storage_12070'));
 const PUBLIC_IP = process.env.PUBLIC_IP || '';
@@ -288,11 +290,12 @@ try {
 }
 
 // Halo 3 Online's bots (port/sdk/online/mp_bots.cpp): each of the game's bot profiles has one xuid of its own,
-// 0009B070000080xx (xx = profile number, from 01), and its own statistics here like a player's, so it has a rank of its
+// 0009B07000008001..8096 and 8100..8451, and its own statistics here like a player's, so it has a rank of its
 // own. Bots have no account: their numbers are taken only from the machine that hosted the match, which runs them.
 // (Games before bot profiles gave bots other 0009B070 xuids, one per lobby slot: not kept.)
-const BOT_XUID = /^0009B070000080(?!00)[0-9A-F]{2}$/;
-const isBotXuid = (xuid) => BOT_XUID.test(xuid);
+// Preserve the old 80xx namespace. Profile 151 starts at 8100 so it cannot inherit an old record.
+const isBotXuid = (xuid) => /^0009B07000008[0-4][0-9A-F]{2}$/.test(xuid) &&
+    xuid > '0009B07000008000' && xuid <= '0009B07000008451';
 
 let statsTimer = null;
 function writeStatsFiles() {
@@ -1782,6 +1785,8 @@ function writeStats(session, xuid, body) {
         match = { before: {}, closed: 0, matchNo: global ? session.matchNo : 0 }; // the next match played here
         session.stats.set(xuid, match);
     }
+    if (match.leagueClosed)
+        return; // a very late duplicate, predating an already credited bot game
     if (!opening && !match.closed)
         match.closed = t;
     let mine = stats.get(xuid);
@@ -2100,7 +2105,7 @@ function rateMatch(session, xuid) {
             const before = rec.before[view] || {};
             const mu = typeof before[MU_COLUMN] === 'number' ? before[MU_COLUMN] : SKILL_START.mu;
             const sigma = typeof before[SIGMA_COLUMN] === 'number' ? before[SIGMA_COLUMN] : SKILL_START.sigma;
-            players.push({ xuid: x, mu, sigma, weight: rec.skill.weight, team: rec.skill.team,
+            players.push({ xuid: x, mu, sigma, weight: rec.skill.weight, team: rec.skill.team, leagueClosed: rec.leagueClosed,
                 place: rec.skill.score === null ? 0 : rec.skill.score, left: !rec.skill.finished, idle: !!rec.idle,
                 unrated: typeof before[MU_COLUMN] !== 'number' });
         }
@@ -2116,6 +2121,8 @@ function rateMatch(session, xuid) {
 function keepRatings(view, players) {
     let changed = false;
     for (const pl of players) {
+        if (pl.leagueClosed)
+            continue;
         let theirs = stats.get(pl.xuid);
         if (!theirs)
             stats.set(pl.xuid, theirs = {});
@@ -2134,7 +2141,7 @@ function keepRatings(view, players) {
     saveStats();
     log('skill', (view >>> 16 === 0xFFFF ? 'ranked' : 'social') + ' view ' + view.toString(16).toUpperCase() + ':',
         players.sort((a, b) => b.place - a.place).map((pl) =>
-            (accounts.has(pl.xuid) ? JSON.stringify(accounts.get(pl.xuid).gamertag) : 'bot ' + pl.xuid.slice(-2)) +
+            (accounts.has(pl.xuid) ? JSON.stringify(accounts.get(pl.xuid).gamertag) : 'bot ' + pl.xuid.slice(-4)) +
             ' ' + pl.mu.toFixed(2) + '>' + pl.newMu.toFixed(2) + '/' + pl.newSigma.toFixed(2) + ' w' + pl.weight +
             (pl.left ? ' left' : '') + (pl.idle ? ' idle' : '')).join(', '));
 }
@@ -4554,7 +4561,7 @@ function blfLocateChunk(buf, targetType, targetMajor) {
 // stays untouched. nextChangeMs is when the served copy next changes (a window ends and moves on), else 0.
 const FILETIME_UNIX_EPOCH = 116444736000000000n; // 1601-01-01 to 1970-01-01 in 100 ns units
 const FILETIME_WEEK = 7n * 24n * 3600n * 10000000n;
-function patchHopperFile(buf, targetDelta, nowMs = Date.now()) {
+function patchHopperFile(buf, targetDelta, nowMs = Date.now(), league = null) {
     const unchanged = { data: buf, changed: false, widened: 0, rolled: 0, nextChangeMs: 0 };
     const loc = blfLocateChunk(buf, 'mhcf', 11);
     if (!loc || loc.eofAuth !== 0)
@@ -4629,16 +4636,43 @@ function patchHopperFile(buf, targetDelta, nowMs = Date.now()) {
         skipBits(7 + 4 + 4 + 4 + 10 + 10 + 10);
         for (let i = 0; valid && i < 16; i++)
             valid = valid && readBits(7) < 101;
-        skipBits(2 + 2 + 49 * 32);
+        skipBits(2 + 2);
+        const capture = league && ids[h] === 108 && isFfa && isRanked;
+        const float32 = () => {
+            const bits = Buffer.alloc(4);
+            bits.writeUInt32BE(readBits(32));
+            return bits.readFloatBE();
+        };
+        if (capture)
+            league.thresholds = Array.from({ length: 49 }, float32);
+        else
+            skipBits(49 * 32);
         for (let d = 0; valid && d < 50; d++) {
             const atBit = bitPos;
             const cur = readBits(6);
             if (isRanked && cur < targetDelta)
                 patches.push({ atBit, value: BigInt(targetDelta), bits: 6 });
         }
-        skipBits(32 + 32 + 32 + 1);
-        for (let w = 0; valid && w < 16; w++)
-            valid = valid && readBits(7) < 101;
+        if (capture) {
+            league.multiplier = float32();
+            league.beta = float32() / 8.3333;
+            league.tau = float32() / 8.3333;
+        } else {
+            skipBits(32 + 32 + 32);
+        }
+        skipBits(1);
+        const weights = [];
+        for (let w = 0; valid && w < 16; w++) {
+            const value = readBits(7);
+            if (capture) weights.push(value);
+            valid = valid && value < 101;
+        }
+        if (capture && valid) {
+            league.draw = weights[0] / 100;
+            league.games = weights.slice(1, 5);
+            league.skill = weights.slice(5, 11);
+            league.quality = weights.slice(11);
+        }
         if (isFfa) {
             const minP = readBits(4) + 1, maxP = readBits(4) + 1;
             valid = valid && minP >= 2 && minP <= 16 && maxP >= 2 && maxP <= 16;
@@ -4658,6 +4692,8 @@ function patchHopperFile(buf, targetDelta, nowMs = Date.now()) {
     }
     if (!valid)
         return unchanged;
+    if (league)
+        league.valid = true;
     const widened = patches.length;
     const now = BigInt(Math.floor(nowMs)) * 10000n + FILETIME_UNIX_EPOCH;
     let rolled = 0, nextChange = 0n;
@@ -5278,6 +5314,38 @@ setInterval(() => {
             invitesTo.delete(xuid);
     }
 }, 10000).unref();
+
+// Bot-only games use the same installed 2007 skill tables as human matches.
+// Only a private operator queue can supply results. Normal clients have no route to it.
+function botLeagueContext() {
+    const rules = {};
+    const root = path.join(STORAGE_DIR, 'default_hoppers');
+    patchHopperFile(fs.readFileSync(path.join(root, 'matchmaking_hopper_011.bin')), 0, Date.now(), rules);
+    const network = fs.readFileSync(path.join(root, 'network_configuration_125.bin'));
+    const net = blfLocateChunk(network, 'netc', 125);
+    if (!net || net.payloadStart + 0x133c + 200 > net.payloadEnd || !rules.valid || !rules.quality ||
+        !rules.thresholds.every(Number.isFinite) || !(rules.beta > 0 && rules.beta < 5) ||
+        !(rules.tau >= 0 && rules.tau < .5) || !(rules.multiplier > 0) || rules.draw >= 1)
+        throw Error('Missing Lone Wolves settings for bot league');
+    rules.wins = Array.from({ length: 50 }, (_, i) => {
+        const at = net.payloadStart + 0x133c + 4 * i; // skill_level_experience_thresholds
+        return net.le ? network.readInt32LE(at) : network.readInt32BE(at);
+    });
+    return { stats, matches, rules, rateCounted, log, flush() {
+        if (statsTimer) clearTimeout(statsTimer);
+        writeStatsFiles();
+    } };
+}
+
+if (bankDir) {
+    const answer = require('./bot-league.js').bank(botLeagueContext(), bankDir, JSON.parse(fs.readFileSync(0, 'utf8')));
+    process.stdout.write(JSON.stringify(answer) + '\n');
+    return;
+}
+if (process.env.BOT_LEAGUE_DIR) {
+    try { require('./bot-league.js').start(botLeagueContext()); }
+    catch (e) { log('Bot league unavailable:', e.message); }
+}
 
 api.listen(API_PORT, API_HOST, () => {
     fs.writeFile(PID_FILE, String(process.pid), (e) => e && log('server.pid not written:', e.message));

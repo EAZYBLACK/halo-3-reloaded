@@ -12,7 +12,7 @@
 
 typedef unsigned long long u64;
 
-#define BOT_PROFILES 256                             // bots remembered: every persona (mp_bots_personas.inl has 150)
+#define BOT_PROFILES 2048 // low 11 bits uniquely identify the full roster including the legacy block
 #define BOT_PROFILES_BATCH 16                        // xuids the server answers about in one call
 #define BOT_PROFILES_FRESH_US (3ull * 60 * 1000000)  // a bot's numbers are asked again after this (it may have played)
 
@@ -59,10 +59,8 @@ static void unlock(void) { __atomic_store_n(&g_profiles.lock, 0, __ATOMIC_RELEAS
 
 static bot_entry *find_locked(u64 xuid)
 {
-    for (int i = 0; i < BOT_PROFILES; i++)
-        if (g_profiles.bots[i].xuid == xuid)
-            return &g_profiles.bots[i];
-    return 0;
+    bot_entry *e = &g_profiles.bots[xuid & (BOT_PROFILES - 1)];
+    return e->xuid == xuid ? e : 0;
 }
 
 typedef struct {
@@ -203,15 +201,7 @@ PORT_MS_ABI void port_bot_profiles_request(const unsigned long long *xuids, unsi
         lock();
         bot_entry *e = find_locked(xuids[i]);
         if (e == 0) {
-            bot_entry *oldest = &g_profiles.bots[0];
-            for (int k = 0; k < BOT_PROFILES && e == 0; k++) {
-                if (g_profiles.bots[k].xuid == 0)
-                    e = &g_profiles.bots[k];
-                else if (g_profiles.bots[k].asked_us < oldest->asked_us)
-                    oldest = &g_profiles.bots[k];
-            }
-            if (e == 0)
-                e = oldest;
+            e = &g_profiles.bots[xuids[i] & (BOT_PROFILES - 1)];
             __builtin_memset(e, 0, sizeof(*e));
             e->xuid = xuids[i];
         }

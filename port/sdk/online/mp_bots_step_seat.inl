@@ -17,6 +17,11 @@ bool s_bot_self::take()
     my_unit = (me->unit_index != NONE)
         ? (unit_datum *)object_try_and_get_unsafe_and_verify_type(me->unit_index, _object_mask_unit)
         : 0;
+    const int profile = bot_player_persona(me->player_identifier);
+    if (profile >= 256 || bot_league_lineup()) {
+        bot_char_ensure((int)player_absolute_index, profile, now_tick);
+        return true;
+    }
     // Who this bot is (mp_bots_character.inl): by its name, or by its seat for a stand-in.
     bot_char_ensure((int)player_absolute_index, port_is_virtual_bot_player_id(&me->player_identifier)
         ? (long)me->player_identifier.identifier[4] : 1000 + player_absolute_index, now_tick);

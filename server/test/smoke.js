@@ -1295,6 +1295,16 @@ async function main() {
     assert.strictEqual(body.views[0].rows[0].gamertag, 'bot');
     await botWrite(c.token, oldBot, 1, 1, 1);
     assert.deepStrictEqual((await read(oldBot))[0], null, 'a bot xuid from before bot profiles');
+    for (const suffix of ['8100', '8200', '8300', '8451', '8452', '8000']) {
+        const extra = '0009B0700000' + suffix;
+        await botWrite(c.token, extra, 2, 1, 1);
+        const [row] = await read(extra);
+        if (suffix === '8452' || suffix === '8000')
+            assert.strictEqual(row, null);
+        else
+            assert.strictEqual(row[4], 2, 'expanded bot roster ' + suffix);
+    }
+    assert.strictEqual((await read(bot))[0][4], 1, 'legacy bot keeps its own EXP');
 
     // the website's service record, leaderboard and gamertag search: public numbers only, readable from any site
     const web = (p) => new Promise((resolve, reject) => http.get({ host: '127.0.0.1', port: API, path: p }, (res) => {

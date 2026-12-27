@@ -216,8 +216,10 @@ struct s_bot_persona {
     unsigned char emblem_bg;
 };
 
+#include "bot_roster.h"
 #include "mp_bots_personas.inl"
 static const int k_bot_persona_count = (int)(sizeof(k_bot_personas) / sizeof(k_bot_personas[0]));
+static_assert(k_bot_persona_count == k_bot_roster_size, "profile registry must match the roster");
 
 // Deterministic fast PRNG (xorshift32).
 static unsigned int g_bot_rng = 0x4833B075u;
@@ -612,6 +614,26 @@ static void balance_custom_bot_teams(c_network_session *session, const c_game_va
 
 #include "mp_bots_profiles.inl"
 
+static const int *bot_league_lineup()
+{
+    static int lineup[k_bot_league_size];
+    static int valid = -1;
+    if (valid == -1) {
+        const char *server = getenv("HALO3_LIVE_SERVER");
+        valid = bot_sim_enabled() && server && !strcmp(server, "off") &&
+            bot_parse_lineup(getenv("HALO3_BOT_LEAGUE"), lineup);
+    }
+    return valid ? lineup : 0;
+}
+
+static int bot_player_persona(const s_player_identifier &pid)
+{
+    if (port_is_virtual_bot_player_id(&pid))
+        return bot_persona_from_id(reinterpret_cast<const unsigned char *>(&pid));
+    const int *lineup = bot_league_lineup();
+    return lineup ? lineup[0] : -1;
+}
+
 static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 forced_party_nonce, bool assign_custom_team)
 {
     if (!session || !session->is_host() || !session->established())
@@ -649,7 +671,8 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
             break;
         }
     }
-    if (bot_slot == 0)
+    const int *lineup = bot_league_lineup();
+    if (bot_slot == 0 || (lineup && bot_slot >= k_bot_league_size))
         return false;
 
     s_transport_secure_address bot_addr;
@@ -672,11 +695,13 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
     if (!membership->add_peer(free_peer, (e_network_session_peer_state)8, peer_version, &bot_addr, party_nonce, join_nonce))
         return false;
 
-    int persona_idx = bot_profile_pick_persona(membership); // near the lobby's people's rating (mp_bots_profiles.inl)
+    int persona_idx = lineup ? lineup[bot_slot] : bot_profile_pick_persona(membership);
     const s_bot_persona &persona = k_bot_personas[persona_idx];
 
     s_player_identifier pid;
     make_virtual_bot_player_id(bot_slot, (unsigned char)persona_idx, &pid);
+    // The reserved byte next to the persona now holds its high bits.
+    reinterpret_cast<unsigned char *>(&pid)[5] = (unsigned char)(persona_idx >> 8);
 
     unsigned __int64 xuid = bot_profile_xuid(persona_idx); // the same in every match: its statistics follow it
     bool is_online = (session->m_session_class == _network_session_class_xbox_live);
@@ -5156,9 +5181,14 @@ static int resolve_bot_skill_tier(long player_abs_index, const s_player_identifi
         ? (int)k_bot_personas[persona_idx].skill_tier
         : (int)((player_abs_index + 1) & 3);
 
+    // A larger roster also uses the reserved byte, and the league host has its own profile.
+    const int full_index = bot_player_persona(pid);
+    if (full_index != persona_idx && full_index >= 0 && full_index < k_bot_persona_count)
+        tier = k_bot_personas[full_index].skill_tier;
+
     // Ranked playlists naturally raise the skill floor so bots stay competitive.
     const c_hopper_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
-    if (hopper && hopper->is_ranked() && tier < 1)
+    if (((hopper && hopper->is_ranked()) || bot_league_lineup()) && tier < 1)
         tier = 1;
 
     if (tier < 0) tier = 0;
@@ -8367,12 +8397,16 @@ static void bots_shared_tick(long now_tick, s_data_array *players)
             game_engine_globals ? (int)game_engine_globals->game_engine_index : -1, g_map_memory.map_id);
         bot_tele_out(line);
     }
-    if (!in_round && g_sim_round_seen && !g_sim_round_over_logged) {
+    const bool finished = !in_round && g_sim_round_seen && !g_sim_round_over_logged;
+    const bool league_final = finished && bot_league_lineup() && !game_engine_has_teams();
+    if (finished) {
         g_sim_round_over_logged = true;
-        csnzprintf(line, sizeof(line), "botsim M t=%ld ev=end\n", now_tick);
-        bot_tele_out(line);
+        if (!league_final) {
+            csnzprintf(line, sizeof(line), "botsim M t=%ld ev=end\n", now_tick);
+            bot_tele_out(line);
+        }
     }
-    if ((now_tick % 300) == 0 || (!in_round && g_sim_round_over_logged && (now_tick % 30) == 0)) {
+    if (league_final || (now_tick % 300) == 0 || (!in_round && g_sim_round_over_logged && (now_tick % 30) == 0)) {
         c_data_iterator<player_datum> it;
         it.begin(players);
         while (it.next()) {
@@ -8382,6 +8416,13 @@ static void bots_shared_tick(long now_tick, s_data_array *players)
             long abs_index = it.get_index() & 0xFFFF;
             if (abs_index < 0 || abs_index >= 16)
                 continue;
+            // Pair each final scoreboard row with its permanent profile, including
+            // the AI driving the host. Earlier samples can miss the winning kill.
+            if (league_final) {
+                csnzprintf(line, sizeof(line), "botsim L t=%ld profile=%d p=%ld\n",
+                    now_tick, bot_player_persona(pl->player_identifier) + 1, abs_index);
+                bot_tele_out(line);
+            }
             // (kills= is what the game engine calls kills, which in some game types is the score; rk/rd/ra are the
             // kills, deaths and assists on the scoreboard.)
             c_game_statborg *sb = game_engine_get_statborg();
@@ -8400,6 +8441,10 @@ static void bots_shared_tick(long now_tick, s_data_array *players)
         if (game_engine_has_teams() && game_engine_globals) {
             csnzprintf(line, sizeof(line), "botsim R t=%ld engine=%d s0=%ld s1=%ld\n", now_tick,
                 (int)game_engine_globals->game_engine_index, bot_team_score(0), bot_team_score(1));
+            bot_tele_out(line);
+        }
+        if (league_final) {
+            csnzprintf(line, sizeof(line), "botsim M t=%ld ev=end\n", now_tick);
             bot_tele_out(line);
         }
         bot_play_log_flush();

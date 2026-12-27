@@ -69,5 +69,13 @@ int main(void)
     CHECK(port_bot_profiles_get(xuid, 0, &result.stats) && !result.stats.playlist_valid);
     for (unsigned int i = 0; i < COUNT(result.guard); ++i)
         CHECK(result.guard[i] == 0x5a5a5a5a);
+    for (int i = 0; i < 1000; ++i) {
+        const u64 bot = 0x0009B07000000000ull + (i < 150 ? 0x8001 + i : 0x8100 + i - 150);
+        port_bot_profiles_request(&bot, 1, 99, 0);
+    }
+    for (int i = 0; i < 1000; ++i) {
+        const u64 bot = 0x0009B07000000000ull + (i < 150 ? 0x8001 + i : 0x8100 + i - 150);
+        CHECK(port_bot_profiles_get(bot, 99, &result.stats) && result.stats.playlist_won == 13);
+    }
     return 0;
 }
