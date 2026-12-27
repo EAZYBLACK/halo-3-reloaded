@@ -76,6 +76,7 @@ static const char *const k_sharpenings[] = { "off", "low", "medium", "high", 0 }
 static const char *const k_aspect_ratios[] = { "auto", "16:9", "16:10", "21:9", 0 };
 static const char *const k_shadow_resolutions[] = { "512", "1024", "2048", 0 };
 static const char *const k_material_details[] = { "original", "enhanced", 0 };
+static const char *const k_splitscreen_layouts[] = { "stacked", "auto", "side_by_side", 0 };
 static const char *const k_shadow_qualities[] = { "original", "soft", 0 };
 static const char *const k_ambient_occlusions[] = { "off", "medium", "high", 0 };
 static const char *const k_reflections[] = { "original", "512", "1024", 0 };
@@ -154,6 +155,12 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
       "split-screen HUD margins: 0 (retail TV overscan) or 1 (symmetric margins in each player's view)" },
     { k_section_display, "scoreboard_host", "HALO3_SCOREBOARD_HOST", k_kind_flag, 1, 0, 0, 0, "0",
       "name the match's host on the scoreboard: 1 on, 0 off" },
+    { k_section_display, "splitscreen_hud_shapes", "HALO3_SPLITSCREEN_HUD_SHAPES", k_kind_flag, 1, 0, 0, 0, "0",
+      "split-screen HUD: 0 (original, stretched to fill each player's view) or 1 (its single-player shape, centered in\n"
+      "each view; best on ultrawide displays)" },
+    { k_section_display, "splitscreen_layout", "HALO3_SPLITSCREEN_LAYOUT", k_kind_choice, 1, 0, 0, k_splitscreen_layouts, "stacked",
+      "two- and three-player split-screen: stacked (original, player 1 on top), side_by_side (player 1 on the left half),\n"
+      "or auto (side by side on displays of 21:9 or wider)" },
     { k_section_display, "extended_colors", "HALO3_EXTENDED_COLORS", k_kind_flag, 1, 0, 0, 0, "0",
       "enable Jet Black, Black and Zombie in Appearance > Colors" },
     { k_section_display, "field_of_view", "HALO3_FOV", k_kind_number, 1, 70, 90, 0, "70",
@@ -314,7 +321,8 @@ static int exported(int setting)
            setting != PORT_SETTING_MATERIAL_DETAIL &&
            setting != PORT_SETTING_SHADOW_RES && setting != PORT_SETTING_SHADOW_QUALITY &&
            setting != PORT_SETTING_AMBIENT_OCCLUSION && setting != PORT_SETTING_REFLECTIONS &&
-           setting != PORT_SETTING_SPLITSCREEN_QUALITY &&
+           setting != PORT_SETTING_SPLITSCREEN_QUALITY && setting != PORT_SETTING_SPLITSCREEN_HUD_SHAPES &&
+           setting != PORT_SETTING_SPLITSCREEN_LAYOUT &&
            setting != PORT_SETTING_SCOREBOARD_HOST &&
            setting != PORT_SETTING_SPLITSCREEN_SYMMETRIC_HUD && setting != PORT_SETTING_FIELD_OF_VIEW &&
            setting != PORT_SETTING_EXTENDED_COLORS && setting != PORT_SETTING_MAIN_MENU_SCENE &&
@@ -379,7 +387,7 @@ static struct {
 static volatile char g_save_busy; // one port_config_save at a time (g_file, g_text)
 static char g_file[CONFIG_FILE_MAX];
 static char g_text[CONFIG_TEXT_MAX];
-static unsigned int g_quality_cache[4];
+static unsigned int g_quality_cache[5];
 static unsigned long g_quality_revision;
 static unsigned long g_variable_refresh; // the revision it was read at, plus 1, and the value in the lowest bit
 static unsigned long g_performance_overlay;
@@ -1832,12 +1840,15 @@ static const unsigned int *quality_settings_now(void)
     const unsigned long revision = port_config_revision() + 1;
     if (__atomic_load_n(&g_quality_revision, __ATOMIC_ACQUIRE) != revision) {
         char shadow[PORT_CONFIG_VALUE], ao[PORT_CONFIG_VALUE], sharpening[PORT_CONFIG_VALUE], reflections[PORT_CONFIG_VALUE];
+        char layout[PORT_CONFIG_VALUE];
         config_lock();
         current(PORT_SETTING_SHADOW_QUALITY, shadow);
         current(PORT_SETTING_AMBIENT_OCCLUSION, ao);
         current(PORT_SETTING_SHARPENING, sharpening);
         current(PORT_SETTING_REFLECTIONS, reflections);
+        current(PORT_SETTING_SPLITSCREEN_LAYOUT, layout);
         config_unlock();
+        g_quality_cache[4] = same(layout, "side_by_side") ? 2u : same(layout, "auto") ? 1u : 0u;
         g_quality_cache[3] = same(reflections, "1024") ? 1024u : same(reflections, "512") ? 512u : 0u;
         g_quality_cache[0] = same(shadow, "soft") ? 1u : 0u;
         g_quality_cache[1] = same(ao, "high") ? 2u : same(ao, "medium") ? 1u : 0u;
@@ -1853,6 +1864,8 @@ PORT_MS_ABI unsigned int port_config_sharpening(void) { return quality_settings_
 PORT_MS_ABI unsigned int port_config_reflections(void) { return quality_settings_now()[3]; }
 
 PORT_MS_ABI int port_config_splitscreen_full_quality(void) { return flag_now(PORT_SETTING_SPLITSCREEN_QUALITY, 1); }
+PORT_MS_ABI unsigned int port_config_splitscreen_layout(void) { return quality_settings_now()[4]; }
+PORT_MS_ABI int port_config_splitscreen_hud_shapes(void) { return flag_now(PORT_SETTING_SPLITSCREEN_HUD_SHAPES, 0); }
 PORT_MS_ABI int port_config_splitscreen_symmetric_hud(void) { return flag_now(PORT_SETTING_SPLITSCREEN_SYMMETRIC_HUD, 1); }
 PORT_MS_ABI int port_config_scoreboard_host(void) { return flag_now(PORT_SETTING_SCOREBOARD_HOST, 0) > 0; }
 

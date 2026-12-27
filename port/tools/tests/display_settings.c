@@ -310,6 +310,39 @@ static int check_sharing_defaults(void)
     return 0;
 }
 
+static int check_splitscreen_settings(void)
+{
+    int count = 0, gameplay = -1, layout = -1, shapes = -1;
+    const port_settings_category *categories = port_settings_categories(&count);
+    for (int c = 0; c < count; ++c)
+        if (!strcmp(categories[c].title, "Gameplay / HUD"))
+            gameplay = c;
+    CHECK(gameplay >= 0);
+    for (int r = 0; r < categories[gameplay].row_count; ++r) {
+        int setting = categories[gameplay].rows[r].setting;
+        if (setting == PORT_SETTING_SPLITSCREEN_LAYOUT) layout = r;
+        if (setting == PORT_SETTING_SPLITSCREEN_HUD_SHAPES) shapes = r;
+    }
+    CHECK(layout >= 0 && shapes >= 0);
+    port_settings_row row;
+    CHECK(port_config_splitscreen_layout() == 0 && !port_config_splitscreen_hud_shapes());
+    CHECK(port_settings_change(gameplay, layout, 1) && port_config_splitscreen_layout() == 1);
+    CHECK(port_settings_read(gameplay, layout, 0, 0, 0, &row) && !strcmp(row.detail, "Auto"));
+    CHECK(port_settings_change(gameplay, layout, 1) && port_config_splitscreen_layout() == 2);
+    CHECK(port_settings_read(gameplay, layout, 0, 0, 0, &row) && !strcmp(row.detail, "Side by Side"));
+    CHECK(!port_config_splitscreen_hud_shapes());
+    CHECK(port_settings_change(gameplay, shapes, 1) && port_config_splitscreen_hud_shapes());
+    CHECK(port_settings_read(gameplay, shapes, 0, 0, 0, &row) && !strcmp(row.detail, "Natural"));
+    CHECK(port_config_save() == 0 && strstr(ini, "splitscreen_layout = side_by_side"));
+    CHECK(strstr(ini, "splitscreen_hud_shapes = 1"));
+    memset(&g_config, 0, sizeof(g_config));
+    port_config_init();
+    CHECK(port_config_splitscreen_layout() == 2 && port_config_splitscreen_hud_shapes());
+    port_settings_reset_defaults();
+    CHECK(port_config_splitscreen_layout() == 0 && !port_config_splitscreen_hud_shapes());
+    return 0;
+}
+
 static int check_graphics_quality_settings(void)
 {
     int count = 0, graphics = -1;
@@ -553,6 +586,7 @@ int main(void)
     CHECK(!port_config_current_multiplayer_motion() && !port_config_variable_refresh());
     CHECK(port_settings_read(display, scale, 0, 0, 0, &row) && !strcmp(row.detail, "1x (Original)"));
     CHECK(!check_graphics_quality_settings());
+    CHECK(!check_splitscreen_settings());
     CHECK(!check_binding_edits());
     CHECK(!check_sharing_defaults());
     return check_context_settings();

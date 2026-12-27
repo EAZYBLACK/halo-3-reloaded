@@ -57,6 +57,8 @@ enum port_setting {
     PORT_SETTING_SPLITSCREEN_QUALITY, // [display] splitscreen_quality HALO3_SPLITSCREEN_QUALITY 0 | 1            (live)
     PORT_SETTING_SPLITSCREEN_SYMMETRIC_HUD, // [display] splitscreen_symmetric_hud HALO3_SPLITSCREEN_SYMMETRIC_HUD (live)
     PORT_SETTING_SCOREBOARD_HOST, // [display] scoreboard_host HALO3_SCOREBOARD_HOST 0 | 1                       (live)
+    PORT_SETTING_SPLITSCREEN_HUD_SHAPES, // [display] splitscreen_hud_shapes HALO3_SPLITSCREEN_HUD_SHAPES (live)
+    PORT_SETTING_SPLITSCREEN_LAYOUT, // [display] splitscreen_layout HALO3_SPLITSCREEN_LAYOUT stacked | auto | side_by_side (live)
     PORT_SETTING_EXTENDED_COLORS, // [display] extended_colors HALO3_EXTENDED_COLORS (live)
     PORT_SETTING_FIELD_OF_VIEW, // [display] field_of_view  HALO3_FOV            70 (Halo 3's own) .. 90 degrees  (live)
     PORT_SETTING_CROSSHAIR_POSITION, // [display] crosshair_position HALO3_CROSSHAIR_POSITION lowered | centered  (live)
@@ -195,6 +197,8 @@ PORT_MS_ABI unsigned int port_config_shadow_quality(void); // 0 original, 1 soft
 PORT_MS_ABI unsigned int port_config_ambient_occlusion(void); // 0 off (original), 1 medium, 2 high (live)
 PORT_MS_ABI unsigned int port_config_reflections(void); // texels a side: 0 original, 512, 1024 (live)
 PORT_MS_ABI int port_config_splitscreen_full_quality(void); // 0 original console reductions, 1 full quality
+PORT_MS_ABI unsigned int port_config_splitscreen_layout(void); // two or three players: 0 stacked, 1 auto (by aspect ratio), 2 side by side (live)
+PORT_MS_ABI int port_config_splitscreen_hud_shapes(void); // 0 stretched to each view (original), 1 the single-player shape
 PORT_MS_ABI int port_config_splitscreen_symmetric_hud(void); // 0 retail TV overscan, 1 symmetric per viewport
 PORT_MS_ABI int port_config_scoreboard_host(void); // 1: the scoreboard names the host
 PORT_MS_ABI int port_config_extended_colors(void);
