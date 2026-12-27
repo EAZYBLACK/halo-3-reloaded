@@ -13,15 +13,13 @@ namespace hit_registration
     // Simulation-thread diagnostics. Never feed trace data back into gameplay.
     inline bool tracing(unsigned char report)
     {
-        if (!precision_round(report))
-            return false;
         static int enabled = -1;
         if (enabled < 0)
         {
             const char *value = getenv("HALO3_HITREG_TRACE");
-            enabled = value && value[0] == '1' && !value[1];
+            enabled = value && !strcmp(value, "all") ? 2 : (value && !strcmp(value, "1"));
         }
-        return enabled != 0;
+        return enabled == 2 || (enabled == 1 && precision_round(report));
     }
 }
 

@@ -1952,6 +1952,11 @@ void projectile_cause_impact_damage(long projectile_index, const real_point3d *p
             }
             damage.position = origin;
             damage.origin = origin;
+#ifdef ITEMS_HIT_REGISTRATION_TRACE_H
+            if (hit_registration::tracing(definition->reporting_type) && game_globals->options.game_mode == 2)
+                HITREG_TRACE("blast tick=%ld projectile=%ld shot=%d kind=%d\n",
+                    game_time_globals->time, projectile_index, (int)projectile->shot_id, (int)definition->reporting_type);
+#endif
             area_of_effect_cause_damage(&damage, object_index, -1);
         }
     }

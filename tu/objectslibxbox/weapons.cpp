@@ -55,6 +55,7 @@
 #include "items/weapons.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "items/hit_registration_trace.h"
+#include "items/shot_delivery_trace.h"
 #include "camera/camera_motion_setting.h"
 #endif
 #include "math/periodic_functions.h"
@@ -4523,6 +4524,9 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
                 magazine->pending_reload = (short)game_seconds_to_ticks_round(1.0f);
             fired = true;
         }
+#if !defined(_XBOX) || defined(__clang__)
+        else shot_delivery::unfired(barrel_index, rounds_loaded);
+#endif
     }
     else
     {
@@ -5001,7 +5005,7 @@ void weapon_barrel_create_projectiles(
         if (projectile_owner_unit_index != NONE)
         {
             const long player = ((const unit_datum *)weapon_get(projectile_owner_unit_index))->unit.player_index;
-            if (hit_evidence::port_hit_player(player))
+            if (hit_registration::precision_round(trace_report) && hit_evidence::port_hit_player(player))
                 evidence_slot = player & 65535;
             if (player != NONE && (trace_round || evidence_slot >= 0))
                 trace_user = player_get_first_output_user(player);
@@ -5342,11 +5346,17 @@ void weapon_barrel_create_projectiles(
                                 {placement.linear_velocity.i, placement.linear_velocity.j, placement.linear_velocity.k},
                                 error, barrel_definition->spread_angle,
                                 barrel_definition->dual_damage_scale * dual_error + (1.0f - dual_error)});
+#ifdef ITEMS_SHOT_DELIVERY_TRACE_H
+                        if (trace_round && game_globals->options.game_simulation == _game_simulation_distributed_server)
+                            shot_delivery::launched(game_time_globals->time, shot_id, projectile_index, weapon_index);
+#endif
                         if (trace_round)
                             HITREG_TRACE("launch tick=%ld weapon=%ld owner=%ld user=%ld kind=%d shot=%d projectile=%ld zoom=%d "
-                                "origin=%.7f,%.7f,%.7f aim=%.8f,%.8f,%.8f ray=%.8f,%.8f,%.8f velocity=%.6f,%.6f,%.6f\n",
+                                "barrel=%d route=%d host=%d origin=%.7f,%.7f,%.7f aim=%.8f,%.8f,%.8f ray=%.8f,%.8f,%.8f velocity=%.6f,%.6f,%.6f\n",
                                 game_time_globals->time, weapon_index, owner_unit_index, trace_user, (int)trace_report, (int)shot_id,
-                                projectile_index, (int)trace_zoom, placement.position.x, placement.position.y, placement.position.z,
+                                projectile_index, (int)trace_zoom, (int)barrel_index, (int)barrel_definition->prediction_type,
+                                (int)(game_globals->options.game_simulation == _game_simulation_distributed_server),
+                                placement.position.x, placement.position.y, placement.position.z,
                                 trace_aim.i, trace_aim.j, trace_aim.k, placement.forward.i, placement.forward.j, placement.forward.k,
                                 placement.linear_velocity.i, placement.linear_velocity.j, placement.linear_velocity.k);
 #endif
@@ -5515,6 +5525,10 @@ void weapon_barrel_create_projectiles(
         bool blocked = false;
         weapon_barrel_can_fire_this_tick(weapon_index, barrel_index, &fire, &exhausted, &blocked);
         bool secondary = fire || exhausted;
+#ifdef ITEMS_SHOT_DELIVERY_TRACE_H
+        shot_delivery::source_scope delivery(trace_round && game_simulation_predicted(),
+            game_time_globals->time, shot_id, weapon_index, trace_report, barrel_index);
+#endif
         simulation_action_weapon_fire(weapon_index, barrel_index, secondary, results.get_elements(), result_count, simulation_queue);
     }
 }

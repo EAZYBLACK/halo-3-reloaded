@@ -25,6 +25,7 @@ void role(int mode) {
 void reset(int mode=4) {
     role(mode);
     seen={}; PM_QUEUE_REJECTIONS=0;
+    shot_delivery::reason=nullptr;
     input={}; input.local=input.ready=true;
     player.machine_index=3;
     weapon={}; weapon.item.owner_relation=true; weapon.item.unit_object_index=1;
@@ -87,7 +88,8 @@ void routing() {
 }
 
 void admission() {
-    for (int i=0;i<6;++i) {
+    const char *reasons[] = {"unit", "inactive", "empty", "definition", "barrel", "reference", "slot", "type"};
+    for (int i=0;i<8;++i) {
         reset(); send();
         switch (i) {
         case 0: owner.object.damage_flags=4; break;
@@ -96,18 +98,23 @@ void admission() {
         case 3: weapon.item.object.definition_index=1; break;
         case 4: definition.barrel_count=0; break;
         case 5: seen.reference=109; break;
+        case 6: seen.event.unit_inventory_index=4; break;
+        case 7: headers[1].object_type=5; break;
         }
         assert(!receive() && !seen.interrupts && !seen.dispatches && !PM_QUEUE_REJECTIONS);
+        assert(shot_delivery::reason && !std::strcmp(shot_delivery::reason,reasons[i]));
         assert(!seen.checks && !seen.debits);
     }
     reset(); input.ready=false; send();
     assert(!receive() && seen.checks==1 && seen.interrupts==1 && seen.facing==1);
     assert(!seen.debits && !seen.errors && !seen.dispatches && PM_QUEUE_REJECTIONS==1);
     assert(seen.queue_reports==1 && !seen.report.accepted);
+    assert(shot_delivery::reason && !std::strcmp(shot_delivery::reason,"timing"));
     for (bool maximum:{false,true}) {
         reset(); input.maximum=maximum; send(); seen.event.primary_trigger=false;
         assert(receive() && seen.debits==1 && seen.recovery==maximum && seen.delays==!maximum);
         assert(seen.checks==1 && seen.dispatches==1 && seen.forced==NONE);
+        assert(!shot_delivery::reason);
     }
     for (int kind:{11,12,14,15,5}) for (int prediction:{0,2}) {
         reset(5); input.ready=false;
