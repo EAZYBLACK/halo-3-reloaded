@@ -1328,8 +1328,8 @@ extern "C" void gui_screen_widget_adjust_for_splitscreen(c_gui_screen_widget *sc
     if (player_count <= 1)
         return;
 #if !defined(_XBOX) || defined(__clang__)
-    if (splitscreen_side_by_side(player_count))
-        return; // each view is the full height, with the single-player margins
+    if (splitscreen_full_height_view(player_count, window))
+        return; // the view is the full height, with the single-player margins
 #endif
     rectangle2d inset_render_bounds;
     rectangle2d render_bounds;
@@ -1341,6 +1341,16 @@ extern "C" void gui_screen_widget_adjust_for_splitscreen(c_gui_screen_widget *sc
     if ((long)window >= (player_count >> 1))
         dy = -dy;
     float fx = 0.0f;
+#if !defined(_XBOX) || defined(__clang__)
+    if (splitscreen_side_by_side(player_count))
+    {
+        // Players 2 and 3 have the quarters on the right, player 2's above.
+        fx = -dx;
+        if (window == 1)
+            dy = -dy;
+    }
+    else
+#endif
     switch (player_count)
     {
     case 3:

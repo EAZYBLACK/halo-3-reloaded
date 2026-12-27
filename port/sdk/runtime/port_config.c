@@ -150,8 +150,8 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
     { k_section_display, "splitscreen_symmetric_hud", "HALO3_SPLITSCREEN_SYMMETRIC_HUD", k_kind_flag, 1, 0, 0, 0, "1",
       "split-screen HUD margins: 0 (retail TV overscan) or 1 (symmetric margins in each player's view)" },
     { k_section_display, "splitscreen_layout", "HALO3_SPLITSCREEN_LAYOUT", k_kind_choice, 1, 0, 0, k_splitscreen_layouts, "stacked",
-      "two-player split-screen: stacked (original, one view above the other), side_by_side, or auto (side by side\n"
-      "on displays wider than 16:9)" },
+      "two- and three-player split-screen: stacked (original, player 1 on top), side_by_side (player 1 on the left half),\n"
+      "or auto (side by side on displays of 21:9 or wider)" },
     { k_section_display, "extended_colors", "HALO3_EXTENDED_COLORS", k_kind_flag, 1, 0, 0, 0, "0",
       "enable Jet Black, Black and Zombie in Appearance > Colors" },
     { k_section_display, "field_of_view", "HALO3_FOV", k_kind_number, 1, 70, 90, 0, "70",

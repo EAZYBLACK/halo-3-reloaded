@@ -984,7 +984,7 @@ extern "C" long chud_get_layout_index(long user_index)
     long player_count = players_get_active_user_count();
     long player_index = player_get_user_from_controller(user_interface_controller_get_rumble_enabled(user_index));
 #if !defined(_XBOX) || defined(__clang__)
-    if (splitscreen_side_by_side(player_count))
+    if (splitscreen_full_height_view(player_count, player_index))
         player_count = 1; // a full-height view takes the single-player layout
 #endif
     if (!widescreen) {

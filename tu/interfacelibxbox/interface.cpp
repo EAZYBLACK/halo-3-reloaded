@@ -120,6 +120,16 @@ void interface_splitscreen_render(void)
         }
         case 3:
         {
+#if !defined(_XBOX) || defined(__clang__)
+            if (splitscreen_side_by_side(player_count))
+            {
+                long half_width = screen_width >> 1;
+                long middle = screen_height >> 1;
+                interface_splitscreen_draw_rectangle(0, (short)(half_width - 1), height, (short)(screen_width - half_width + 1));
+                interface_splitscreen_draw_rectangle((short)(middle - 1), (short)half_width, (short)(screen_height - middle + 1), width);
+                break;
+            }
+#endif
             long half_height = screen_height >> 1;
             interface_splitscreen_draw_rectangle((short)(half_height - 1), 0, (short)(screen_height - half_height + 1), width);
             interface_splitscreen_draw_rectangle(

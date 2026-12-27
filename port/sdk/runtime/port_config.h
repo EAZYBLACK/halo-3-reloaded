@@ -181,7 +181,7 @@ PORT_MS_ABI unsigned int port_config_shadow_quality(void); // 0 original, 1 soft
 PORT_MS_ABI unsigned int port_config_ambient_occlusion(void); // 0 off (original), 1 medium, 2 high (live)
 PORT_MS_ABI unsigned int port_config_reflections(void); // texels a side: 0 original, 512, 1024 (live)
 PORT_MS_ABI int port_config_splitscreen_full_quality(void); // 0 original console reductions, 1 full quality
-PORT_MS_ABI unsigned int port_config_splitscreen_layout(void); // two players: 0 stacked, 1 auto (by aspect ratio), 2 side by side (live)
+PORT_MS_ABI unsigned int port_config_splitscreen_layout(void); // two or three players: 0 stacked, 1 auto (by aspect ratio), 2 side by side (live)
 PORT_MS_ABI int port_config_splitscreen_symmetric_hud(void); // 0 retail TV overscan, 1 symmetric per viewport
 PORT_MS_ABI int port_config_extended_colors(void);
 PORT_MS_ABI float port_config_field_of_view(void); // the player's view in degrees: 70 (Halo 3's own) .. 90

@@ -589,7 +589,7 @@ extern "C" void rasterizer_render_targets_update_tiling_settings(void)
             }
         }
     }
-    // Two players side by side (render/splitscreen_layout_setting.h): view type 3 is half the width, not multisampled.
+    // Side-by-side views (render/splitscreen_layout_setting.h): view type 3 is half the width, not multisampled.
     g_rasterizer_render_targets_side_by_side = width != 1152 || height != 640 || splitscreen_side_by_side_wanted();
     if (g_rasterizer_render_targets_side_by_side)
     {
@@ -756,7 +756,7 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
         rasterizer_render_targets_screen_size(surface, description);
     }
 #if !defined(_XBOX) || defined(__clang__)
-    // Two players side by side (render/splitscreen_layout_setting.h): view type 3's targets are the full-screen view's, at
+    // Side-by-side views (render/splitscreen_layout_setting.h): view type 3's targets are the full-screen view's, at
     // half the width: the depth's 4x view (6), the bloom pyramid's (29, 33, 37, 41) and the views' own (61, 62), which
     // k_render_surface_group_descriptions gives for a view 3/4 as wide and half as high, and level 3 of the others.
     if (g_rasterizer_render_targets_side_by_side)

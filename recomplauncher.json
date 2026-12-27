@@ -217,9 +217,9 @@
     },
     {
       "id": "splitscreen_layout",
-      "label": "Two-player split",
+      "label": "Split-screen layout",
       "group": "Display",
-      "help": "How two players share the screen. Side by Side is best on ultrawide displays; Auto uses it only on those.",
+      "help": "Two or three players. Side by Side puts player 1 on the left. Auto uses it only on ultrawide displays (21:9 or wider).",
       "choices": [
         { "label": "Stacked (Original)", "set": { "display/splitscreen_layout": "stacked" } },
         { "label": "Auto", "set": { "display/splitscreen_layout": "auto" } },

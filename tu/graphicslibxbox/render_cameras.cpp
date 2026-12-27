@@ -183,23 +183,32 @@ extern "C" bool splitscreen_side_by_side_wanted(void)
     const unsigned int layout = port_config_splitscreen_layout();
     if (layout != 1)
         return layout == 2;
-    // auto: wider than 16:9, but for the pixel or two a "16:9" size may be off (1366x768)
-    return rasterizer_main_get_video_aspect_ratio() > 16.0f / 9.0f * 1.01f;
+    // auto: 21:9 or wider, but for the pixel or two a "21:9" size may be off
+    return rasterizer_main_get_video_aspect_ratio() > 21.0f / 9.0f * 0.99f;
 }
 
 extern "C" bool splitscreen_side_by_side(long count)
 {
-    return count == 2 && rasterizer_render_targets_side_by_side() && splitscreen_side_by_side_wanted();
+    return (count == 2 || count == 3) && rasterizer_render_targets_side_by_side() && splitscreen_side_by_side_wanted();
 }
 
-static const view_config k_splitscreen_side_by_side_view_configs[2] = { { 0.0f, 0.0f, 0.5f, 1.0f, 3 }, { 0.5f, 0.0f, 1.0f, 1.0f, 3 } };
+extern "C" bool splitscreen_full_height_view(long count, long screen)
+{
+    return splitscreen_side_by_side(count) && (count == 2 || screen == 0);
+}
+
+// Two players, then three.
+static const view_config k_splitscreen_side_by_side_view_configs[2][3] = {
+    { { 0.0f, 0.0f, 0.5f, 1.0f, 3 }, { 0.5f, 0.0f, 1.0f, 1.0f, 3 }, { 0.0f, 0.0f, 0.0f, 0.0f, 0 } },
+    { { 0.0f, 0.0f, 0.5f, 1.0f, 3 }, { 0.5f, 0.0f, 1.0f, 0.5f, 2 }, { 0.5f, 0.5f, 1.0f, 1.0f, 2 } }
+};
 #endif
 
 const view_config &splitscreen_view_config(bool widescreen, long count, long screen)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (screen >= 0 && screen < 2 && splitscreen_side_by_side(count))
-        return k_splitscreen_side_by_side_view_configs[screen];
+    if (screen >= 0 && screen < count && splitscreen_side_by_side(count))
+        return k_splitscreen_side_by_side_view_configs[count - 2][screen];
 #endif
     if (widescreen && ((count == 2 && screen < 2) || (count == 3 && screen == 0)) &&
         (c_rasterizer::render_globals.width != 1152 || c_rasterizer::render_globals.height != 640 ||
