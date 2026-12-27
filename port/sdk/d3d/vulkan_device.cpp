@@ -14746,6 +14746,8 @@ bool xe_stream(const s_port_vk_stream &stream, unsigned slot, s_vertex_range *ra
         g_converted_bytes[stream.key == 0 ? k_converted_user_pointer : k_converted_dynamic] += copy;
     }
     xe_location(g_xe_ring_address[gpu_frame_index(g_gpu)], offset - lead, &out->address_lo, &out->address_hi);
+    if (g_gpu->caps.kind == k_gpu_backend_d3d11 || g_gpu->caps.kind == k_gpu_backend_d3d10)
+        out->address_hi = lead; // (its shaders do not read it: the bytes the backend need not send, bind_streams)
     *out_buffer = ring_buffer();
     out->size_bytes = lead + copy;
     return true;

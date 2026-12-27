@@ -2677,8 +2677,10 @@ void bind_streams(s_d3d11 *d, uint32_t stage, const s_shader *shader, const s_bi
             log_text(d, "d3d11: a vertex stream in a buffer without storage use (read as zeros)");
         if (buffer != 0 && buffer->memory == k_gpu_memory_upload) {
             if (vf != 0) {
-                const uint32_t begin = vf->stream[i].address_lo;
-                const uint32_t size = vf->stream[i].size_bytes;
+                // without the bytes before the first vertex the draw reads (address_hi: xe_stream), which are not its own
+                const uint32_t lead = vf->stream[i].address_hi < vf->stream[i].size_bytes ? vf->stream[i].address_hi : 0u;
+                const uint32_t begin = vf->stream[i].address_lo + lead;
+                const uint32_t size = vf->stream[i].size_bytes - lead;
                 if (size != 0)
                     sync_range(d, buffer, begin, begin + size > begin ? begin + size : buffer->allocated);
             } else {
