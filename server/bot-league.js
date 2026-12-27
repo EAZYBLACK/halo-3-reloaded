@@ -91,7 +91,6 @@ function exchange(result, now = Date.now(), folder = dir) {
     const ready = fs.statSync(path.join(folder, 'ready'), { throwIfNoEntry: false });
     if (!ready || now - ready.mtimeMs > 60000)
         return { offline: true };
-    const day = dayOf(now);
     const files = new Set(fs.readdirSync(folder));
     if (result) {
         const job = validate(result, now);
@@ -104,12 +103,17 @@ function exchange(result, now = Date.now(), folder = dir) {
             files.add(job.id + '.pending');
         }
     }
+    return nextJob(now, id => files.has(id + '.done') || files.has(id + '.pending'));
+}
+
+function nextJob(now, taken) {
+    const day = dayOf(now);
     // Stop issuing games in the last 15 minutes (the runner's hard timeout).
     // No yesterday jobs are launched when a worker returns after downtime.
     const midnight = (day + 1) * DAY;
     if (now >= midnight - 900000)
         return { wait: Math.ceil((midnight - now) / 1000) };
-    const next = scheduled(day).find(j => !files.has(j.id + '.done') && !files.has(j.id + '.pending'));
+    const next = scheduled(day).find(j => !taken(j.id));
     if (!next || next.due > now)
         return { wait: Math.ceil(((next ? next.due : (day + 1) * DAY) - now) / 1000) };
     return { job: next };
@@ -159,11 +163,14 @@ function rate(players, rules, rateCounted) {
 
 // Receipts live with the same atomic stats.json write as all six players.
 // A retry, including a crash after that write, cannot award the fixture twice.
-function apply(result, now, { stats, matches, rules, rateCounted }) {
-    const job = validate(result, now);
+function apply(result, now, { stats, matches, rules, rateCounted }, archived = false) {
+    const playedAt = archived ? result.finishedAt : now;
+    if (!Number.isSafeInteger(playedAt) || playedAt > now)
+        throw Error('Invalid completion time');
+    const job = validate(result, playedAt);
     const ids = job.players.map(botId);
     const records = ids.map(id => stats.get(id) || {});
-    const done = records.filter(r => r.botLeague?.includes(job.id)).length;
+    const done = records.filter(r => r.botLeague?.includes(job.id) || r.botLeagueBank?.includes(job.id)).length;
     if (done === 6) return 'duplicate';
     if (done) throw Error('Inconsistent bot receipts');
     const prior = [];
@@ -183,13 +190,13 @@ function apply(result, now, { stats, matches, rules, rateCounted }) {
         played: r[11]?.[2] || 0, won: r[11]?.[3] || 0
     }));
     rate(players, rules, rateCounted);
-    const seconds = Math.floor(now / 1000);
+    const seconds = Math.floor(playedAt / 1000);
     const updates = players.map((p, i) => {
         const old = records[i], global = { ...old[1] }, playlist = { ...old[11] };
         const win = players.filter(q => q.place > p.place).length < 3 ? 1 : 0;
         const skill = level(rules, p.newMu, p.newSigma, p.won + win);
         global[4] = (global[4] || 0) + win;
-        global[6] = global[6] || seconds;
+        global[6] = Math.min(global[6] || seconds, seconds);
         global[7] = Math.max(global[7] || 1, skill);
         global[8] = Math.max(global[8] || 0, seconds);
         global[9] = (global[9] || 0) + 1;
@@ -200,13 +207,70 @@ function apply(result, now, { stats, matches, rules, rateCounted }) {
         playlist[3] = p.won + win;
         playlist[4] = skill;
         playlist[5] = (playlist[5] ?? p.won) + win;
-        const receipts = (old.botLeague || []).filter(id => parseInt(id, 10) >= dayOf(now) - 1);
+        // Only a finite pre-launch archive may be replayed after the two-day live window.
+        const receipts = archived ? { botLeagueBank: [...(old.botLeagueBank || []), job.id] } :
+            { botLeague: [...(old.botLeague || []).filter(id => parseInt(id, 10) >= dayOf(now) - 1), job.id] };
         return { ...old, 1: global, 11: playlist, [view]: { 63: p.newMu, 64: p.newSigma },
-            botLeague: [...receipts, job.id] };
+            ...receipts };
     });
     for (const rec of prior) rec.leagueClosed = true;
     ids.forEach((id, i) => stats.set(id, updates[i]));
     return 'counted';
+}
+
+// The Windows worker keeps each original result. The local standings are
+// provisional. Only game results travel to the service, never local totals.
+function bank(context, root, result, now = Date.now()) {
+    const folder = path.join(root, 'results');
+    fs.mkdirSync(folder, { recursive: true });
+    if (result) {
+        if (!Number.isSafeInteger(result.finishedAt) || result.finishedAt > now)
+            throw Error('Invalid completion time');
+        const job = validate(result, result.finishedAt);
+        const file = path.join(folder, job.id + '.json');
+        if (fs.existsSync(file)) {
+            const existing = JSON.parse(fs.readFileSync(file, 'utf8'));
+            if (JSON.stringify(existing) !== JSON.stringify(result))
+                throw Error('Conflicting saved scoreboards');
+        } else {
+            const tmp = file + '.tmp';
+            fs.writeFileSync(tmp, JSON.stringify(result), { mode: 0o600, flush: true });
+            fs.renameSync(tmp, file);
+        }
+        if (apply(result, now, context, true) === 'busy')
+            throw Error('Unexpected active match in local standings');
+        context.flush();
+    }
+    const files = new Set(fs.readdirSync(folder));
+    return nextJob(now, id => files.has(id + '.json'));
+}
+
+// Import a private, closed archive in fixture order before new jobs are
+// served. Work in small batches and leave the original scoreboards intact.
+function archiveReader(folder) {
+    const files = fs.readdirSync(folder).filter(n => /^\d{5}-\d{1,4}\.json$/.test(n))
+        .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    let index = 0;
+    return function advance(context, now, queue) {
+        const completed = [];
+        while (index + completed.length < files.length && completed.length < 32) {
+            const name = files[index + completed.length];
+            const file = path.join(folder, name);
+            if (fs.statSync(file).size > 1024) throw Error('Oversized saved result');
+            const result = JSON.parse(fs.readFileSync(file, 'utf8'));
+            if (result.id + '.json' !== name) throw Error('Wrong saved fixture');
+            if (apply(result, now, context, true) === 'busy') break;
+            completed.push(result);
+        }
+        if (completed.length) {
+            context.flush();
+            for (const r of completed)
+                if (parseInt(r.id, 10) >= dayOf(now) - 1)
+                    fs.writeFileSync(path.join(queue, r.id + '.done'), JSON.stringify(r), { mode: 0o600 });
+            index += completed.length;
+        }
+        return index === files.length;
+    };
 }
 
 function poll(context, now = Date.now(), folder = dir) {
@@ -246,12 +310,19 @@ function poll(context, now = Date.now(), folder = dir) {
 
 function start(context) {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const archive = process.env.BOT_LEAGUE_ARCHIVE;
+    if (archive) fs.rmSync(path.join(dir, 'ready'), { force: true });
+    let advance = archive && archiveReader(archive);
     const tick = () => {
-        try { poll(context); }
+        try {
+            if (advance && !advance(context, Date.now(), dir)) return;
+            advance = null;
+            poll(context);
+        }
         catch (e) { context.log('Bot league paused:', e.message); }
     };
     tick();
     setInterval(tick, 10000).unref();
 }
 
-module.exports = { plan, botId, exchange, apply, poll, start };
+module.exports = { plan, botId, exchange, apply, poll, start, bank, archiveReader };

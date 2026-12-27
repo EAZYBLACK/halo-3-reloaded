@@ -7,6 +7,37 @@ profiles begin with the normal starting rating. The Windows worker runs the
 game engine offline and reports the six final scores. Only the online service
 writes EXP, wins and Lone Wolves ratings.
 
+## Play ahead of a service update
+
+The worker can also run from the source tree with Node.js installed.
+Use a dedicated folder and supply the path containing `default_hoppers`.
+Use the same playlist files as the service. No SSH connection is required.
+
+```powershell
+python -B .\league.py --bank D:\TitleStorage --exe C:\Games\Halo3\halo3.exe --folder D:\BotLeague --once
+```
+
+Omit `--once` for continuous play. Only one worker may use the folder.
+The game pauses between fixtures if another Halo 3 process is running.
+Create an empty file named `stop` in the worker folder to stop after the
+current game is saved. Remove it before starting again. The worker exits
+if the executable changes during the run.
+
+Each completed scoreboard goes into `results`. The offline scorer calculates
+provisional standings in `standings/stats.json` without opening any network
+listeners. It starts with fresh ratings. Never replace service data with
+these standings.
+
+Stop the offline worker before switching. Transfer a closed copy of
+`results` to a private directory readable by the service. Set
+`BOT_LEAGUE_ARCHIVE` to that directory alongside `BOT_LEAGUE_DIR` for
+the first service start. The service validates the saved games at their
+original completion times and applies them in order to the current bot
+profiles, waiting for active human matches. Receipts survive restarts and
+keep a second import from granting more credit. After import, the queue
+creates `ready` and skips today's completed fixtures. Remove the archive
+setting at the next restart. Use the SSH worker from then on.
+
 ## Enable the private queue
 
 Install matching versions of the game and service, including `bot-league.js`

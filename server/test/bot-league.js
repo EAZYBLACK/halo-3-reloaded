@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { plan, exchange, apply, poll, botId } = require('../bot-league');
+const { plan, exchange, apply, poll, botId, bank, archiveReader } = require('../bot-league');
 
 const dayMs = 86400000;
 const day = Math.floor(Date.now() / dayMs);
@@ -107,4 +107,35 @@ try {
     for (const name of fs.readdirSync(temp)) fs.unlinkSync(path.join(temp, name));
     fs.rmdirSync(temp);
 }
-console.log('bot league passed: 90 schedules, one full day of fixture accounting and restart recovery');
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'h3-bank-'));
+try {
+    const local = { ...ctx, matches: new Map(), stats: new Map(), flush() {} };
+    const result = { ...first, finishedAt: now };
+    assert.deepEqual(bank(local, root, null, now).job, jobs[0]);
+    assert.deepEqual(bank(local, root, result, now).job, jobs[1]);
+    assert.deepEqual(bank(local, root, result, now).job, jobs[1]);
+    assert.equal(local.stats.get(firstId)[11][1], 1);
+    assert.throws(() => bank(local, root, { ...result, scores: [2, 4, 7, 25, 15, 2] }, now), /Conflicting/);
+    assert.throws(() => bank(local, root, { ...result, finishedAt: now + 10 }, now));
+    const archive = path.join(root, 'results');
+    const target = { ...local, stats: new Map([[firstId, { 1: { 4: 50, 7: 49, 9: 91 } }]]) };
+    const future = now + 7 * dayMs;
+    const live = { closed: future - 1000 };
+    target.matches.set('active', { stats: new Map([[firstId, live]]) });
+    const importGames = archiveReader(archive);
+    assert.equal(importGames(target, future, root), false);
+    live.closed = future - 610000;
+    assert.equal(importGames(target, future, root), true);
+    assert.equal(archiveReader(archive)(target, future, root), true);
+    assert.equal(target.stats.get(firstId)[1][9], 92);
+    assert.equal(target.stats.get(firstId)[1][4], 51);
+    assert.equal(target.stats.get(firstId)[1][7], 49);
+    assert.equal(target.stats.get(firstId)[1][8], Math.floor(now / 1000));
+    assert.throws(() => apply(result, future, target), /Expired/);
+    assert.equal(archiveReader(archive)(target, now, root), true);
+    assert.ok(fs.existsSync(path.join(root, first.id + '.done')));
+    assert.equal(apply(result, now, target), 'duplicate');
+} finally {
+    fs.rmSync(root, { recursive: true, force: true });
+}
+console.log('bot league passed: 90 schedules, daily accounting, archive replay and restart recovery');

@@ -1,5 +1,6 @@
 """Serial Windows runner for real, headless, offline Slayer games. See LEAGUE.md."""
 import argparse
+from contextlib import nullcontext
 import ctypes
 import json
 import os
@@ -96,6 +97,7 @@ def play(args, job, folder):
                                     creationflags=subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS)
             try:
                 partial = b''
+                announced = False
                 while True:
                     if not memory_ok():
                         raise RuntimeError("Low memory during game")
@@ -114,8 +116,17 @@ def play(args, job, folder):
                         raise ValueError("Malformed game log")
                     for line in lines:
                         result = board.feed(line.decode('utf8', 'replace'))
+                        if board.start is not None and not announced:
+                            print("Slayer started", job['map'], job['players'], flush=True)
+                            announced = True
                         if result:
+                            print("Final scores", result['scores'], result['ticks'], "ticks",
+                                  round(elapsed, 1), "seconds elapsed", flush=True)
                             return result
+            except Exception:
+                stream.seek(max(0, log.stat().st_size - 32768))
+                (folder / 'last-error.log').write_bytes(stream.read(32768))
+                raise
             finally:
                 if proc.poll() is None:
                     proc.terminate()
@@ -123,6 +134,13 @@ def play(args, job, folder):
 
 
 def exchange(args, result):
+    if args.bank:
+        script = Path(__file__).resolve().parents[3] / 'server' / 'server.js'
+        env = dict(os.environ, STORAGE_DIR=str(args.bank))
+        reply = subprocess.run(['node', str(script), 'bot-bank', str(args.folder)],
+                               text=True, input=json.dumps(result), stdout=subprocess.PIPE, check=True,
+                               timeout=30, creationflags=subprocess.CREATE_NO_WINDOW, env=env)
+        return json.loads(reply.stdout)
     cmd = ['ssh.exe', '-T', '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'ConnectTimeout=10',
            '-o', 'StrictHostKeyChecking=yes', '-i', str(args.key), '--', args.host,
            'sudo -n -u halo3 node /opt/halo3-server/bot-league.js exchange']
@@ -131,11 +149,18 @@ def exchange(args, result):
     return json.loads(reply.stdout)
 
 
-def run(args):
+def game_running():
+    processes = subprocess.run(['tasklist.exe', '/fi', 'IMAGENAME eq halo3*', '/fo', 'csv', '/nh'],
+                               stdout=subprocess.PIPE, check=True, timeout=15, creationflags=subprocess.CREATE_NO_WINDOW)
+    return any(line.lower().startswith(b'"halo3') for line in processes.stdout.splitlines())
+
+
+def run(args, game_lock=nullcontext):
     import msvcrt
     args.folder.mkdir(parents=True, exist_ok=True)
     pending = args.folder / 'pending.json'
     interrupted = args.folder / 'interrupted.json'
+    executable = args.exe.stat()
     with (args.folder / 'worker.lock').open('a+b') as lock:
         lock.seek(0)
         msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
@@ -149,7 +174,7 @@ def run(args):
                 answer = exchange(args, result)
             except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as e:
                 # Only retry transport. A failed game, bad scoreboard or unsafe machine stops the worker.
-                if args.once or (isinstance(e, subprocess.CalledProcessError) and e.returncode != 255):
+                if args.once or args.bank or (isinstance(e, subprocess.CalledProcessError) and e.returncode != 255):
                     raise
                 time.sleep(60)
                 continue
@@ -162,9 +187,13 @@ def run(args):
                 raise ValueError("Missing acknowledgement from league service")
             if result:
                 pending.unlink()
-                print("Submitted", result['id'], flush=True)
+                print("Saved" if args.bank else "Submitted", result['id'], flush=True)
                 if args.once:
                     return
+                # Leave a gap for other work between games.
+                time.sleep(5)
+            if (args.folder / 'stop').exists():
+                return
             if 'wait' in answer:
                 if args.once:
                     return
@@ -174,14 +203,31 @@ def run(args):
             if (len(job['players']) != 6 or len(set(job['players'])) != 6 or
                     not all(type(n) is int and 1 <= n <= 1000 for n in job['players'])):
                 raise ValueError("Invalid lineup")
-            # Leave this marker in place on any game failure, even a power loss.
-            # Neither logon nor a second invocation can repeat a failing workload.
-            with interrupted.open('x') as marker:
-                json.dump(job, marker)
-                marker.flush()
-                os.fsync(marker.fileno())
-            print("Starting", job['id'], flush=True)
-            result = play(args, job, args.folder)
+            if game_running():
+                if args.once:
+                    return
+                time.sleep(30)
+                continue
+            with game_lock():
+                if args.exe.stat().st_mtime_ns != executable.st_mtime_ns:
+                    raise RuntimeError("Game installation changed during the run")
+                if (args.folder / 'stop').exists():
+                    return
+                # A lock may have taken us into another UTC day. Refresh the job first.
+                if int(time.time()) // 86400 != job['due'] // 86400000:
+                    if args.once:
+                        return
+                    continue
+                # Leave this marker in place on any game failure, even a power loss.
+                # Neither logon nor a second invocation can repeat a failing workload.
+                with interrupted.open('x') as marker:
+                    json.dump(job, marker)
+                    marker.flush()
+                    os.fsync(marker.fileno())
+                print(time.strftime('%Y-%m-%d %H:%M:%S'), "Starting", job['id'], flush=True)
+                result = play(args, job, args.folder)
+                if args.bank:
+                    result['finishedAt'] = time.time_ns() // 1000000
             with interrupted.open('w') as marker:
                 json.dump(result, marker)
                 marker.flush()
@@ -189,11 +235,13 @@ def run(args):
             interrupted.replace(pending)
 
 
-def main():
+def main(game_lock=nullcontext):
     local = Path(os.environ.get('LOCALAPPDATA', '')) / 'halo3'
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--host', required=True, help='SSH destination of the private Halo service')
-    parser.add_argument('--key', type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--host', help='SSH destination of the private Halo service')
+    mode.add_argument('--bank', type=Path, help='Score locally with this title storage directory')
+    parser.add_argument('--key', type=Path)
     parser.add_argument('--exe', type=Path, required=True)
     parser.add_argument('--folder', type=Path, required=True, help='Dedicated league data directory')
     parser.add_argument('--disc', type=Path, default=local / 'disc')
@@ -202,13 +250,17 @@ def main():
     args = parser.parse_args()
     if sys.platform != 'win32':
         parser.error('The headless game runner requires Windows.')
-    for key in ('key', 'exe', 'disc', 'pack', 'folder'):
+    for key in ('exe', 'disc', 'pack', 'folder'):
         setattr(args, key, getattr(args, key).resolve())
-    if not args.exe.is_file() or not args.key.is_file() or not args.disc.is_dir() or not args.pack.is_file():
-        parser.error('Missing game, key, disc or shader pack')
+    if args.host and (not args.key or not args.key.is_file()):
+        parser.error('Missing SSH key')
+    if args.bank and not (args.bank / 'default_hoppers').is_dir():
+        parser.error('Missing playlist data')
+    if not args.exe.is_file() or not args.disc.is_dir() or not args.pack.is_file():
+        parser.error('Missing game, disc or shader pack')
     if args.folder in (local.resolve(), args.exe.parent, args.disc):
         parser.error('Use a separate simulator directory')
-    run(args)
+    run(args, game_lock)
 
 
 if __name__ == '__main__':

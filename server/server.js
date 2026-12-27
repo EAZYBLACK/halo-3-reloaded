@@ -45,7 +45,9 @@ const MOTD_ORIGINS = new Set((process.env.MOTD_ORIGINS || 'https://halo3online.n
     .split(',').map((s) => s.trim()).filter(Boolean));
 const RELAY_PORT = +(process.env.RELAY_PORT || 3075);
 const STORAGE_PORT = +(process.env.STORAGE_PORT || 8000);
-const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
+// The offline scorer has no listeners and must never inherit the service's data directory.
+const bankDir = require.main === module && process.argv[2] === 'bot-bank' ? path.resolve(process.argv[3]) : null;
+const DATA_DIR = bankDir ? path.join(bankDir, 'standings') : path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
 const STORAGE_DIR = path.resolve(process.env.STORAGE_DIR || path.join(__dirname, 'title_storage'));
 const STORAGE_DIR_12070 = path.resolve(process.env.STORAGE_DIR_12070 || path.join(__dirname, 'title_storage_12070'));
 const PUBLIC_IP = process.env.PUBLIC_IP || '';
@@ -5315,7 +5317,7 @@ setInterval(() => {
 
 // Bot-only games use the same installed 2007 skill tables as human matches.
 // Only a private operator queue can supply results. Normal clients have no route to it.
-function startBotLeague() {
+function botLeagueContext() {
     const rules = {};
     const root = path.join(STORAGE_DIR, 'default_hoppers');
     patchHopperFile(fs.readFileSync(path.join(root, 'matchmaking_hopper_011.bin')), 0, Date.now(), rules);
@@ -5329,14 +5331,19 @@ function startBotLeague() {
         const at = net.payloadStart + 0x133c + 4 * i; // skill_level_experience_thresholds
         return net.le ? network.readInt32LE(at) : network.readInt32BE(at);
     });
-    require('./bot-league.js').start({ stats, matches, rules, rateCounted, log, flush() {
+    return { stats, matches, rules, rateCounted, log, flush() {
         if (statsTimer) clearTimeout(statsTimer);
         writeStatsFiles();
-    } });
+    } };
 }
 
+if (bankDir) {
+    const answer = require('./bot-league.js').bank(botLeagueContext(), bankDir, JSON.parse(fs.readFileSync(0, 'utf8')));
+    process.stdout.write(JSON.stringify(answer) + '\n');
+    return;
+}
 if (process.env.BOT_LEAGUE_DIR) {
-    try { startBotLeague(); }
+    try { require('./bot-league.js').start(botLeagueContext()); }
     catch (e) { log('Bot league unavailable:', e.message); }
 }
 

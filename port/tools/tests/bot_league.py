@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import sys
+import time
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
@@ -11,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "botsim"))
 import league
 
 
-JOB = dict(id="20814-0", players=[1000, 1, 255, 256, 257, 512], map=320, seed=9, due=0)
+JOB = dict(id="20814-0", players=[1000, 1, 255, 256, 257, 512], map=320, seed=9, due=int(time.time()*1000))
 START = 'botsim M t=0 ev=start teams=0 ab=0 engine=2 map=320'
 END = 'botsim M t=4010 ev=end'
 
@@ -47,10 +48,10 @@ class WorkerTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "win32", "Windows file lock")
     def test_interrupted_submission(self):
         with TemporaryDirectory() as tmp:
-            args = SimpleNamespace(folder=Path(tmp), once=True)
+            args = SimpleNamespace(folder=Path(tmp), once=True, bank=None, exe=Path(sys.executable))
             result = dict(JOB, ticks=4010, scores=[25, 22, 14, 12, 10, 5])
             pending = args.folder / 'pending.json'
-            with patch.object(league, 'memory_ok', return_value=True), \
+            with patch.object(league, 'memory_ok', return_value=True), patch.object(league, 'game_running', return_value=False), \
                     patch.object(league, 'play', return_value=result) as fake_game:
                 with patch.object(league, 'exchange', side_effect=[{'job': JOB}, OSError('disconnected')]):
                     with self.assertRaises(OSError):
@@ -69,8 +70,8 @@ class WorkerTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "win32", "Windows file lock")
     def test_no_restart_after_failure(self):
         with TemporaryDirectory() as tmp:
-            args = SimpleNamespace(folder=Path(tmp), once=False)
-            with patch.object(league, 'memory_ok', return_value=True), \
+            args = SimpleNamespace(folder=Path(tmp), once=False, bank=None, exe=Path(sys.executable))
+            with patch.object(league, 'memory_ok', return_value=True), patch.object(league, 'game_running', return_value=False), \
                     patch.object(league, 'exchange', return_value={'job': JOB}), \
                     patch.object(league, 'play', side_effect=RuntimeError('stopped')) as game:
                 with self.assertRaises(RuntimeError):
