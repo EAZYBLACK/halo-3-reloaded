@@ -2753,9 +2753,12 @@ async function main() {
 }
 
 main().then(() => 0, (e) => { console.error(e); return 1; }).then(async (code) => {
-    const stopped = new Promise((r) => server.once('exit', r));
-    server.kill();
-    await stopped;
+    // On Unix, lastAccount already stopped this process and observed its exit.
+    if (server.exitCode === null && server.signalCode === null) {
+        const stopped = new Promise((r) => server.once('exit', r));
+        server.kill();
+        await stopped;
+    }
     if (code === 0) // (a failed run leaves its files to look at)
         fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
     process.exit(code);
