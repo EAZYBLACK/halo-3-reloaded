@@ -117,9 +117,16 @@ extern "C" {
 uint32_t vulkan_gpu_gather_depth(s_gpu_backend *gpu, s_gpu_image *source, s_gpu_image *destination,
                                  s_gpu_buffer *parameters, uint32_t offset, uint32_t width, uint32_t height);
 
+uint32_t d3d11_gpu_gather_depth(s_gpu_backend *gpu, s_gpu_image *source, s_gpu_image *destination,
+                                s_gpu_buffer *parameters, uint32_t offset, uint32_t width, uint32_t height);
+
 uint32_t gpu_cmd_gather_depth(s_gpu_backend *gpu, s_gpu_image *source, s_gpu_image *destination,
                               s_gpu_buffer *parameters, uint32_t offset, uint32_t width, uint32_t height)
 {
+#ifdef _WIN32
+    if (gpu->caps.kind == k_gpu_backend_d3d11 || gpu->caps.kind == k_gpu_backend_d3d10)
+        return d3d11_gpu_gather_depth(gpu, source, destination, parameters, offset, width, height);
+#endif
     return vulkan_gpu_gather_depth(gpu, source, destination, parameters, offset, width, height);
 }
 #endif

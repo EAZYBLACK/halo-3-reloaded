@@ -30,7 +30,8 @@ cbuffer copy_constants : register(b7)
 {
     int4 source_rect;      // x, y, width, height in source texels
     int4 destination_rect; // x, y, width, height in render target pixels
-    uint4 options;         // x: the stencil bit (COPY_STENCIL)
+    uint4 options;         // x: the stencil bit (COPY_STENCIL); y: not 0: gathers a 4x view's sample 0 (COPY_DEPTH,
+                           // COPY_STENCIL), y render target pixels a guest pixel; z: its rows too
     float4 clear_color;    // CLEAR
     float4 clear_depth;    // x: the vertex depth (CLEAR; 0 for the copies)
 };
@@ -60,7 +61,14 @@ Texture2D<uint2> source_stencil : register(t1); // X24_TYPELESS_G8_UINT / X32_TY
 
 int2 source_texel(float2 position)
 {
-    return source_rect.xy + (int2(position) - destination_rect.xy);
+    int2 at = int2(position) - destination_rect.xy;
+    if (options.y != 0u) {
+        // depth_sample0 (vulkan_device.cpp): each pair of guest pixels comes from every other pair of the source
+        const uint2 pixel = uint2(at) / options.y, within = uint2(at) % options.y;
+        const uint2 sampled = (((pixel & ~1u) << 1u) | (pixel & 1u)) * options.y + within;
+        at = int2(sampled.x, options.z != 0u ? (int)sampled.y : at.y);
+    }
+    return source_rect.xy + at;
 }
 
 float4 vs_main(uint id : SV_VertexID) : SV_Position

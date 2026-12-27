@@ -332,7 +332,8 @@ struct s_shader_entry {
     uint32_t dedup_index;   // 0 unchecked, 1 no literals, otherwise index in g_xe_dedup_literals + 2
     s_shader_pack_xenos xenos_meta;
     s_gpu_pipeline *xenos_compute;
-    uint32_t shell_local_fetches; // unnormalized point fetches of the current framebuffer row
+    uint32_t shell_local_fetches; // point fetches of the current framebuffer row
+    uint32_t shell_sized_fetches; // those of them normalized by c14.y, which must be the frame's height
     uint32_t shell_loop_mask;
     bool shell_coordinates;
     bool shell_uses_origin;
@@ -6665,26 +6666,35 @@ void set_viewport_scissor(const s_port_vk_draw *draw)
 // Track just the vertical component that changes between strip and frame coordinates. Each component is
 // ordinary data, signed PsParamGen Y, abs(Y), c108.y, or their sum. A conditional write can lose a proof.
 // Unknown control flow, addressing or use of an unadjusted Y leaves the ordinary replay in charge.
+// The frame's row is followed into a normalized coordinate too: (row + 0.5) / c14.y, as the materials read the albedo.
 bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &ps,
                              const uint32_t *code, uint32_t dwords, bool host, bool dynamic_loops)
 {
-    enum row { ordinary, signed_y, local_y, origin, frame_y, uncertain };
+    enum row { ordinary, signed_y, local_y, origin, frame_y, uncertain, half, height, rcp_height, centre_y, texel_y };
     row regs[64][4] = {};
     if (ps.param_gen < 64)
         regs[ps.param_gen][1] = signed_y;
-    const auto dependent = [](row r) { return r != ordinary && r != frame_y; };
+    const auto dependent = [](row r) { return r == signed_y || r == local_y || r == origin || r == uncertain; };
     const auto join = [&](row a, row b) {
         return a == b ? a : dependent(a) || dependent(b) ? uncertain : ordinary;
     };
     const auto word = [&](uint32_t i) { return host ? code[i] : __builtin_bswap32(code[i]); };
-    uint32_t sampled = 0, not_local = 0, first_branch = ~0u, loop_mask = 0;
+    uint32_t sampled = 0, not_local = 0, sized = 0, first_branch = ~0u, loop_mask = 0;
     bool check_loops = false;
     // After a branch, only admit instructions that consume invariant values. Forget tracked frame rows
     // there (a preceding write could have been skipped), and never introduce a dependent register.
     // This also proves loop back edges without depending on an execution count.
-    bool literal108 = false;
-    for (uint32_t d = 0; d < ps.def_count; ++d)
+    bool literal108 = false, literal14 = false;
+    for (uint32_t d = 0; d < ps.def_count; ++d) {
         literal108 |= ps.defs[d].reg == 108;
+        literal14 |= ps.defs[d].reg == 14;
+    }
+    const auto constant = [&](uint32_t reg, uint32_t lane) {
+        if (reg == 14 && lane == 1 && !literal14) return height;
+        for (uint32_t d = 0; d < ps.def_count; ++d)
+            if (ps.defs[d].reg == reg) return ps.defs[d].value[lane] == 0x3f000000u ? half : ordinary;
+        return ordinary;
+    };
     uint32_t limit = dwords / 3;
     for (uint32_t pc = 0; pc < limit * 2; ++pc) {
         const uint32_t i = pc / 2 * 3;
@@ -6697,7 +6707,7 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
                 first_branch = pc;
                 for (auto &reg : regs)
                     for (auto &r : reg)
-                        if (r == frame_y) r = ordinary;
+                        if (!dependent(r)) r = ordinary;
             }
             if (op == 7 || op == 8)
                 loop_mask |= 1u << ((cf >> 16) & 31);
@@ -6725,7 +6735,10 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
                     if (dependent(src[(a >> (26 + axis * 2)) & 3]))
                         return false;
                 sampled |= 1u << ((a >> 20) & 31);
-                if (dim != 1 || !(a & (1u << 25)) || src[(a >> 28) & 3] != frame_y || ((c >> 21) & 31))
+                const row v = src[(a >> 28) & 3];
+                if (dim == 1 && !(a & (1u << 25)) && v == texel_y && !((c >> 21) & 31))
+                    sized |= 1u << ((a >> 20) & 31);
+                else if (dim != 1 || !(a & (1u << 25)) || v != frame_y || ((c >> 21) & 31))
                     not_local |= 1u << ((a >> 20) & 31);
                 row *dst = regs[(a >> 12) & 63];
                 for (uint32_t j = 0; j < 4; ++j)
@@ -6745,6 +6758,10 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
                 // aL starts at zero. For these lighting loops, check every possible value at the draw.
                 return (b & (1u << 29)) || !dynamic_loops || (reg <= 108 && 108 - reg <= 63);
             };
+            const auto relative = [&](uint32_t s) {
+                const bool first = s == 0 || (s == 1 ? c >> 31 : (c >> 30) == 3);
+                return (b & (1u << (first ? 31 : 30))) != 0;
+            };
             const auto operand = [&](uint32_t s, uint32_t lane) {
                 const uint32_t shift = 16 - s * 8, reg = (c >> shift) & 255;
                 lane = (lane + (b >> (shift + lane * 2))) & 3;
@@ -6759,6 +6776,8 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
                     if (indirect_origin(s, reg)) return uncertain;
                     if (!literal108 && reg == 108) r = origin;
                 }
+                if (!(c & (1u << (31 - s))) && r == ordinary && !relative(s))
+                    r = constant(reg, lane);
                 if ((b & (1u << (26 - s))) && r != ordinary)
                     return dependent(r) ? uncertain : ordinary;
                 return r;
@@ -6773,6 +6792,10 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
                     if (first_branch != ~0u) return false;
                     result[j] = frame_y;
                     entry.shell_uses_origin = true;
+                } else if (vec == 0 && ((x == frame_y && y == half) || (x == half && y == frame_y))) {
+                    result[j] = centre_y;
+                } else if (vec == 1 && ((x == centre_y && y == rcp_height) || (x == rcp_height && y == centre_y))) {
+                    result[j] = texel_y;
                 } else if ((vec == 2 || vec == 3) && x == y) { // mov = max(src,src)
                     result[j] = x;
                 } else {
@@ -6801,12 +6824,15 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
                     return false;
             }
             if (!output && first_branch == ~0u) {
+                // rcp, unless clamped to 0..1
+                const row reciprocal = scalar >= 17 && scalar <= 19 && !(a & (1u << 25)) && operand(2, 3) == height
+                                           ? rcp_height : ordinary;
                 for (uint32_t j = 0; j < 4; ++j) {
                     row &v = regs[a & 63][j], &s = regs[(a >> 8) & 63][j];
                     if (vm & (1u << j))
                         v = predicated ? join(v, result[j]) : result[j];
                     if (sm & (1u << j))
-                        s = predicated ? join(s, ordinary) : ordinary;
+                        s = predicated ? join(s, reciprocal) : reciprocal;
                 }
             }
         }
@@ -6817,6 +6843,7 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
     }
     entry.shell_loop_mask = check_loops ? loop_mask : 0;
     entry.shell_local_fetches = sampled & ~not_local;
+    entry.shell_sized_fetches = sized;
     return true;
 }
 #endif
@@ -7776,6 +7803,7 @@ void PORT_MS_ABI port_vk_shader_register(const void *object, uint32_t stage, con
         entry->shell_coordinates = false;
         entry->shell_loop_mask = 0;
         entry->shell_local_fetches = 0;
+        entry->shell_sized_fetches = 0;
 #endif
         // its pipeline library compiled now, on a worker, rather than when a draw first needs it
         if (entry->xenos != SHADER_PACK_NOT_FOUND)
@@ -8138,6 +8166,13 @@ void PORT_MS_ABI port_vk_release_texture(const void *key)
 }
 
 #ifdef HALO3_64BIT
+// The renderers the shell's scene is drawn once on: those that gather a multisampled depth view in one pass (the
+// enlarged surfaces need it every frame; as rectangle copies it costs more than the strips).
+static bool shell_renderer()
+{
+    return g_gpu && (g_vk || g_gpu->caps.kind == k_gpu_backend_d3d11);
+}
+
 void PORT_MS_ABI port_vk_shell_analyze_shader(const void *object, const uint32_t *code, uint32_t words, int host, int dynamic_loops)
 {
     if (record_remote()) {
@@ -8147,7 +8182,7 @@ void PORT_MS_ABI port_vk_shell_analyze_shader(const void *object, const uint32_t
     }
     s_shader_entry *entry = shader_entry(object);
     s_shader_pack_xenos ps;
-    if (g_vk && entry && shader_pack_get_xenos(g_pack, entry->xenos, &ps))
+    if (shell_renderer() && entry && shader_pack_get_xenos(g_pack, entry->xenos, &ps))
         entry->shell_coordinates = shell_pixel_coordinates(*entry, ps, code, words, host != 0, dynamic_loops != 0);
 }
 
@@ -8173,18 +8208,18 @@ int PORT_MS_ABI port_vk_shell_available()
     if (record_remote()) {
         return record_read([&] { return port_vk_shell_available(); });
     }
-    return g_vk && g_xenos && !g_active_query && !g_export.base && g_present_resolve < 0;
+    return shell_renderer() && g_xenos && !g_active_query && !g_export.base && g_present_resolve < 0;
 }
 
 // A shadow projection uses normalized point samples at (abs(VPOS) + c108 + 0.5) / frame size
 // for depth and normals. Its filtered shadow-map samples have independent caster coordinates.
 int PORT_MS_ABI port_vk_shell_draw(const void *vertex, const void *pixel, uint32_t scene_samples,
                                    uint32_t forbidden_samples, uint32_t point_samples, int origin,
-                                   int local_view, const float *screen_texel, uint32_t width, uint32_t height,
-                                   const uint32_t *loops, int first_band)
+                                   int local_view, const float *screen_texel, const float *frame_size, uint32_t width,
+                                   uint32_t height, const uint32_t *loops, int first_band)
 {
     if (record_remote()) {
-        return record_read([&] { return port_vk_shell_draw(vertex, pixel, scene_samples, forbidden_samples, point_samples, origin, local_view, screen_texel, width, height, loops, first_band); });
+        return record_read([&] { return port_vk_shell_draw(vertex, pixel, scene_samples, forbidden_samples, point_samples, origin, local_view, screen_texel, frame_size, width, height, loops, first_band); });
     }
     s_shader_entry *v = shader_entry(vertex), *p = shader_entry(pixel);
     s_shader_pack_xenos vs, ps;
@@ -8204,6 +8239,8 @@ int PORT_MS_ABI port_vk_shell_draw(const void *vertex, const void *pixel, uint32
                            hash == 0x976088e5dff7478dull || hash == 0xa44ffcf65780e30bull ||
                            hash == 0xacd294913419838cull;
     uint32_t local_fetches = p->shell_local_fetches;
+    if (frame_size[0] != (float)width || frame_size[1] != (float)height)
+        local_fetches &= ~p->shell_sized_fetches;
     if (first_band) {
         const uint64_t vertex_hash = ((uint64_t)v->hash_hi << 32) | v->hash_lo;
         if (g_res_scale != 1 || vertex_hash != 0x2167141e54bf4353ull || hash != 0x56518515a8d18d79ull)
@@ -8264,8 +8301,10 @@ int PORT_MS_ABI port_vk_shell_begin(const s_port_vk_surface *surfaces, uint32_t 
                 uint32_t bw, bh, bytes, alias_bytes;
                 gpu_format_block_info(target_host_format(surface.d3d_format, 0), &bw, &bh, &bytes);
                 gpu_format_block_info(target_host_format(alias.d3d_format, 0), &bw, &bh, &alias_bytes);
-                // These views must be able to carry every band's contents in either direction.
-                if (!bytes || bytes != alias_bytes || alias.width != surface.width) return 0;
+                // These views must be able to carry every band's contents in either direction, unless the bracket
+                // clears them before it reads them (reserved).
+                if (!bytes || !alias_bytes || alias.width != surface.width ||
+                    (bytes != alias_bytes && !(surface.reserved && alias.reserved))) return 0;
             }
         }
         uint32_t index;

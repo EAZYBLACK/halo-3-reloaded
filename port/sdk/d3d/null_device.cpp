@@ -75,7 +75,7 @@ extern "C" int PORT_MS_ABI port_vk_shell_begin(const s_port_vk_surface *, uint32
 extern "C" void PORT_MS_ABI port_vk_shell_apply_begin_clear(const s_port_vk_surface *, uint32_t);
 extern "C" void PORT_MS_ABI port_vk_shell_end(const s_port_vk_surface *, uint32_t, uint32_t, const void *);
 extern "C" int PORT_MS_ABI port_vk_shell_draw(const void *, const void *, uint32_t, uint32_t, uint32_t,
-                                               int, int, const float *, uint32_t, uint32_t, const uint32_t *, int);
+                                               int, int, const float *, const float *, uint32_t, uint32_t, const uint32_t *, int);
 #endif
 
 namespace {
@@ -2056,6 +2056,8 @@ struct s_shell_plan {
     unsigned first_shadow_size, shadow_size, resolved_roles, cleared_roles, op;
     bool cleared_depth;
     DWORD resolve_pages[4];
+    DWORD stencil[(D3DRS_CCW_STENCILWRITEMASK - D3DRS_TWOSIDEDSTENCILMODE) / 4 + 1]; // from the two-sided mode on
+    DWORD shadow_stencil_read, shadow_stencil_written;
 };
 
 const s_shell_view *shell_view(D3DSurface *surface)
@@ -2130,11 +2132,34 @@ bool shell_setup_quad(const s_shell_plan &p, DWORD op, const DWORD *a)
     return false;
 }
 
+// Whether the casters leave the same shadow map (and stencil) drawn once as drawn once a band: no draw of the bracket
+// tests a stencil bit one of them writes, and what they write does not depend on the bit's old value.
+bool shell_shadow_stencil(s_shell_plan &p)
+{
+    if (!p.stencil_on)
+        return true;
+    const auto state = [&](DWORD index) { return p.stencil[(index - D3DRS_TWOSIDEDSTENCILMODE) / 4]; };
+    for (DWORD side = 0; side < (state(D3DRS_TWOSIDEDSTENCILMODE) ? 2u : 1u); ++side) {
+        const DWORD at = side ? D3DRS_CCW_STENCILFAIL - D3DRS_STENCILFAIL : 0;
+        const DWORD fail = state(D3DRS_STENCILFAIL + at), z_fail = state(D3DRS_STENCILZFAIL + at);
+        const DWORD pass = state(D3DRS_STENCILPASS + at), function = state(D3DRS_STENCILFUNC + at);
+        const DWORD operations[3] = { fail, z_fail, pass };
+        for (DWORD operation : operations)
+            if (operation != D3DSTENCILOP_KEEP && operation != D3DSTENCILOP_ZERO && operation != D3DSTENCILOP_REPLACE)
+                return false;
+        if (fail != D3DSTENCILOP_KEEP || z_fail != D3DSTENCILOP_KEEP || pass != D3DSTENCILOP_KEEP)
+            p.shadow_stencil_written |= state(D3DRS_STENCILWRITEMASK + at) & 255;
+        if (function != D3DCMP_ALWAYS && function != D3DCMP_NEVER)
+            p.shadow_stencil_read |= state(D3DRS_STENCILMASK + at) & 255;
+    }
+    return (p.shadow_stencil_read & p.shadow_stencil_written) == 0;
+}
+
 bool shell_draw(s_shell_plan &p, const unsigned roles[5])
 {
     const bool shadow = roles[4] == 2;
     const bool first_band = roles[0] == 8;
-    if (shadow && (!p.shadow_pending || p.stencil_on || p.viewport[0] < 0 || p.viewport[1] < 0 ||
+    if (shadow && (!p.shadow_pending || !shell_shadow_stencil(p) || p.viewport[0] < 0 || p.viewport[1] < 0 ||
         p.viewport[0] + p.viewport[2] > p.shadow_size || p.viewport[1] + p.viewport[3] > p.shadow_size))
         return false;
     if (p.different_flow) return false;
@@ -2168,7 +2193,8 @@ bool shell_draw(s_shell_plan &p, const unsigned roles[5])
         return false; // an implicit attachment-sized viewport would change when enlarged
     ++p.draws;
     return port_vk_shell_draw(p.vs, p.ps, scene, forbidden, p.point_samples, p.origin, shadow,
-                              p.screen_texel, p.width, p.height, p.flow + k_flow_dwords - 32, first_band) != 0;
+                              p.screen_texel, (const float *)p.floats[1][14], p.width, p.height,
+                              p.flow + k_flow_dwords - 32, first_band) != 0;
 }
 
 struct s_shell_cursor {
@@ -2373,6 +2399,8 @@ bool shell_stream(s_shell_cursor c, s_shell_plan &p, bool child)
             if (n != 2 || a[0] >= k_render_state_count) return false;
             if (a[0] == D3DRS_SCISSORTESTENABLE / 4) p.scissor_on = a[1] != 0;
             if (a[0] == D3DRS_STENCILENABLE / 4) p.stencil_on = a[1] != 0;
+            if (a[0] >= D3DRS_TWOSIDEDSTENCILMODE / 4 && a[0] <= D3DRS_CCW_STENCILWRITEMASK / 4)
+                p.stencil[a[0] - D3DRS_TWOSIDEDSTENCILMODE / 4] = a[1];
             break;
         case k_op_sampler: case k_op_gpu_constants_f: case k_op_constants_f: case k_op_flow:
             if (!shell_registers(p, op, a, n, false)) return false;
@@ -2481,6 +2509,7 @@ bool shell_preflight(s_shell_plan &p, const s_recording &r)
     p.scissor = s.scissor;
     p.scissor_on = s.render_states[D3DRS_SCISSORTESTENABLE / 4] != 0;
     p.stencil_on = s.render_states[D3DRS_STENCILENABLE / 4] != 0;
+    memcpy(p.stencil, &s.render_states[D3DRS_TWOSIDEDSTENCILMODE / 4], sizeof(p.stencil));
     for (unsigned i = 0; i < k_fetch_count; ++i) {
         p.sampler_pages[i] = s.textures[i] ? s.textures[i]->Format.BaseAddress :
             s.unbound_valid[i] ? (DWORD)((size_t)s.unbound[i].source.base >> 12) : 0;
@@ -2502,8 +2531,10 @@ bool shell_preflight(s_shell_plan &p, const s_recording &r)
     if (color_base == depth_base) return false;
     DWORD hdr_base = ~0u, normal_base = ~0u;
     for (unsigned i = 0; i < p.target_count; ++i) {
-        const auto &t = p.targets[i];
+        auto &t = p.targets[i];
         const auto *v = shell_view((D3DSurface *)t.key);
+        // draws and resolves of these wait for the bracket's own clear: what they held before it is never read
+        t.reserved = v->role == 14 || v->role == 19;
         if ((v->role == 3 || v->role == 8) && t.logical_target != s.depth_stencil->DepthInfo.DepthBase)
             return false;
         if ((v->role == 13 || v->role == 17 || v->role == 18) &&

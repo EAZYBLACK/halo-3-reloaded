@@ -552,6 +552,9 @@ struct s_d3d11 {
     // rendering
     uint32_t rendering, rendering_width, rendering_height;
     s_image *colors[GPU_MAX_COLOR_ATTACHMENTS];
+    // a color target larger than the render area (Direct3D 11 binds targets of one size only): the stand-in of that
+    // size drawn to instead (kept for the next time), and the target its pixels go back to when the rendering ends
+    s_image *stand_ins[GPU_MAX_COLOR_ATTACHMENTS], *stood_for[GPU_MAX_COLOR_ATTACHMENTS];
     uint32_t color_count;
     s_image *depth;
     uint32_t targets_bound;           // the context has render targets bound (unbound between renderings)
@@ -1007,9 +1010,12 @@ void image_release(s_d3d11 *d, s_image *image)
 {
     if (image == 0)
         return;
-    for (uint32_t i = 0; i < GPU_MAX_COLOR_ATTACHMENTS; i++)
+    for (uint32_t i = 0; i < GPU_MAX_COLOR_ATTACHMENTS; i++) {
         if (d->colors[i] == image)
             d->colors[i] = 0;
+        if (d->stood_for[i] == image)
+            d->stood_for[i] = 0;
+    }
     if (d->depth == image)
         d->depth = 0;
     view_release(&image->view);
@@ -2677,6 +2683,42 @@ void end_rendering(s_d3d11 *d)
     occlusion_suspend(d);
     d->rendering = 0;
     unbind_targets(d);
+    for (uint32_t i = 0; i < GPU_MAX_COLOR_ATTACHMENTS; i++) {
+        if (d->stood_for[i] == 0)
+            continue;
+        const D3D11_BOX area = { 0, 0, 0, d->rendering_width, d->rendering_height, 1 };
+        d->context->lpVtbl->CopySubresourceRegion(d->context, d->stood_for[i]->resource, 0, 0, 0, 0,
+                                                  d->stand_ins[i]->resource, 0, &area);
+        d->stood_for[i] = 0;
+    }
+}
+
+// The view to draw to for color target `i`, which is larger than the render area: its stand-in's, with its pixels.
+ID3D11RenderTargetView *stand_in(s_d3d11 *d, uint32_t i, s_image *image, uint32_t width, uint32_t height)
+{
+    s_image *&made = d->stand_ins[i];
+    if (made != 0 && (made->desc.format != image->desc.format || made->desc.width != width || made->desc.height != height)) {
+        image_release(d, made);
+        made = 0;
+    }
+    if (made == 0) {
+        s_gpu_image_desc desc = {};
+        desc.view_type = k_gpu_view_2d;
+        desc.format = image->desc.format;
+        desc.width = width;
+        desc.height = height;
+        desc.depth = 1;
+        desc.mip_levels = 1;
+        desc.array_layers = 1;
+        desc.usage = k_gpu_image_color_attachment | k_gpu_image_transfer_src | k_gpu_image_transfer_dst;
+        made = image_make(d, &desc);
+        if (made == 0)
+            return image->rtv;
+    }
+    const D3D11_BOX area = { 0, 0, 0, width, height, 1 };
+    d->context->lpVtbl->CopySubresourceRegion(d->context, made->resource, 0, 0, 0, 0, image->resource, 0, &area);
+    d->stood_for[i] = image;
+    return made->rtv;
 }
 
 // Clears rectangles of the targets bound (those of `mask` among the colors, depth, stencil) by drawing (Direct3D 11.0
@@ -2752,6 +2794,10 @@ void begin_rendering(s_d3d11 *d, s_gpu_image *const *colors_in, uint32_t color_c
         log_text(d, "d3d11: begin rendering without attachments");
         return;
     }
+    for (uint32_t i = 0; i < color_count; i++)
+        if (d->colors[i] != 0 && (d->colors[i]->desc.width != width || d->colors[i]->desc.height != height) &&
+            color_count > 1u)
+            targets[i] = stand_in(d, i, d->colors[i], width, height);
     d->context->lpVtbl->OMSetRenderTargets(d->context, color_count, color_count != 0 ? targets : 0,
                                            depth != 0 ? depth->dsv : 0);
     d->targets_bound = 1;
@@ -3563,11 +3609,12 @@ ID3D11RenderTargetView *transient_rtv(s_d3d11 *d, s_image *image, uint32_t level
 
 // Rectangles of a depth / stencil image into another of its format: the whole subresource by CopyResource, others by
 // drawing (Direct3D 11 copies depth / stencil only whole): the depth by SV_Depth, the stencil cleared and then set bit
-// by bit.
-void depth_copy_rects(s_d3d11 *d, s_image *source, s_image *destination, const s_gpu_copy_rect *rects, uint32_t count)
+// by bit. `gather`, not 0: a 4x view's sample 0 from a surface of fewer samples (d3d11_copy.hlsl options.y; `rows`: z).
+void depth_copy_rects(s_d3d11 *d, s_image *source, s_image *destination, const s_gpu_copy_rect *rects, uint32_t count,
+                      uint32_t gather = 0, uint32_t rows = 0)
 {
     const s_gpu_copy_rect &first = rects[0];
-    const bool whole = d->feature_level >= D3D_FEATURE_LEVEL_10_1 && // (10_0 copies no depth)
+    const bool whole = gather == 0 && d->feature_level >= D3D_FEATURE_LEVEL_10_1 && // (10_0 copies no depth)
                        count == 1 && first.source_x == 0 && first.source_y == 0 && first.destination_x == 0 &&
                        first.destination_y == 0 && first.width == source->desc.width &&
                        first.height == source->desc.height && source->desc.width == destination->desc.width &&
@@ -3606,6 +3653,8 @@ void depth_copy_rects(s_d3d11 *d, s_image *source, s_image *destination, const s
         constants.destination_rect[1] = r.destination_y;
         constants.destination_rect[2] = (int32_t)r.width;
         constants.destination_rect[3] = (int32_t)r.height;
+        constants.options[1] = gather;
+        constants.options[2] = rows;
         areas[n] = D3D11_RECT{ r.destination_x, r.destination_y, r.destination_x + (int32_t)r.width,
                                r.destination_y + (int32_t)r.height };
         pass_draw(d, k_pass_copy_depth, 0, d->copy_depth_state, 0, source->raw_view.srv, 0, constants, areas[n]);
@@ -3634,6 +3683,8 @@ void depth_copy_rects(s_d3d11 *d, s_image *source, s_image *destination, const s
                 constants.destination_rect[2] = (int32_t)r.width;
                 constants.destination_rect[3] = (int32_t)r.height;
                 constants.options[0] = bit;
+                constants.options[1] = gather;
+                constants.options[2] = rows;
                 pass_draw(d, k_pass_copy_stencil, 0, d->copy_stencil_states[bit], 0xffu, 0, source->stencil_view.srv,
                           constants, areas[a++]);
             }
@@ -5636,6 +5687,11 @@ void backend_destroy(s_d3d11 *d)
         release(target.texture);
     }
     release(d->linear_clamp);
+    for (s_image *&made : d->stand_ins) {
+        if (made != 0)
+            image_release(d, made);
+        made = 0;
+    }
     release(d->pass_raster);
     release(d->pass_depth_off);
     release(d->pass_blend);
@@ -5718,6 +5774,30 @@ gpu_result backend_create(const s_gpu_backend_create_info *info, s_gpu_backend *
 }
 
 } // namespace
+
+#ifdef HALO3_64BIT
+// gpu_cmd_gather_depth: a 4x view of a depth surface filled in one pass (ten draws with the stencil). `parameters`: the
+// view's width and height and the host pixels of a guest pixel, then whether its rows are gathered too.
+extern "C" uint32_t d3d11_gpu_gather_depth(s_gpu_backend *gpu, s_gpu_image *source, s_gpu_image *destination,
+                                           s_gpu_buffer *parameters, uint32_t offset, uint32_t width, uint32_t height)
+{
+    s_d3d11 *d = self_of(gpu);
+    s_image *from = image_of(source), *to = image_of(destination);
+    const s_buffer *buffer = buffer_of(parameters);
+    if (!recording(d, "gpu_cmd_gather_depth") || from == 0 || to == 0 || from == to || buffer == 0 ||
+        buffer->mapped == 0 || offset > buffer->allocated || buffer->allocated - offset < 16u ||
+        (from->aspect & to->aspect & k_aspect_depth) == 0 || to->dsv == 0 || from->raw_view.srv == 0 ||
+        width > to->desc.width || height > to->desc.height)
+        return 0;
+    uint32_t values[4];
+    memcpy(values, buffer->mapped + offset, sizeof(values));
+    if (values[2] == 0)
+        return 0;
+    const s_gpu_copy_rect rect = { 0, 0, 0, 0, width, height };
+    depth_copy_rects(d, from, to, &rect, 1, values[2], values[3]);
+    return 1;
+}
+#endif
 
 extern "C" gpu_result d3d11_gpu_backend_create(const s_gpu_backend_create_info *info, s_gpu_backend **out_backend)
 {
