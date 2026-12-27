@@ -1,0 +1,62 @@
+// Compile with BotLeagueStatus.cs and /main:LeagueStatusTest. Never starts a game.
+using System;
+using System.IO;
+
+internal static class LeagueStatusTest
+{
+    static void Expect(LeagueMonitor monitor, DateTime now, string state, int count)
+    {
+        monitor.Refresh(now);
+        if (monitor.State != state || count != monitor.Saved)
+            throw new Exception("Wanted " + state + " and " + count + ", got " + monitor.State + " and " + monitor.Saved);
+    }
+
+    public static void Main(string[] args)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "h3-league-test-" + Guid.NewGuid().ToString("N"));
+        var folder = Directory.CreateDirectory(Path.Combine(root, "results"));
+        var monitor = new LeagueMonitor(root);
+        var now = DateTime.UtcNow.Date.AddHours(12);
+        var id = (now - new DateTime(1970, 1, 1)).Days + "-0";
+        string marker = Path.Combine(root, "interrupted.json"), pending = Path.Combine(root, "pending.json");
+        string entry = "{\"id\":\"" + id + "\",\"map\":320}";
+        try {
+            Expect(monitor, now, "Stopped", 0);
+            File.WriteAllText(marker, entry);
+            Expect(monitor, now, "Interrupted", 0);
+            using (var file = new FileStream(Path.Combine(root, "worker.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite)) {
+                file.Lock(0, 1);
+                string log = Path.Combine(root, "league.log");
+                File.WriteAllText(log, "Slayer started 380 [1,2,3,4,5,6]\r\nStarting " + id + "\r\n");
+                File.SetLastWriteTimeUtc(marker, now.AddSeconds(-5));
+                Expect(monitor, now, "Loading", 0);
+                File.AppendAllText(log, "Slayer started 320 [1,2,3,4,5,6]\r\n");
+                Expect(monitor, now, "Playing", 0);
+                if (!monitor.Detail.Contains("Guardian")) throw new Exception("Wrong map");
+                Expect(monitor, now.AddMinutes(16), "Check worker", 0);
+                File.Move(marker, pending);
+                Expect(monitor, now, "Saving", 0);
+                File.Delete(pending);
+                string saved = entry.TrimEnd('}') + ",\"scores\":[3,4,5,1,2,6],\"finishedAt\":1798395374608}";
+                File.WriteAllText(Path.Combine(folder.FullName, id + ".json"), saved);
+                File.WriteAllText(Path.Combine(folder.FullName, id + ".json.tmp"), saved);
+                Expect(monitor, now, "Waiting", 1);
+                if (!monitor.Last.Contains("Guardian")) throw new Exception("Missing last result");
+                Expect(monitor, now.Date.AddHours(23.75), "Day ended", 1);
+                monitor.BetweenMatches(now, 1250);
+                if (monitor.State != "Day complete") throw new Exception("Full day not recognised");
+                Expect(monitor, now.Date.AddDays(1), "Waiting", 0);
+                file.Unlock(0, 1);
+            }
+            Expect(monitor, now, "Stopped", 1);
+            if (args.Length == 1) {
+                var live = new LeagueMonitor(args[0]);
+                live.Refresh(DateTime.UtcNow);
+                Console.WriteLine("{0} | {1} | {2} saved | {3}", live.State, live.Detail, live.Saved, live.Last);
+            }
+            Console.WriteLine("Indicator tests passed");
+        } finally {
+            Directory.Delete(root, true);
+        }
+    }
+}

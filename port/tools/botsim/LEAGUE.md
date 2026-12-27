@@ -38,6 +38,34 @@ keep a second import from granting more credit. After import, the queue
 creates `ready` and skips today's completed fixtures. Remove the archive
 setting at the next restart. Use the SSH worker from then on.
 
+## Watch local matches on Windows
+
+The optional **Bot League Status** window attaches to the local worker while
+it runs. Build it once in the same folder used for `--folder`. From this
+source directory in Windows PowerShell, use the .NET Framework compiler.
+
+```powershell
+$folder = 'D:\BotLeague'
+$compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+& $compiler /nologo /optimize+ /target:winexe /r:System.Web.Extensions.dll /out:"$folder\Bot League Status.exe" .\BotLeagueStatus.cs
+if ($LASTEXITCODE -eq 0) { Start-Process -FilePath "$folder\Bot League Status.exe" }
+```
+
+Keep the worker's standard output in `league.log` and errors in
+`league-error.log` in the same folder to distinguish loading from playing.
+Without that log the monitor shows **In progress** during a game. It checks
+the worker lock every two seconds and counts saved scoreboards for the UTC
+day. The elapsed time includes map loading. Save times use the PC's clock.
+
+Click the tray icon to reopen the window after closing it. Green means a
+match is in progress, amber means waiting or saving, and red means the worker
+has stopped or needs attention. Blue marks the end of the day. **Day complete**
+means all 1,250 matches were saved. **Day ended** means the window closed
+with matches left. The indicator requests a Windows notification when the
+day ends or a running worker stops. Right-click the tray icon and choose
+**Exit indicator only** to leave the games running without the monitor.
+The monitor never starts the worker.
+
 ## Enable the private queue
 
 Install matching versions of the game and service, including `bot-league.js`
