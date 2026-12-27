@@ -1422,12 +1422,12 @@ static __forceinline void game_simulation_notify_game_start()
 void game_start(e_game_create_mode mode)
 {
     game_globals->in_progress = true;
+    game_simulation_notify_game_start();
 #if !defined(_XBOX) || defined(__clang__)
     const game_options &options = game_globals->options;
     if (game_is_multiplayer_inline() && !options.game_playback)
         port_perf_match_begin(options.map_id);
 #endif
-    game_simulation_notify_game_start();
     int lock = ::tag_resources_lock_game();
     game_engine_game_starting();
     FILE *file = fopen("d:\\launch.txt", "r");
@@ -1473,13 +1473,13 @@ void game_finish()
 {
     if (!game_globals->finished)
     {
-#if !defined(_XBOX) || defined(__clang__)
-        port_perf_match_end();
-#endif
         game_globals->finished = true;
         game_globals->finish_ticks = game_seconds_to_ticks_round_inline(7.0f);
         game_globals->finish_immediate = false;
     }
+#if !defined(_XBOX) || defined(__clang__)
+    port_perf_match_end();
+#endif
 }
 
 // @address 0x1c90e0 game_mark_map_completed_at_difficulty
