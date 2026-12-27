@@ -35,6 +35,16 @@ What it is doing counts for a little extra each time. An errand that led nowhere
 
 In the logs, `errand` is what it took up and why (`e_look`), and `mind` is a change of mind: it dropped something that could still be done. `bot_choice.cpp` tests the rule. The earlier way, in which every option was weighed again each tick (`mp_bots_step_choose.inl`, `mp_bots_intent.inl`), is still there to compare with: `HALO3_BOT_SIM_AB=134217728` gives it to half the players of a simulated match, and `HALO3_BOT_SIM_AB_SWAP=1` to the other half. The two sides of a map are not equal, so play a match both ways round before judging.
 
+## When it gets nowhere
+
+Every 26 ticks `unstick` asks whether a bot that walked all that time is still where it was. If so it is stuck: it steps out sideways, plans its way again and trusts the way it was on a little less. Three things looked like that, or caused it, and were not the map's fault:
+
+* A bot that turned round, because its errand changed, is back where it was after a second as well. It has walked, so it is given another second first (event `turned`).
+* The ledge check (`edge`) runs after `unstick`. It may end a way out the bot is already walking, not one picked that same tick: that held a bot at a ledge for good.
+* A shield door is a crate to the engine. Steering clear of crates (`avoid`) must leave out what is walked through, or it puts the bot against the door's frame.
+
+The steps run in order and each can overrule the one before. When a bot stands still, look first for a later step undoing an earlier one. `HALO3_BOT_SIM_AB=268435456` gives half the players the earlier way.
+
 ## What changes
 
 In active mode the goal, tactical method and current movement intent have separate lifetimes. A player keeps their strategy across a change of unit on the same side. Their tactical target and movement commitments must be revalidated. Round, team and player identity changes clear the strategic context. Role and threat changes, a new score, carrying an objective or entering the final 15 seconds can prompt a review. A routine strategy change normally takes 20 to 40 seconds, depending on patience.

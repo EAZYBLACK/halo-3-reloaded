@@ -261,7 +261,10 @@ void s_bot_now::edge()
             brain.goal_node = -1;
             brain.hold_on_arrival = false;
             brain.route_tick = 0;
-            brain.stuck_escape_ticks = 0;
+            // The way out of being stuck led here: another one, then. (One picked this very tick, a moment ago, has not
+            // been tried yet: what is stopped here is still the way it was going before.)
+            if (escaping || bot_ab_off(player_absolute_index, _bot_ab_stalls))
+                brain.stuck_escape_ticks = 0;
             brain.fight_spot_node = -1;
             if (running_to_cover)
                 brain.has_cover = false;

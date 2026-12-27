@@ -206,6 +206,11 @@ void s_bot_now::avoid()
                                 continue;
                             // Don't repel away from a vehicle we are intentionally trying to board!
                             long oh_idx = ((long)(unsigned short)oh->identifier << 16) | (oi & 0xFFFF);
+                            // A shield door is a crate too, and is walked through: steering clear of the middle of it
+                            // put the bot against its frame.
+                            if (oh->object_type == _object_type_crate && bot_object_walk_through(oh_idx) &&
+                                !bot_ab_off(player_absolute_index, _bot_ab_stalls))
+                                continue;
                             if (task.kind == _bot_task_board && task.object_index == oh_idx)
                                 continue;
                             float d = sqrtf(d2);
