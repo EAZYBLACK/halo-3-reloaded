@@ -323,12 +323,14 @@ struct s_shader {
     size_t size;
     uint32_t kind;            // e_shader_kind
     IUnknown *object;
+    IUnknown *untested;       // a pixel shader without its alpha test (untested_object)
     uint32_t failed;
     uint8_t texture_count, sampler_count;
     uint16_t textures[k_max_textures]; // the group's image slot (0-127) per t slot
     uint16_t samplers[k_max_samplers]; // the group's sampler slot (128-319) per s slot
     uint32_t streams;         // the views at t32 up it reads vertex elements through (0: fetches none)
     uint8_t elements[k_max_elements]; // the element (xe_vertex_fetch) per view
+    uint32_t constants;       // the bytes of its float constants (b1, a pixel shader's b2) it reads at most
     uint32_t exports;         // writes the memexport buffers (u4-u7); level10: the most words an invocation writes
 };
 
@@ -359,6 +361,7 @@ struct s_pipeline {
     ID3D11RasterizerState *raster;
     uint32_t topology;
     uint32_t stencil_reference;
+    uint32_t untested;        // the alpha test always passes
     uint32_t grid;            // level10: patches drawn as instances of a grid
     uint32_t uses_blend_factor;
     uint32_t alpha_splat;
@@ -607,6 +610,7 @@ struct s_d3d11 {
     uint32_t present_pending;
     gpu_checkpoint_describe_function describe;
     void *describe_context;
+    uint32_t block_seen[k_blocks]; // the bytes of each block compared for the range bound (upload_blocks)
 };
 
 struct RECT32 {
@@ -1570,6 +1574,44 @@ bool shader_reflect(s_d3d11 *d, s_shader *shader)
     return true;
 }
 
+// The bytes of constant buffer `slot` a module's code declares it reads (all of the block when it indexes it), 4096 when
+// the code cannot be read.
+uint32_t constants_read(const void *code, size_t size, uint32_t slot)
+{
+    const uint8_t *in = (const uint8_t *)code;
+    const auto word = [in](size_t at) {
+        uint32_t v;
+        memcpy(&v, in + at, 4);
+        return v;
+    };
+    if (size < 32u || memcmp(in, "DXBC", 4) != 0)
+        return 4096u;
+    const uint32_t parts = word(28);
+    for (uint32_t i = 0; i < parts && 36u + 4u * (size_t)i <= size; i++) {
+        const size_t part = word(32 + 4 * i);
+        if (part + 16u > size)
+            return 4096u;
+        if (memcmp(in + part, "SHDR", 4) != 0 && memcmp(in + part, "SHEX", 4) != 0)
+            continue;
+        const size_t body = part + 8;
+        const uint32_t most = (uint32_t)((size - body) / 4u), words = word(body + 4) < most ? word(body + 4) : most;
+        for (uint32_t w = 2; w < words;) {
+            const uint32_t token = word(body + 4 * w), op = token & 0x7ffu;
+            const uint32_t length = op == 53u /* custom data */ ? (w + 1u < words ? word(body + 4 * w + 4) : 0u)
+                                                                : (token >> 24) & 0x7fu;
+            if (length == 0 || length > words - w)
+                return 4096u;
+            if (op == 89u /* dcl_constantbuffer: operand, slot, registers */ && length == 4u && word(body + 4 * w + 8) == slot) {
+                const uint32_t registers = word(body + 4 * w + 12);
+                return registers != 0 && registers < 256u ? registers * 16u : 4096u;
+            }
+            w += length;
+        }
+        return 0;
+    }
+    return 4096u;
+}
+
 s_shader *shader_wrap(s_d3d11 *d, const void *code, size_t size)
 {
     s_shader *shader = (s_shader *)calloc(1, sizeof(s_shader));
@@ -1581,6 +1623,7 @@ s_shader *shader_wrap(s_d3d11 *d, const void *code, size_t size)
         free(shader);
         return 0;
     }
+    shader->constants = constants_read(code, size, shader->kind == k_kind_pixel ? 2u : 1u);
     return shader;
 }
 
@@ -1631,6 +1674,154 @@ IUnknown *shader_object(s_d3d11 *d, s_shader *shader)
         return expected;
     }
     return made;
+}
+
+// The checksum of a DXBC container (over its bytes from 20 on): MD5's transform, with another end of the message.
+void container_checksum(const uint8_t *data, size_t size, uint32_t out[4])
+{
+    static const uint8_t k_turns[16] = { 7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21 };
+    static uint32_t sines[64];
+    static uint32_t ready;
+    if (!__atomic_load_n(&ready, __ATOMIC_ACQUIRE)) {
+        for (uint32_t i = 0; i < 64; i++)
+            sines[i] = (uint32_t)(int64_t)(__builtin_fabs(__builtin_sin((double)(i + 1u))) * 4294967296.0);
+        __atomic_store_n(&ready, 1u, __ATOMIC_RELEASE);
+    }
+    uint32_t state[4] = { 0x67452301u, 0xefcdab89u, 0x98badcfeu, 0x10325476u };
+    const size_t whole = size / 64u, rest = size % 64u;
+    const uint32_t bits = (uint32_t)size * 8u, mark = (bits >> 2) | 1u;
+    uint8_t tail[128] = {};
+    size_t tails;
+    if (rest >= 56u) {
+        memcpy(tail, data + whole * 64u, rest);
+        tail[rest] = 0x80;
+        memcpy(tail + 64, &bits, 4);
+        memcpy(tail + 124, &mark, 4);
+        tails = 2;
+    } else {
+        memcpy(tail, &bits, 4);
+        memcpy(tail + 4, data + whole * 64u, rest);
+        tail[4 + rest] = 0x80;
+        memcpy(tail + 60, &mark, 4);
+        tails = 1;
+    }
+    for (size_t block = 0; block < whole + tails; block++) {
+        uint32_t m[16];
+        memcpy(m, block < whole ? data + block * 64u : tail + (block - whole) * 64u, 64);
+        uint32_t a = state[0], b = state[1], c = state[2], e = state[3];
+        for (uint32_t i = 0; i < 64; i++) {
+            uint32_t f, g;
+            switch (i / 16u) {
+            case 0: f = (b & c) | (~b & e); g = i; break;
+            case 1: f = (e & b) | (~e & c); g = (5u * i + 1u) & 15u; break;
+            case 2: f = b ^ c ^ e; g = (3u * i + 5u) & 15u; break;
+            default: f = c ^ (b | ~e); g = (7u * i) & 15u; break;
+            }
+            const uint32_t sum = a + f + sines[i] + m[g], turn = k_turns[(i / 16u) * 4u + (i & 3u)];
+            a = e;
+            e = c;
+            c = b;
+            b += sum << turn | sum >> (32u - turn);
+        }
+        state[0] += a;
+        state[1] += b;
+        state[2] += c;
+        state[3] += e;
+    }
+    memcpy(out, state, 16);
+}
+
+uint32_t word_at(const uint8_t *p)
+{
+    uint32_t v;
+    memcpy(&v, p, 4);
+    return v;
+}
+
+// A copy of a translated pixel shader whose alpha test (the last discard of a shader that writes color 0) is made of nops;
+// NULL when the code is of another form.
+uint8_t *without_alpha_test(const void *code, size_t size)
+{
+    const uint8_t *in = (const uint8_t *)code;
+    if (size < 32u || memcmp(in, "DXBC", 4) != 0 || word_at(in + 24) != size)
+        return 0;
+    uint32_t checksum[4];
+    container_checksum(in + 20, size - 20u, checksum);
+    if (memcmp(checksum, in + 4, 16) != 0)
+        return 0;
+    size_t test = 0;
+    uint32_t test_words = 0;
+    bool color = false;
+    const uint32_t parts = word_at(in + 28);
+    for (uint32_t i = 0; i < parts && 32u + 4u * (size_t)i + 4u <= size; i++) {
+        const size_t part = word_at(in + 32 + 4 * i);
+        if (part + 8u > size || word_at(in + part + 4) > size - part - 8u)
+            return 0;
+        const uint8_t *body = in + part + 8;
+        const uint32_t bytes = word_at(in + part + 4);
+        if (memcmp(in + part, "OSGN", 4) == 0 && bytes >= 8u) {
+            const uint32_t count = word_at(body);
+            for (uint32_t e = 0; e < count && 8u + 24u * (e + 1u) <= bytes; e++) {
+                const uint32_t name = word_at(body + 8 + 24 * e);
+                if (name + 10u <= bytes && memcmp(body + name, "SV_Target", 10) == 0 && word_at(body + 12 + 24 * e) == 0)
+                    color = true;
+            }
+        } else if ((memcmp(in + part, "SHDR", 4) == 0 || memcmp(in + part, "SHEX", 4) == 0) && bytes >= 8u) {
+            const uint32_t words = word_at(body + 4) < bytes / 4u ? word_at(body + 4) : bytes / 4u;
+            for (uint32_t w = 2; w < words;) {
+                const uint32_t token = word_at(body + 4 * w), op = token & 0x7ffu;
+                const uint32_t length = op == 53u /* custom data */ ? (w + 1u < words ? word_at(body + 4 * w + 4) : 0u)
+                                                                    : (token >> 24) & 0x7fu;
+                if (length == 0 || length > words - w)
+                    return 0;
+                if (op == 13u /* discard */) {
+                    test = (size_t)(body - in) + 4u * w;
+                    test_words = length;
+                }
+                w += length;
+            }
+        }
+    }
+    if (!color || test == 0)
+        return 0;
+    uint8_t *out = (uint8_t *)malloc(size);
+    if (out == 0)
+        return 0;
+    memcpy(out, in, size);
+    const uint32_t nop = 58u | 1u << 24;
+    for (uint32_t w = 0; w < test_words; w++)
+        memcpy(out + test + 4 * w, &nop, 4);
+    container_checksum(out + 20, size - 20u, checksum);
+    memcpy(out + 4, checksum, 16);
+    return out;
+}
+
+// A pixel shader's object for draws whose alpha test always passes: a shader that may discard keeps the GPU from skipping
+// hidden pixels before it runs. The tested one when it cannot be made.
+IUnknown *untested_object(s_d3d11 *d, s_shader *shader)
+{
+    IUnknown *object = __atomic_load_n(&shader->untested, __ATOMIC_ACQUIRE);
+    if (object != 0)
+        return object;
+    ID3D11PixelShader *made = 0;
+    if (uint8_t *code = without_alpha_test(shader->code, shader->size)) {
+        if (FAILED(d->device->lpVtbl->CreatePixelShader(d->device, code, shader->size, 0, &made)))
+            made = 0;
+        free(code);
+    }
+    if (made != 0) {
+        object = (IUnknown *)made;
+    } else if ((object = shader_object(d, shader)) != 0) {
+        object->lpVtbl->AddRef(object);
+    } else {
+        return 0;
+    }
+    IUnknown *expected = 0;
+    if (!__atomic_compare_exchange_n(&shader->untested, &expected, object, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+        object->lpVtbl->Release(object); // another thread made it first
+        return expected;
+    }
+    return object;
 }
 
 // ---- pipelines ----
@@ -1856,7 +2047,11 @@ s_pipeline *graphics_pipeline(s_d3d11 *d, const s_gpu_shader_stage *stages, uint
             pipeline_free(pipeline);
             return 0;
         }
-        if (shader_object(d, shader) == 0) {
+        // (fragcoord_offset[0]: whether the alpha test may fail, vulkan_device.cpp xe_state)
+        const bool untested = kind == k_kind_pixel && state.fragcoord_offset[0] == 0;
+        if (untested)
+            pipeline->untested = 1;
+        if ((untested ? untested_object(d, shader) : shader_object(d, shader)) == 0) {
             pipeline_free(pipeline);
             return 0;
         }
@@ -2236,33 +2431,112 @@ bool write_dynamic(s_d3d11 *d, ID3D11Buffer *buffer, const void *data, uint32_t 
     return true;
 }
 
+// The vertex elements of a draw as the shaders read them (dxbc.cpp xe_vertex_read), from the frontend's streams, elements and
+// layouts: the first word, stride and count of its vertices, the swizzle folded into the components' places.
+void vertex_plan(const xe_vertex_fetch *in, xe_vertex_fetch *out)
+{
+    memset(out, 0, sizeof(*out));
+    for (uint32_t k = 0; k < 32u; k++) {
+        const xe_vertex_element &e = in->element[k];
+        const xe_vertex_unpack &u = in->unpack[k];
+        const uint32_t mode = (u.mode_flags >> XE_VF_MODE_SHIFT) & 3u;
+        uint32_t left = 0, right = 0, what = 0, words = 0;
+        for (uint32_t c = 0; c < 4u; c++) {
+            uint32_t from = c;
+            if ((e.flags & XE_VF_HAS_SWIZZLE) != 0)
+                from = (e.flags >> (XE_VF_SWIZZLE_SHIFT + 3u * c)) & 7u;
+            if (from >= 4u) {
+                what |= (from == 5u ? 8u : 0u) << (8u * c);
+                continue;
+            }
+            const uint32_t width = (u.widths >> (8u * from)) & 0xffu, at = (u.layout >> (8u * from)) & 0xffu;
+            if (width == 0 || mode == XE_VF_MODE_ZERO)
+                continue;
+            const uint32_t word = (at >> 5) & 3u;
+            left |= (32u - (at & 31u) - width) << (8u * c);
+            right |= (32u - width) << (8u * c);
+            what |= (word | 4u) << (8u * c);
+            words = word >= words ? word + 1u : words;
+            out->denominator[k][c] = (u.mode_flags & XE_VF_INTEGER) != 0 ? 1.0f : 1.0f / in->denominator[k][from];
+        }
+        out->unpack[k].layout = left;
+        out->unpack[k].widths = right;
+        out->unpack[k].mode_flags = what;
+        out->unpack[k].exp_scale = u.exp_scale;
+        if (words == 0)
+            continue;
+        const xe_vertex_stream &s = in->stream[e.stream & 15u];
+        const uint32_t stride = s.stride_endian & 0xffffu, end = e.offset_bytes + 4u * words;
+        out->element[k].stream = (s.address_lo + e.offset_bytes) >> 2;
+        out->element[k].offset_bytes = stride >> 2;
+        out->element[k].format = end > s.size_bytes ? 0u : stride < 4u ? 0x7fffffffu : (s.size_bytes - end) / stride + 1u;
+        const uint32_t flags = u.mode_flags;
+        const bool integer = (flags & XE_VF_INTEGER) != 0, no_zero = (flags & XE_VF_NO_ZERO) != 0;
+        out->element[k].flags = ((s.stride_endian >> 16) & 3u) | (mode != XE_VF_MODE_FLOAT ? 4u : 0u) |
+                                (mode == XE_VF_MODE_HALF ? 8u : 0u) | ((flags & XE_VF_SIGNED) != 0 ? 16u : 0u) |
+                                (no_zero && !integer ? 32u : 0u) |
+                                ((flags & XE_VF_SIGNED) != 0 && !no_zero && !integer ? 64u : 0u);
+    }
+}
+
+// The fetch constants with the reciprocals of each 2D texture's size in derived[n].zw (dxbc.cpp note_size).
+void fetch_sizes(xe_fetch *fetch)
+{
+    for (uint32_t n = 0; n < 32u; n++) {
+        const uint32_t size = fetch->constants[n][2];
+        const float inverse[2] = { 1.0f / (float)((size & 0x1fffu) + 1u), 1.0f / (float)(((size >> 13) & 0x1fffu) + 1u) };
+        memcpy(&fetch->derived[n][2], inverse, sizeof(inverse));
+    }
+}
+
 // The constant blocks a draw reads into b0-b5: copied from the frontend's ring when the range bound changed.
 void upload_blocks(s_d3d11 *d, const s_bind_state &b)
 {
+    // of the float constants, no more than the shaders read
+    uint32_t read[2] = {};
+    for (uint32_t kind = 0; kind < k_kind_count && b.pipeline != 0; kind++)
+        if (const s_shader *shader = b.pipeline->stages[kind]) {
+            uint32_t &most = read[kind == k_kind_pixel ? 1 : 0];
+            most = shader->constants > most ? shader->constants : most;
+        }
     for (uint32_t i = 0; i < k_blocks; i++) {
         const s_buffer *source = b.cb_buffer[i];
         const uint32_t offset = b.cb_offset[i];
         s_block &block = d->blocks[i];
-        if (source == 0 || (block.source == source && block.offset == offset && block.serial == d->frame_serial))
+        const uint32_t want = i == 1u || i == 2u ? read[i - 1u] : k_block_size[i];
+        if (source == 0 || want == 0 ||
+            (block.source == source && block.offset == offset && block.serial == d->frame_serial && d->block_seen[i] >= want))
             continue;
         if (source->mapped == 0) {
             if (report_once(d, k_report_block_source))
                 log_text(d, "d3d11: a constant block in device memory (read as zeros: blocks come from upload memory)");
             continue;
         }
-        const uint32_t size = offset < source->allocated
-                                  ? (source->allocated - offset < k_block_size[i] ? source->allocated - offset
-                                                                                  : k_block_size[i])
-                                  : 0u;
+        const uint32_t size =
+            offset < source->allocated ? (source->allocated - offset < want ? source->allocated - offset : want) : 0u;
         block.source = source;
         block.offset = offset;
         block.serial = d->frame_serial;
+        d->block_seen[i] = want;
         // the same bytes as the buffer has (the ring repeats a block's contents at a new offset for most draws)
-        if (block.shadow != 0 && block.size == size && memcmp(block.shadow, source->mapped + offset, size) == 0) {
+        if (block.shadow != 0 && block.size != 0xffffffffu && block.size >= size && memcmp(block.shadow, source->mapped + offset, size) == 0) {
             continue;
         }
         static const uint8_t k_zeros[16] = {};
-        if (!write_dynamic(d, block.buffer, size != 0 ? source->mapped + offset : k_zeros, size, k_block_size[i]))
+        const void *bytes = size != 0 ? source->mapped + offset : k_zeros;
+        union {
+            xe_fetch fetch;
+            xe_vertex_fetch vertices;
+        } made;
+        if (i == XE_BINDING_FETCH && size == sizeof(xe_fetch)) {
+            memcpy(&made.fetch, bytes, sizeof(xe_fetch));
+            fetch_sizes(&made.fetch);
+            bytes = &made;
+        } else if (i == XE_BINDING_VERTEX_FETCH && size == sizeof(xe_vertex_fetch)) {
+            vertex_plan((const xe_vertex_fetch *)bytes, &made.vertices);
+            bytes = &made;
+        }
+        if (!write_dynamic(d, block.buffer, bytes, size, want))
             continue;
         d->stats.dynamic_states++; // (ftrace "dyn": constant blocks uploaded)
         if (block.shadow != 0) {
@@ -2500,7 +2774,9 @@ bool prepare(s_d3d11 *d, uint32_t bind_point, const char *caller)
     stage_set_shader(d, k_stage_hs, stages[k_kind_hull] != 0 ? shader_object(d, stages[k_kind_hull]) : 0);
     stage_set_shader(d, k_stage_ds, stages[k_kind_domain] != 0 ? shader_object(d, stages[k_kind_domain]) : 0);
     stage_set_shader(d, k_stage_gs, stages[k_kind_geometry] != 0 ? shader_object(d, stages[k_kind_geometry]) : 0);
-    stage_set_shader(d, k_stage_ps, stages[k_kind_pixel] != 0 ? shader_object(d, stages[k_kind_pixel]) : 0);
+    stage_set_shader(d, k_stage_ps, stages[k_kind_pixel] == 0 ? 0
+                                    : pipeline->untested      ? untested_object(d, stages[k_kind_pixel])
+                                                              : shader_object(d, stages[k_kind_pixel]));
     const s_shader *ps = stages[k_kind_pixel];
     bind_exports(d, false, ps != 0 && ps->exports ? b.exports : 0);
     // the translated vertex shader is the domain shader of a tessellated draw
@@ -4646,6 +4922,7 @@ void shader_free(s_shader *shader)
     if (shader == 0)
         return;
     release(shader->object);
+    release(shader->untested);
     free(shader);
 }
 
@@ -5515,6 +5792,10 @@ gpu_result create_device(s_d3d11 *d, const s_gpu_backend_create_info *info)
         adapter_name(desc, d->base.caps.device_name, sizeof(d->base.caps.device_name));
         PD_EVENT(PD_GPU, desc.VendorId, desc.DeviceId, 0, d->level10 ? 10 : 11);
         PD_EVENT(PD_DEVICE_MEMORY, -1, desc.DedicatedVideoMemory >> 20, -1, -1);
+        // the upload rings are device memory here (the GPU twins of the upload buffers): smaller ones for small cards (a
+        // frame uses about 10 MiB, one that needs more goes on in the next slot)
+        if (((uint64_t)desc.DedicatedVideoMemory >> 20) <= 1024u)
+            d->base.caps.upload_ring_bytes = 32u << 20;
         release(adapter);
     }
     if (d->device == 0 || d->context == 0) {
@@ -5754,7 +6035,6 @@ gpu_result backend_create(const s_gpu_backend_create_info *info, s_gpu_backend *
     caps.shader_module_format = level10 ? SHADER_PACK_MODULE_FORMAT_DXBC4 : SHADER_PACK_MODULE_FORMAT_DXBC;
     caps.pipeline_cache_file = gpu_backend_pipeline_cache_file(caps.kind);
     caps.frames_in_flight = d->frame_count;
-    caps.upload_ring_bytes = 0;
     caps.uniform_offset_alignment = 256;
     caps.depth_stencil_format = d->depth_format;
     caps.validation = d->debug != 0;

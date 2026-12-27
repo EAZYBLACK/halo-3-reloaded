@@ -7,6 +7,7 @@
 #include "../runtime/diagnostics.h"
 #include "../runtime/performance.h"
 #include "../online/lan_host.h"
+#include "dxbc_rows.h"
 #include "frame_pacing.h"
 #include "geometry_cache.h"
 #include "renderer_exit.h"
@@ -12937,11 +12938,33 @@ void xe_scan_module_rows(const uint32_t *code, size_t words, s_xe_rows rows[k_xe
     free(ids);
 }
 
-// The rows a pack module reads (walked on its first use). SPIR-V only: a DXIL module (version 4) is not walked, so its
-// draws upload every row of the blocks (NULL, as for a module that cannot be walked).
+// xe_scan_module_rows for a DXBC module.
+void xe_scan_dxbc_rows(const void *code, size_t size, s_xe_rows rows[k_xe_block_count])
+{
+    static_assert(k_xe_block_count == s_dxbc_rows::k_slots, "blocks b0-b5");
+    memset(rows, 0, sizeof(s_xe_rows) * k_xe_block_count);
+    s_dxbc_rows scan;
+    uint32_t needed[s_dxbc_rows::k_slots][8];
+    const bool ok = scan.scan(code, size);
+    if (ok)
+        scan.needed(needed);
+    for (uint32_t b = 0; b < k_xe_block_count; b++) {
+        if (!ok) {
+            xe_rows_add(&rows[b], b, 0, ~0u);
+            continue;
+        }
+        for (uint32_t r = 0; r < k_xe_block_size[b] / 16u; r++)
+            rows[b].bits[r / 32u] |= needed[b][r / 32u] & (1u << (r % 32u));
+    }
+}
+
+// The rows a pack module reads (walked on its first use). SPIR-V and DXBC: a DXIL module (version 4) or GLSL is not walked,
+// so its draws upload every row of the blocks (NULL, as for a module that cannot be walked).
 const s_xe_rows *xe_module_rows(uint32_t module)
 {
-    if (module == SHADER_PACK_NOT_FOUND || shader_pack_module_format(g_pack) != SHADER_PACK_MODULE_FORMAT_SPIRV)
+    const uint32_t format = shader_pack_module_format(g_pack);
+    const bool dxbc = format == SHADER_PACK_MODULE_FORMAT_DXBC || format == SHADER_PACK_MODULE_FORMAT_DXBC4;
+    if (module == SHADER_PACK_NOT_FOUND || (format != SHADER_PACK_MODULE_FORMAT_SPIRV && !dxbc))
         return 0;
     uint32_t index;
     if (map_find(&g_xe_module_rows_index, module + 1u, &index))
@@ -12954,7 +12977,10 @@ const s_xe_rows *xe_module_rows(uint32_t module)
     prewarm_lock(); // the prewarm workers load modules too (gpu_pack_xenos_module)
     const uint32_t *code = shader_pack_module_code(g_pack, module, &size);
     prewarm_unlock();
-    xe_scan_module_rows(code, code != 0 ? size / 4u : 0u, entry->rows);
+    if (dxbc)
+        xe_scan_dxbc_rows(code, code != 0 ? size : 0u, entry->rows);
+    else
+        xe_scan_module_rows(code, code != 0 ? size / 4u : 0u, entry->rows);
     map_set(&g_xe_module_rows_index, module + 1u, g_xe_module_rows.count - 1u);
     return entry->rows;
 }

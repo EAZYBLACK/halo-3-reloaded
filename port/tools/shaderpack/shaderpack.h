@@ -262,7 +262,7 @@ static const u32 DX10_FORMAT = 0x34435844; // "DXC4" little-endian (shader_pack.
 
 // The Direct3D 12 module text in shader model 5.0 form (4.0: dx10) (a heap string), or false and *err (more textures or
 // samplers than the device binds, or a form it does not know).
-bool dxbc_module(Str text, Str profile, bool dx10, Str *out, Str *err);
+bool dxbc_module(Str text, Str profile, bool dx10, bool flips, Str *out, Str *err);
 Str dxbc_profile(Str profile, bool dx10);
 Str dxbc_check_container(Slice<u8> code);
 void dxbc_compile_module(Dxil_Compile_Pool *pool, isize i);
