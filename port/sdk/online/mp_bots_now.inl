@@ -28,6 +28,8 @@ struct s_bot_now : s_bot_self {
     void survive();
     void pickup();
     void choose();
+    void decide();
+    void weigh_everything();
     void travel();
     void route();
     void aim();
@@ -41,6 +43,33 @@ struct s_bot_now : s_bot_self {
     void report();
     bool acts = false;
     bool over(bool with_inputs) { acts = with_inputs; return false; }
+
+    // What goes with a choice (mp_bots_step_options.inl).
+    void fight_where();
+    void shift_spot();
+    void patrol();
+    void weigh_contact();
+    float task_worth();
+    bool job_splits_hunt();
+    bool job_posts();
+    float job_worth();
+    s_plan_ctx plan_view(bool heard, const real_point3d &heard_pos);
+    void pad_in_reach();
+    void start_record();
+
+    // The parts of decide() (mp_bots_step_decide.inl).
+    bool one_mind = {};  // decide() rather than weigh_everything()
+    s_choice &choice();
+    bool keeps_task(const s_bot_task &offered);
+    int standing_offers(s_offer *o);
+    s_offer ground_offer();
+    int far_offers(s_offer *o, int n, int room, const s_plan_ctx &pc, s_plan_find *found, bool after_fight);
+    int keep_errand(s_choice &c, const s_offer *o, int n, const s_plan_ctx &pc, bool busy);
+    bool passes_by(s_choice &c);
+    int manner(const s_errand &e) const;
+    void look_again(s_choice &c, int why, s_offer *o, int n, const s_plan_ctx &pc);
+    void follow(s_choice &c);
+    void publish_choice(const s_choice &c);
 
     // Is there ground that way, and jumping onto it (mp_bots_footing.inl).
     float drop_toward(float world_yaw, float dist, float max_drop);
@@ -183,11 +212,21 @@ struct s_bot_now : s_bot_self {
     bool to_fight_spot = {};  // it is somewhere to fight from
     bool approach_by_route = {};  // closing in by the way round
     bool task_through = {};  // the objective comes before this fight: keeps going, shooting on the way
+    real_point3d heard_at = {};  // gunfire it can hear
     bool has_action_spot = {};
     bool radar_hunt = {};  // going after a dot on the motion tracker
     bool likes_high_ground = {};
     float stand_ideal = {};  // how far off it means to fight this one
     bool stands_ground = {};
+    real_point3d engage_target = {};  // where to fight the enemy in view from
+    bool engage_to_fight_spot = {};  // it is somewhere better than here
+    bool engage_approach_route = {};  // and there is no straight way to him
+    bool roam_ready = {};  // a round of its post or of the map: there is somewhere to go
+    bool roam_is_hold = {};  // or to stay
+    real_point3d roam_target = {};
+    bool not_worth_it = {};  // the enemy in view is far off and minds his own business
+    bool finish_runup = {};  // in the last strides before a jump towards the objective
+    bool want_task_through = {};  // the objective before the enemy in view
     bool on_runway = {};  // in the run-up to a jump
     bool can_coach = {};
     s_record_frame *record = {};  // this turn in the play recording, 0 when there is none

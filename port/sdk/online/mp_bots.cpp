@@ -7071,6 +7071,7 @@ enum {
     _bot_ab_patterns = 8388608, // match history, tactical openings and concealed approaches
     _bot_ab_team = 16777216,  // full simulation control match, since teammates share one set of jobs
     _bot_ab_stand = 33554432, // a spot with cover a step away to fight from, chosen as the fight starts (mp_bots_stand.inl)
+    _bot_ab_choice = 134217728, // one errand at a time, chosen once and seen through (mp_bots_choice.inl; off: as before)
     _bot_ab_hurt = 67108864,  // remembering where a hit from nobody in view came from (mp_bots_hurt.inl; off: as before)
 };
 
@@ -7088,7 +7089,12 @@ static int bot_sim_ab_mask(void)
 
 static bool bot_ab_off(long player_abs, int feature)
 {
-    return (player_abs & 1) != 0 && (bot_sim_ab_mask() & feature) != 0;
+    // (HALO3_BOT_SIM_AB_SWAP=1: off for the even-numbered ones instead. A map is not the same from both ends, so a fair
+    // comparison plays each match both ways round.)
+    static int swapped = -1;
+    if (swapped < 0)
+        swapped = bot_sim_enabled() && getenv("HALO3_BOT_SIM_AB_SWAP") != 0;
+    return (player_abs & 1) != swapped && (bot_sim_ab_mask() & feature) != 0;
 }
 
 #include "mp_bots_recorder.inl"
@@ -8171,6 +8177,10 @@ static void director_observe(int self, int other, const real_point3d &pos, long 
 #include "mp_bots_hurt.inl"
 #include "mp_bots_stand.inl"
 #include "mp_bots_intent.inl"
+#include "mp_bots_choice.inl"
+// What goes with a plan it has thought of: who it is about, whose fight it is, the waypoint, and how fresh the news.
+struct s_plan_find { int player, mate, node; long as_of; };
+static s_choice g_choice[16];
 
 // A team's score in the game being played (flags taken, bombs set off, seconds in the hill).
 static long bot_team_score(int team)
@@ -9093,7 +9103,9 @@ static void bot_aim_assist(long player_index, const player_datum *me, const real
 #include "mp_bots_step_objective.inl"
 #include "mp_bots_step_survive.inl"
 #include "mp_bots_step_pickup.inl"
+#include "mp_bots_step_options.inl"
 #include "mp_bots_step_choose.inl"
+#include "mp_bots_step_decide.inl"
 #include "mp_bots_step_travel.inl"
 #include "mp_bots_step_route.inl"
 #include "mp_bots_step_aim.inl"

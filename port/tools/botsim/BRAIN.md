@@ -13,7 +13,7 @@ A bot's turn is one page: `bot_play_turn` in `mp_bots.cpp`. It takes the steps b
 | objective | What the game, the team or a teammate asks of it, and whether that or the fight comes first |
 | survive | Where to fight from, and breaking off a losing fight |
 | pickup | A weapon or equipment worth going over to |
-| choose | Everything it could do now, and which of it wins. Ends with one destination |
+| choose | What it does now, and where. Ends with one destination ("How it decides", below) |
 | travel, route | What happens on the way, and the way itself |
 | aim, turn | Where to look, and turning there as a hand on a stick does |
 | steer, unstick, avoid, air, edge | Which way to push the stick, and everything that can change that |
@@ -22,11 +22,24 @@ A bot's turn is one page: `bot_play_turn` in `mp_bots.cpp`. It takes the steps b
 
 To move code about without changing how bots play, use `repeat.py` (LAB.md, "The same match again"): the old and the new build must play the same match tick for tick.
 
+## How it decides
+
+One thing at a time (`mp_bots_choice.inl` is the rule, `mp_bots_step_decide.inl` what there is to choose from). Staying alive comes before a fight, and a fight before an errand. An errand is the objective, a teammate's call, a job from the team, a weapon, a hunt, a place to watch from, or walking its own ground. It is chosen once, by what each is worth, and then seen through. A bot looks at everything again only when:
+
+* it has nothing in hand, it is done, or it gets nowhere (three seconds on the spot, ten seconds no nearer, a second and a half with no way there);
+* a fight or a dash to cover is over;
+* something clearly better has turned up that was not there the last time it looked;
+* four seconds have gone by, a little more for a patient bot.
+
+What it is doing counts for a little extra each time. An errand that led nowhere is left alone for a while, unless there is news of it. What the game asks is never given up as hopeless: the bot takes another way round instead. A task from the team is kept for four seconds or so when the next one is no more urgent and nothing has happened to the flag, hill or zone it is about, because there is always somebody a step nearer.
+
+In the logs, `errand` is what it took up and why (`e_look`), and `mind` is a change of mind: it dropped something that could still be done. `bot_choice.cpp` tests the rule. The earlier way, in which every option was weighed again each tick (`mp_bots_step_choose.inl`, `mp_bots_intent.inl`), is still there to compare with: `HALO3_BOT_SIM_AB=134217728` gives it to half the players of a simulated match, and `HALO3_BOT_SIM_AB_SWAP=1` to the other half. The two sides of a map are not equal, so play a match both ways round before judging.
+
 ## What changes
 
 In active mode the goal, tactical method and current movement intent have separate lifetimes. A player keeps their strategy across a change of unit on the same side. Their tactical target and movement commitments must be revalidated. Round, team and player identity changes clear the strategic context. Role and threat changes, a new score, carrying an objective or entering the final 15 seconds can prompt a review. A routine strategy change normally takes 20 to 40 seconds, depending on patience.
 
-The method uses the current task or existing between-fights plan. Progress, a different target, team availability and route failures can trigger earlier review than the normal 8 to 16 seconds. A short fight pauses the method's review clock for up to eight seconds. An objective change can still supersede a paused method. The method influences route weights and candidate scores. The immediate layer continues to generate ordinary inputs.
+The method now follows from the errand in hand (`manner`) and leans the route. With the earlier way it is chosen on its own: it uses the current task or existing between-fights plan. Progress, a different target, team availability and route failures can trigger earlier review than the normal 8 to 16 seconds. A short fight pauses the method's review clock for up to eight seconds. An objective change can still supersede a paused method. The method influences route weights and candidate scores. The immediate layer continues to generate ordinary inputs.
 
 The local recorder stores goal, method, review reason and pause status in bits 16–28 of the existing state word. Older frames leave these bits clear. The incident viewer shows these fields alongside movement and weapon inputs. The horizon event in brain_trace.py gives a change history between incidents. A resume means the movement interruption ended. Compare the method and actual intent before and after to determine whether the same plan continued.
 
@@ -36,7 +49,7 @@ The local recorder stores goal, method, review reason and pause status in bits 1
 * A pressured player can request one helper. The recipient checks combat, ammunition, safety, route and duty, then offers movement to the caller as an intent. A higher priority can veto it. The caller only gets an incoming-support adjustment when the helper has closed distance and is nearby. Approach expires after 120 ticks or 45 ticks without progress. Arrival means proximity, not proof of a clear shot.
 * Bots approaching the same objective can prefer less crowded routes. The secondary player yields the direct lane by increasing a soft route cost. This does not guarantee a second path.
 * A vulnerable armed bot weighs estimated travel to cover against a short exposure window. A weak opponent, favourable odds or approaching support can make a trade more attractive. The numbers are tuning heuristics, not calibrated survival probabilities.
-* The existing intent arbiter still selects movement. Aim, weapon inputs and other physical actions remain under the existing controllers. No simulation state is written.
+* One errand at a time selects movement ("How it decides"). Aim, weapon inputs and other physical actions remain under the existing controllers. No simulation state is written.
 
 ## Reading results
 
