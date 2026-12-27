@@ -457,6 +457,7 @@ struct s_d3d12 {
     uint32_t unrestricted_copy_pitch;
     uint32_t alpha_blend_factor;
     uint32_t tearing;
+    uint32_t stencil_reference; // pixel shaders can write the stencil (SV_StencilRef)
     uint64_t timestamp_frequency;
     // descriptors
     s_descriptor_pool views, samplers, rtvs, dsvs;
@@ -3410,6 +3411,7 @@ enum e_copy_pass {
     k_copy_present,
     k_copy_depth,
     k_copy_stencil,
+    k_copy_depth_stencil, // (options: stencil_reference)
 };
 
 // The pipeline of a copy pass into targets of `format` (the render target's, or the depth / stencil view's), the
@@ -3424,11 +3426,12 @@ s_pso_entry *copy_pass(s_d3d12 *d, uint32_t pass, DXGI_FORMAT format, uint32_t b
         const uint8_t *code;
         size_t size;
     };
-    static const s_code k_pixel[4] = {
+    static const s_code k_pixel[5] = {
         { k_d3d12_copy_color_dxil, sizeof(k_d3d12_copy_color_dxil) },
         { k_d3d12_copy_present_dxil, sizeof(k_d3d12_copy_present_dxil) },
         { k_d3d12_copy_depth_dxil, sizeof(k_d3d12_copy_depth_dxil) },
         { k_d3d12_copy_stencil_dxil, sizeof(k_d3d12_copy_stencil_dxil) },
+        { k_d3d12_copy_depth_stencil_dxil, sizeof(k_d3d12_copy_depth_stencil_dxil) },
     };
     s_pso_key key;
     memset(&key, 0, sizeof(key));
@@ -3457,13 +3460,14 @@ s_pso_entry *copy_pass(s_d3d12 *d, uint32_t pass, DXGI_FORMAT format, uint32_t b
     } else {
         desc.DSVFormat = format;
         D3D12_DEPTH_STENCIL_DESC &depth = desc.DepthStencilState;
-        if (pass == k_copy_depth) {
+        if (pass != k_copy_stencil) {
             depth.DepthEnable = 1;
             depth.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
-        } else {
+        }
+        if (pass != k_copy_depth) {
             depth.StencilEnable = 1;
             depth.StencilReadMask = 0xff;
-            depth.StencilWriteMask = (UINT8)(1u << bit);
+            depth.StencilWriteMask = pass == k_copy_stencil ? (UINT8)(1u << bit) : (UINT8)0xffu;
             D3D12_DEPTH_STENCILOP_DESC *faces[2] = { &depth.FrontFace, &depth.BackFace };
             for (uint32_t f = 0; f < 2; f++) {
                 faces[f]->StencilFailOp = D3D12_STENCIL_OP_KEEP;
@@ -3547,12 +3551,13 @@ bool copy_draw(s_d3d12 *d, ID3D12GraphicsCommandList *list, s_pso_entry *pass, c
 
 // Rectangles of a depth / stencil image into another of its format, depth and (where both have it) stencil: whole
 // subresources by CopyResource, others by drawing (Direct3D 12 copies depth / stencil only whole): the depth by
-// SV_Depth, the stencil cleared and then set bit by bit.
+// SV_Depth, the stencil with it (SV_StencilRef) or cleared and then set bit by bit. `gather`: a 4x multisampled view's
+// sample 0 taken from the source instead (d3d12_copy.hlsl), so many target pixels a guest pixel; `rows`: its rows too.
 void depth_copy_rects(s_d3d12 *d, ID3D12GraphicsCommandList *list, s_image *source, s_image *destination,
-                      const s_gpu_copy_rect *rects, uint32_t count)
+                      const s_gpu_copy_rect *rects, uint32_t count, uint32_t gather = 0, uint32_t rows = 0)
 {
     const s_gpu_copy_rect &first = rects[0];
-    const bool whole = count == 1 && first.source_x == 0 && first.source_y == 0 && first.destination_x == 0 &&
+    const bool whole = gather == 0 && count == 1 && first.source_x == 0 && first.source_y == 0 && first.destination_x == 0 &&
                        first.destination_y == 0 && first.width == source->desc.width &&
                        first.height == source->desc.height && source->desc.width == destination->desc.width &&
                        source->desc.height == destination->desc.height &&
@@ -3578,19 +3583,22 @@ void depth_copy_rects(s_d3d12 *d, ID3D12GraphicsCommandList *list, s_image *sour
     if (areas == 0)
         return;
     uint32_t n = 0;
-    s_pso_entry *depth_pass = copy_pass(d, k_copy_depth, format, 0);
+    const bool stencil = (source->aspect & destination->aspect & k_aspect_stencil) != 0;
+    s_pso_entry *both_pass = stencil && d->stencil_reference ? copy_pass(d, k_copy_depth_stencil, format, 0) : 0;
+    s_pso_entry *depth_pass = both_pass != 0 ? both_pass : copy_pass(d, k_copy_depth, format, 0);
     for (uint32_t i = 0; i < count; i++) {
         const s_gpu_copy_rect &r = rects[i];
         if (r.width == 0 || r.height == 0)
             continue;
         const int32_t constants[12] = { r.source_x, r.source_y, (int32_t)r.width, (int32_t)r.height,
-                                        r.destination_x, r.destination_y, (int32_t)r.width, (int32_t)r.height };
+                                        r.destination_x, r.destination_y, (int32_t)r.width, (int32_t)r.height,
+                                        0, (int32_t)gather, (int32_t)rows };
         areas[n] = D3D12_RECT{ r.destination_x, r.destination_y, r.destination_x + (int32_t)r.width,
                                r.destination_y + (int32_t)r.height };
-        copy_draw(d, list, depth_pass, &source->raw_view, 0, constants, areas[n]);
+        copy_draw(d, list, depth_pass, &source->raw_view, both_pass != 0 ? &source->stencil_view : 0, constants, areas[n]);
         n++;
     }
-    if (n != 0 && (source->aspect & destination->aspect & k_aspect_stencil) != 0) {
+    if (n != 0 && stencil && both_pass == 0) {
         list->lpVtbl->ClearDepthStencilView(list, dsv, D3D12_CLEAR_FLAG_STENCIL, 0.0f, 0, n, areas);
         list->lpVtbl->OMSetStencilRef(list, 0xffu);
         d->dynamic_valid = 0; // the draws' own stencil reference goes back before the next draw
@@ -3603,7 +3611,7 @@ void depth_copy_rects(s_d3d12 *d, ID3D12GraphicsCommandList *list, s_image *sour
                     continue;
                 const int32_t constants[12] = { r.source_x, r.source_y, (int32_t)r.width, (int32_t)r.height,
                                                 r.destination_x, r.destination_y, (int32_t)r.width,
-                                                (int32_t)r.height, (int32_t)bit };
+                                                (int32_t)r.height, (int32_t)bit, (int32_t)gather, (int32_t)rows };
                 copy_draw(d, list, stencil_pass, 0, &source->stencil_view, constants, areas[a++]);
             }
         }
@@ -5537,6 +5545,7 @@ gpu_result create_device(s_d3d12 *d, const s_gpu_backend_create_info *info)
                  d->base.caps.device_name, (uint32_t)options.ResourceBindingTier);
         return k_gpu_unsupported;
     }
+    d->stencil_reference = options.PSSpecifiedStencilRefSupported != 0;
     // the pack's and the backend's DXIL is shader model 6.0 and their root signatures version 1.1 (descriptor range
     // flags): a runtime or driver without either would make the device and then fail every pipeline. A runtime that
     // predates the query refuses it (E_INVALIDARG), which says no as well
@@ -5901,6 +5910,32 @@ extern "C" int d3d12_runtime_installed(void)
             host_FreeLibrary(dll);
     }
     return known;
+}
+
+extern "C" uint32_t d3d12_gpu_gather_depth(s_gpu_backend *gpu, s_gpu_image *source, s_gpu_image *destination,
+                                           s_gpu_buffer *parameters, uint32_t offset, uint32_t width, uint32_t height)
+{
+    s_d3d12 *d = self_of(gpu);
+    s_image *from = image_of(source), *to = image_of(destination);
+    const s_buffer *buffer = buffer_of(parameters);
+    ID3D12GraphicsCommandList *list = recording_list(d, "gpu_cmd_gather_depth");
+    if (list == 0 || from == 0 || to == 0 || from == to || buffer == 0 || buffer->mapped == 0 ||
+        offset > buffer->allocated || buffer->allocated - offset < 16u ||
+        (from->aspect & to->aspect & k_aspect_depth) == 0 || from->internal_format != to->internal_format ||
+        to->dsv == k_none || from->raw_view.descriptor == k_none || width > to->desc.width || height > to->desc.height)
+        return 0;
+    uint32_t values[4];
+    memcpy(values, (const uint8_t *)buffer->mapped + offset, sizeof(values));
+    if (values[2] == 0)
+        return 0;
+    if (d->rendering)
+        end_rendering(d);
+    const s_gpu_copy_rect rect = { 0, 0, 0, 0, width, height };
+    depth_copy_rects(d, list, from, to, &rect, 1, values[2], values[3]);
+    if ((to->desc.usage & k_gpu_image_sampled) != 0)
+        image_state(d, to, k_state_shader_read);
+    flush_barriers(d, list);
+    return 1;
 }
 
 extern "C" gpu_result d3d12_gpu_backend_create(const s_gpu_backend_create_info *info, s_gpu_backend **out_backend)

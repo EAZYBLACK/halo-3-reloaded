@@ -10,13 +10,14 @@
 //   COPY_STENCIL  one bit of the same rectangle's stencil: the pixel is discarded unless the source's stencil has bit
 //                 options.x, and the pipeline replaces only that bit (stencil write mask 1 << bit, reference 0xff),
 //                 after the rectangle's stencil was cleared to 0; eight draws copy the stencil (shaders cannot write
-//                 stencil without SV_StencilRef, which not every device has).
+//                 stencil without SV_StencilRef, which not every device has);
+//   COPY_DEPTH_STENCIL  both at once, on a device that has SV_StencilRef.
 // One vertex shader (vs_main) draws a triangle covering the viewport; the scissor keeps the destination rectangle.
 //
 // Built into d3d12_copy_dxil.h (do not edit that file by hand; tmp/d3d12_phase3_backend/scripts/dxil_headers.sh):
 //   dxc -T vs_6_0 -E vs_main -HV 2021 -O3 -WX port/sdk/d3d/d3d12_copy.hlsl -Fo <out>.dxil
 //   dxc -T ps_6_0 -E ps_main -HV 2021 -O3 -WX -D COPY_COLOR port/sdk/d3d/d3d12_copy.hlsl -Fo <out>.dxil
-//   (and -D COPY_PRESENT, -D COPY_DEPTH, -D COPY_STENCIL the same way)
+//   (and -D COPY_PRESENT, -D COPY_DEPTH, -D COPY_STENCIL, -D COPY_DEPTH_STENCIL the same way)
 // Root signature (every entry point embeds it): root constants b0 (the rectangles, the stencil bit), an SRV table
 // t0-t1 (t0 the source color / depth, t1 the source stencil, its view mapping the stencil into .x) and a static linear
 // clamping sampler s0.
@@ -31,7 +32,8 @@ cbuffer copy_constants : register(b0)
 {
     int4 source_rect;      // x, y, width, height in source texels
     int4 destination_rect; // x, y, width, height in render target pixels
-    uint4 options;         // x: the stencil bit (COPY_STENCIL)
+    uint4 options;         // x: the stencil bit (COPY_STENCIL); y: not 0: gathers a 4x view's sample 0 (the depth and
+                           // stencil copies), y render target pixels a guest pixel; z: its rows too
 };
 
 #if defined(COPY_COLOR) || defined(COPY_PRESENT)
@@ -40,17 +42,24 @@ Texture2D<float4> source : register(t0);
 #ifdef COPY_PRESENT
 SamplerState linear_clamp : register(s0);
 #endif
-#ifdef COPY_DEPTH
+#if defined(COPY_DEPTH) || defined(COPY_DEPTH_STENCIL)
 Texture2D<float> source_depth : register(t0);
 #endif
-#ifdef COPY_STENCIL
+#if defined(COPY_STENCIL) || defined(COPY_DEPTH_STENCIL)
 Texture2D<uint> source_stencil : register(t1);
 #endif
 
 // The source texel a pixel copies 1:1 (depth, stencil).
 int2 source_texel(float2 position)
 {
-    return source_rect.xy + (int2(position) - destination_rect.xy);
+    int2 at = int2(position) - destination_rect.xy;
+    if (options.y != 0u) {
+        // depth_sample0 (vulkan_device.cpp): each pair of guest pixels comes from every other pair of the source
+        const uint2 pixel = uint2(at) / options.y, within = uint2(at) % options.y;
+        const uint2 sampled = (((pixel & ~1u) << 1u) | (pixel & 1u)) * options.y + within;
+        at = int2(sampled.x, options.z != 0u ? (int)sampled.y : at.y);
+    }
+    return source_rect.xy + at;
 }
 
 [RootSignature(XE_COPY_ROOT_SIGNATURE)]
@@ -87,5 +96,19 @@ void ps_main(float4 position : SV_Position)
 {
     if (((source_stencil.Load(int3(source_texel(position.xy), 0)) >> options.x) & 1u) == 0u)
         discard;
+}
+#elif defined(COPY_DEPTH_STENCIL)
+struct s_depth_stencil {
+    float depth : SV_Depth;
+    uint stencil : SV_StencilRef;
+};
+[RootSignature(XE_COPY_ROOT_SIGNATURE)]
+s_depth_stencil ps_main(float4 position : SV_Position)
+{
+    const int3 texel = int3(source_texel(position.xy), 0);
+    s_depth_stencil o;
+    o.depth = source_depth.Load(texel);
+    o.stencil = source_stencil.Load(texel);
+    return o;
 }
 #endif
