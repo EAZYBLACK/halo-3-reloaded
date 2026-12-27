@@ -748,6 +748,13 @@ def run(root):
     previous = launch("crash", 2, "fault")
     crashed = gd.decode(previous.read_bytes())
     assert crashed["state"] == "fault" and crashed["stack_rvas"] == [1000]
+    page = bytearray(previous.read_bytes())
+    struct.pack_into("<I", page, 7*4, 1)
+    assert gd.decode(page)["access"] == 1 and not gd.decode(page)["elf_build_prefix"]
+    struct.pack_into("<I", page, 7*4, 2)
+    struct.pack_into("<I", page, 22*4, 0)
+    crashed = gd.decode(page)
+    assert not crashed["elf_build_prefix"]  # older Linux reports
     symbol_map = root / "fixture.txt"
     symbol_map.write_text(" Preferred load address is 00400000\n 0001:00000380 Fixture 0000000000400380 f unit.obj\n")
     crashed["platform"] = "windows"
@@ -762,6 +769,13 @@ def run(root):
         assert symbols["0x384"] == {"nearest_symbol": "LocalText", "offset": 4}
         assert symbols["0x3e8"] == {"nearest_symbol": "OtherFrame", "offset": 10}
         reject(lambda: gd.symbolicate(crashed, symbol_map, "v1.0.0-beta.11"))
+        if platform == "linux":
+            struct.pack_into("<I", page, 22*4, 0xfb792158)
+            tagged = gd.decode(page)
+            assert tagged["elf_build_prefix"] == "fb792158" and not tagged["access"]
+            reject(lambda: gd.symbolicate(tagged, symbol_map, "v1.0.0-beta.11", base))
+            reject(lambda: gd.symbolicate(tagged, symbol_map, "v1.0.0-beta.11", base, "01234567"))
+            assert gd.symbolicate(tagged, symbol_map, "v1.0.0-beta.11", base, "fb792158d5f054e5") == symbols
     assert gd.symptom("CHECKSUM", [10, 0, 1, 2]) == "simulation_out_of_sync"
     assert gd.symptom("CHECKSUM", [10, 1, 1, 2]) == "determinism_failure"
     launch("crash", 2, "previous")

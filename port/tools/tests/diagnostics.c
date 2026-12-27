@@ -6,6 +6,18 @@
 #include <string.h>
 #define PORT_GAME_DIAGNOSTICS 1
 #include "../../sdk/runtime/diagnostics.c"
+#include "../../sdk/runtime/diagnostic_elf.h"
+
+static void test_build_prefix(void)
+{
+    const unsigned char notes[] = {
+        4,0,0,0, 1,0,0,0, 1,0,0,0, 'G','N','U',0, 1,0,0,0,
+        4,0,0,0, 4,0,0,0, 3,0,0,0, 'G','N','U',0, 0xfb,0x79,0x21,0x58
+    };
+    for (size_t n = 0; n < sizeof(notes); ++n)
+        assert(!port_elf_build_prefix(notes, n));
+    assert(port_elf_build_prefix(notes, sizeof(notes)) == 0xfb792158u);
+}
 
 static int consent;
 int port_host_random(void *p, unsigned long size) { memset(p, 11, size); return 0; }
@@ -54,6 +66,7 @@ unsigned PORT_MS_ABI port_storage_data_remove(const char *name)
 int main(int argc, char **argv)
 {
     assert(argc == 3);
+    test_build_prefix();
     consent = atoi(argv[1]);
     locked = !strcmp(argv[2], "locked-revoke") || !strcmp(argv[2], "locked-enable");
     port_diag_boot();
