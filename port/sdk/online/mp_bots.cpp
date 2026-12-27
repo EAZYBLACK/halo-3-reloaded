@@ -7196,6 +7196,7 @@ enum {
     _bot_ab_stand = 33554432, // a spot with cover a step away to fight from, chosen as the fight starts (mp_bots_stand.inl)
     _bot_ab_choice = 134217728, // one errand at a time, chosen once and seen through (mp_bots_choice.inl; off: as before)
     _bot_ab_stalls = 268435456, // getting stuck less: turning round, ledges, shield doors (off: as before)
+    _bot_ab_slayer = 536870912, // learned patrol and likely onward movement on supported Slayer layouts
     _bot_ab_hurt = 67108864,  // remembering where a hit from nobody in view came from (mp_bots_hurt.inl; off: as before)
 };
 
