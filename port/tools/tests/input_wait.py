@@ -86,6 +86,10 @@ static bool main_render_thread_enabled() { return true; }
 static bool port_begin_game_exit() { return false; }
 enum e_phase { _net_other, _net_publish, _net_render_wait };
 static void simulation_netstats_phase(e_phase) {}
+// The simulated clock excludes the profiler's own sampling overhead.
+enum { pp_none, pp_wait_render };
+struct port_profile_probe {};
+static void port_profile_step(port_profile_probe *, unsigned) {}
 static void main_loop_enter() {}
 static void main_loop_exit() {}
 static void restricted_region_unlock_primary(long) {}
