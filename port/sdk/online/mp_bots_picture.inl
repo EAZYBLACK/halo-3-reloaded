@@ -37,6 +37,15 @@ struct s_pic_know {
     unsigned char how;
 };
 
+#include "mp_bots_slayer.inl"
+
+static const s_slayer_table *picture_slayer_table(int b)
+{
+    if (!g_map_memory.active || g_map_memory.engine != _game_engine_slayer || bot_ab_off(b, _bot_ab_slayer))
+        return nullptr;
+    return slayer_table(g_map_memory.engine, g_map_memory.map_id, g_map_memory.layout, game_engine_has_teams());
+}
+
 static s_pic_know g_pic_know[16][16];            // [bot][enemy]
 static float g_pic_presence[16][PLACE_MAX];      // [bot][place]
 static float g_pic_threat[16][PLACE_MAX];        // [bot][place]
@@ -205,6 +214,7 @@ static void picture_refresh(int b, long now_tick, const real_point3d &my_pos, in
         pattern_look(b, now_tick, my_pos, my_place);
 
     float unknown = 0.0f;
+    const s_slayer_table *slayer = picture_slayer_table(b);
     static float w[PLACE_MAX];
     for (int e = 0; e < 16; e++) {
         const s_obj_player &o = g_obj_players[e];
@@ -243,9 +253,15 @@ static void picture_refresh(int b, long now_tick, const real_point3d &my_pos, in
         // about; it does not add to it, as all this is shared out to one enemy below.
         float lean[PLACE_MAX_LINKS];
         const s_place &from = g_places.p[k.place];
-        for (int i = 0; i < from.link_count; i++)
+        float strongest = 0.0f;
+        for (int i = 0; i < from.link_count; i++) {
             lean[i] = (age > 20 && age < 300)
                 ? pattern_lean(b, e, k.place, from.links[i], now_tick) * (1.0f - (float)age / 300.0f) : 0.0f;
+            if (lean[i] > strongest)
+                strongest = lean[i];
+        }
+        // Let this match's known routes take precedence over the population.
+        const s_slayer_cell *step = strongest > 0.0f ? nullptr : slayer_departure(slayer, k, age, o.bot);
         for (int x = 0; x < n; x++) {
             float d = g_places.walk[k.place][x];
             if (d > reach) {
@@ -266,6 +282,10 @@ static void picture_refresh(int b, long now_tick, const real_point3d &my_pos, in
                     f = looked;
             }
             v *= f;
+            // Reweight only ground reachable since the report. Never add an
+            // enemy or undo an empty-room check. The sum is normalised below.
+            if (step && x != k.place && k.tick >= g_pat_empty_tick[b][x])
+                v *= 1.0f + slayer_route(*step, g_places.p[x].centre, age);
             for (int i = 0; i < from.link_count; i++) {
                 if (from.links[i] == x)
                     v *= 1.0f + 1.5f * lean[i];
@@ -494,6 +514,7 @@ static bool picture_choose(int b, long now_tick, int my_node, const s_bot_temper
     }
     static s_pat_focus focus;
     const bool openings = !bot_ab_off(b, _bot_ab_patterns);
+    const s_slayer_table *slayer = picture_slayer_table(b);
     if (!kept && openings)
         pattern_focus(b, my_place, now_tick, team_game, &focus);
     for (int x = 0; x < n && !kept; x++) {
@@ -528,6 +549,8 @@ static bool picture_choose(int b, long now_tick, int my_node, const s_bot_temper
             s -= (0.8f - 0.6f * bold) * (exposed > 2.0f ? 2.0f : exposed);
         s += patient_up * ((1.0f - pl.open) * 1.2f + vantage * 0.8f - 0.2f * (float)(pl.link_count > 3 ? pl.link_count - 3 : 0));
         s += positional * vantage * 0.8f;
+        if (slayer)
+            s += slayer_patrol(slayer, pl.centre);
         // An opening the match has shown it. (Worth less where the enemy it reckons to meet there has already been
         // counted above: that is the same knowledge.)
         int play = _pat_none;
