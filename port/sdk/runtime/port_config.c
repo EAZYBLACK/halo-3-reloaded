@@ -161,6 +161,8 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
     { k_section_display, "multiplayer_motion", "HALO3_MULTIPLAYER_MOTION", k_kind_choice, 1, 0, 0,
       k_multiplayer_motion, "smooth",
       "live multiplayer above 30 FPS: smooth (blend frames) or current (show the latest tick with less smoothing)" },
+    { k_section_display, "performance_profiling", "HALO3_PERFORMANCE_PROFILING", k_kind_flag, 1, 0, 0, 0, "0",
+      "Include CPU, waits, workload, GPU passes and available system sensors in local performance reports. Adds overhead." },
     { k_section_display, "performance_overlay", "HALO3_PERFORMANCE_OVERLAY", k_kind_choice, 1, 0, 0,
       k_performance_modes, "off", "off, fps, graph or detailed. Overlay or Game Diagnostics keeps the last multiplayer report locally and 30 seconds of frame details." },
     { k_section_audio, "backend", "HALO3_AUDIO_BACKEND", k_kind_text, 0, 0, 0, 0, "auto",
@@ -297,6 +299,7 @@ static int exported(int setting)
            setting != PORT_SETTING_CROSSHAIR_POSITION && setting != PORT_SETTING_MIC_DEVICE &&
            setting != PORT_SETTING_MULTIPLAYER_MOTION &&
            setting != PORT_SETTING_PERFORMANCE_OVERLAY &&
+           setting != PORT_SETTING_PERFORMANCE_PROFILING &&
            setting != PORT_SETTING_VARIABLE_REFRESH &&
            setting != PORT_SETTING_BOT_VOICE_FEEDBACK &&
            setting != PORT_SETTING_BOT_VOICE &&
@@ -354,6 +357,7 @@ static unsigned int g_quality_cache[4];
 static unsigned long g_quality_revision;
 static unsigned long g_variable_refresh; // the revision it was read at, plus 1, and the value in the lowest bit
 static unsigned long g_performance_overlay;
+static unsigned long g_performance_profiling;
 
 static void config_lock(void)
 {
@@ -1312,6 +1316,7 @@ void port_config_init(void)
     __atomic_store_n(&g_quality_revision, 0ul, __ATOMIC_RELEASE);
     __atomic_store_n(&g_variable_refresh, 0ul, __ATOMIC_RELAXED);
     __atomic_store_n(&g_performance_overlay, 0ul, __ATOMIC_RELAXED);
+    __atomic_store_n(&g_performance_profiling, 0ul, __ATOMIC_RELAXED);
     read_release_version();
     // 1. what the launch set, and the defaults
     for (int i = 0; i < PORT_SETTING_COUNT; i++) {
@@ -1662,6 +1667,17 @@ PORT_MS_ABI int port_config_variable_refresh(void)
 }
 
 PORT_MS_ABI int port_config_frame_interpolation(void) { return flag_now(PORT_SETTING_FRAME_INTERPOLATION, 1); }
+
+PORT_MS_ABI int port_config_performance_profiling(void)
+{
+    const unsigned long revision = (port_config_revision() + 1) << 1;
+    unsigned long now = __atomic_load_n(&g_performance_profiling, __ATOMIC_RELAXED);
+    if ((now & ~1ul) != revision) {
+        now = revision | (flag_now(PORT_SETTING_PERFORMANCE_PROFILING, 0) > 0);
+        __atomic_store_n(&g_performance_profiling, now, __ATOMIC_RELAXED);
+    }
+    return (int)(now & 1);
+}
 
 PORT_MS_ABI int port_config_performance_overlay(void)
 {

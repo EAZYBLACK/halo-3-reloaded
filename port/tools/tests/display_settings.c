@@ -423,6 +423,12 @@ int main(void)
     CHECK(port_settings_read(display, subs, 0, 0, 0, &row) && !strcmp(row.detail, "On"));
     CHECK(writes == 0);
     const int perf = find_row(PORT_SETTING_PERFORMANCE_OVERLAY);
+    const int profiling = find_row(PORT_SETTING_PERFORMANCE_PROFILING);
+    CHECK(profiling >= 0 && port_config_live(PORT_SETTING_PERFORMANCE_PROFILING));
+    CHECK(!port_config_performance_profiling() && !exported(PORT_SETTING_PERFORMANCE_PROFILING));
+    CHECK(port_settings_change(display, profiling, 1) && port_config_performance_profiling());
+    CHECK(strstr(ini, "performance_profiling = 1") && !port_config_performance_overlay());
+    CHECK(port_settings_change(display, profiling, -1) && !port_config_performance_profiling());
     CHECK(perf >= 0 && port_config_live(PORT_SETTING_PERFORMANCE_OVERLAY));
     CHECK(!port_config_performance_overlay() && !exported(PORT_SETTING_PERFORMANCE_OVERLAY));
     for (int i = PORT_PERF_FPS; i <= PORT_PERF_DETAILED; ++i) {

@@ -1,5 +1,6 @@
 #pragma once
 #include "port_abi.h"
+#include "../../../include/main/port_profile.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -37,6 +38,16 @@ typedef struct {
 int port_perf_enabled(void);
 void port_perf_present(const port_perf_frame *frame);
 void port_perf_reset(void);
+
+// Renderer calls after a timestamp query has retired, before its slot is recycled.
+typedef struct {
+    const char *kind;
+    unsigned width, height, format, draws, us;
+} port_profile_pass;
+enum { PORT_PROFILE_PASSES = 500 };
+void port_profile_gpu(unsigned serial, const port_profile_pass *passes, unsigned count, int truncated);
+void port_profile_shutdown(void);
+void port_profile_draw(void);
 
 #ifdef __cplusplus
 }

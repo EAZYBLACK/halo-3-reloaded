@@ -2,6 +2,7 @@
 // initializers; the C library through gpu_crt.h; Vulkan through vulkan_mini.h and the loader opened at run time.
 #include "vulkan_internal.h"
 #include "../runtime/diagnostics.h"
+#include "../runtime/performance.h"
 
 // The opt-in recorder samples sparse GPU spans without enabling verbose developer pass logs.
 static bool g_diag_only_passes;
@@ -5554,7 +5555,10 @@ extern "C" VkResult vulkan_frame_begin(s_vulkan_backend *backend)
     }
     backend->frame_index = (backend->frame_index + 1) % backend->frame_count;
     s_vulkan_frame &frame = backend->frames[backend->frame_index];
+    port_profile_probe fence_probe = {};
+    port_profile_step(&fence_probe, pp_wait_gpu);
     VkResult result = vk.vkWaitForFences(backend->device, 1, &frame.fence, VK_TRUE, ~0ull);
+    port_profile_step(&fence_probe, pp_none);
     if (result != VK_SUCCESS) {
         vulkan_log(backend, "vulkan: waiting for frame %u failed: %s", backend->frame_index, vulkan_result_string(result));
         if (result == VK_ERROR_DEVICE_LOST)
@@ -5611,7 +5615,7 @@ extern "C" VkResult vulkan_frame_begin(s_vulkan_backend *backend)
         // the slot's fence has signalled: its frame command buffer's GPU time
         backend->timed_serial = 0;
         backend->timed_pass = nullptr;
-        if (backend->pass_trace_period == 0) {
+        if (!frame.trace_passes) {
             uint64_t stamps[2] = { 0, 0 };
             if (vk.vkGetQueryPoolResults(backend->device, frame.timestamp_pool, 0, 2, sizeof(stamps), stamps,
                                          sizeof(stamps[0]), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS && stamps[1] >= stamps[0]) {
@@ -5629,14 +5633,18 @@ extern "C" VkResult vulkan_frame_begin(s_vulkan_backend *backend)
                     backend->gpu_frame_ms = (float)((double)(stamps[1] - stamps[0]) * backend->timestamp_period / 1.0e6);
                     backend->timed_serial = frame.serial;
                 }
-                if (frame.serial != 0 && (frame.serial % backend->pass_trace_period) == 0 &&
+                if (frame.serial != 0 && frame.trace_passes &&
                     frame.pass_trace_spans != 0 && frame.pass_trace_span_count != 0) {
+                    const bool sparse = backend->pass_trace_period && !(frame.serial % backend->pass_trace_period);
+                    const bool verbose = sparse && !g_diag_only_passes;
                     const double tick_us = (double)backend->timestamp_period / 1.0e3;
                     const uint32_t total_us = stamps[1] >= stamps[0] ? (uint32_t)((double)(stamps[1] - stamps[0]) * tick_us + 0.5) : 0u;
                     [[clang::uninitialized]] uint32_t span_us[VULKAN_GPU_PASS_TRACE_MAX_SPANS];
                     [[clang::uninitialized]] uint32_t order[VULKAN_GPU_PASS_TRACE_MAX_SPANS];
                     uint32_t sum_us = 0;
                     const uint32_t n = frame.pass_trace_span_count;
+                    static_assert(PORT_PROFILE_PASSES >= VULKAN_GPU_PASS_TRACE_MAX_SPANS);
+                    [[clang::uninitialized]] port_profile_pass passes[PORT_PROFILE_PASSES];
                     for (uint32_t i = 0; i < n; i++) {
                         const s_vulkan_gpu_pass_span &sp = frame.pass_trace_spans[i];
                         uint32_t us = 0;
@@ -5645,8 +5653,12 @@ extern "C" VkResult vulkan_frame_begin(s_vulkan_backend *backend)
                         span_us[i] = us;
                         order[i] = i;
                         sum_us += us;
+                        if (frame.trace_full)
+                            passes[i] = {sp.kind, sp.w, sp.h, sp.fmt, sp.draws, us};
                     }
-                    if (!g_diag_only_passes) {
+                    if (frame.trace_full && backend->timed_serial == frame.serial)
+                        port_profile_gpu(frame.serial, passes, n, frame.trace_overflow);
+                    if (verbose) {
                         vulkan_log(backend, "gpass: frame %u total=%u.%03ums sum_spans=%u.%03ums spans=%u",
                                    frame.serial, total_us / 1000u, total_us % 1000u, sum_us / 1000u, sum_us % 1000u, n);
                         for (uint32_t i = 0; i < n; i++) {
@@ -5655,8 +5667,13 @@ extern "C" VkResult vulkan_frame_begin(s_vulkan_backend *backend)
                                        i, sp.kind ? sp.kind : "?", sp.w, sp.h, sp.fmt, sp.draws, span_us[i]);
                         }
                     }
-                    // Top 10 heaviest spans (insertion sort on indices)
+                    // Keep the ordinary diagnostic and developer trace cadence.
+                    // Local profiling only needs the maximum and the original order.
                     for (uint32_t i = 1; i < n; i++) {
+                        if (!sparse) {
+                            if (span_us[i] > span_us[order[0]]) order[0] = i;
+                            continue;
+                        }
                         const uint32_t key = order[i];
                         uint32_t j = i;
                         while (j > 0 && span_us[order[j - 1u]] < span_us[key]) {
@@ -5665,8 +5682,8 @@ extern "C" VkResult vulkan_frame_begin(s_vulkan_backend *backend)
                         }
                         order[j] = key;
                     }
-                    const uint32_t top = n < 10u ? n : 10u;
-                    if (!g_diag_only_passes) vulkan_log(backend, "gpass: top %u:", top);
+                    const uint32_t top = !sparse ? 1u : n < 10u ? n : 10u;
+                    if (verbose) vulkan_log(backend, "gpass: top %u:", top);
                     for (uint32_t k = 0; k < top; k++) {
                         const uint32_t idx = order[k];
                         const s_vulkan_gpu_pass_span &sp = frame.pass_trace_spans[idx];
@@ -5675,14 +5692,14 @@ extern "C" VkResult vulkan_frame_begin(s_vulkan_backend *backend)
                             backend->timed_pass_us = span_us[idx];
                             backend->timed_pass_draws = sp.draws;
                         }
-                        if (k < 4 && port_diag_enabled()) {
+                        if (sparse && k < 4 && port_diag_enabled()) {
                             // Only a fixed engine pass label, never a shader or asset name, determines this ID.
                             unsigned id = 2166136261u;
                             for (const char *s = sp.kind; s && *s; ++s) id = (id ^ (unsigned char)*s) * 16777619u;
                             PD_MAX(PM_GPU_PASS_WORST_US, span_us[idx]);
                             PD_EVENT(PD_GPU_PASS, frame.serial, id, sp.draws, span_us[idx]);
                         }
-                        if (!g_diag_only_passes) vulkan_log(backend, "gpass:   top%u #%02u %22s %4ux%4u fmt=%3u draws=%4u %6u us",
+                        if (verbose) vulkan_log(backend, "gpass:   top%u #%02u %22s %4ux%4u fmt=%3u draws=%4u %6u us",
                                    k + 1u, idx, sp.kind ? sp.kind : "?", sp.w, sp.h, sp.fmt, sp.draws, span_us[idx]);
                     }
                 }
@@ -5742,13 +5759,31 @@ extern "C" VkResult vulkan_frame_begin(s_vulkan_backend *backend)
     frame.pass_trace_next_query = 2u;
     frame.pass_trace_span_count = 0;
     backend->pass_trace_active_span = 0;
+    // This slot's previous submission has retired. Upgrade only that slot,
+    // retaining the two-query fallback if a larger pool is unavailable.
+    frame.trace_full = port_profile_enabled() != 0;
+    frame.trace_overflow = false;
+    if (frame.trace_full && frame.timestamp_pool && !frame.pass_trace_spans && !frame.trace_upgrade_attempted) {
+        frame.trace_upgrade_attempted = true;
+        VkQueryPoolCreateInfo queries = {};
+        queries.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+        queries.queryType = VK_QUERY_TYPE_TIMESTAMP;
+        queries.queryCount = VULKAN_GPU_PASS_TRACE_QUERIES;
+        VkQueryPool pool = VK_NULL_HANDLE;
+        auto *spans = (s_vulkan_gpu_pass_span *)calloc(VULKAN_GPU_PASS_TRACE_MAX_SPANS, sizeof(s_vulkan_gpu_pass_span));
+        if (spans && vk.vkCreateQueryPool(backend->device, &queries, 0, &pool) == VK_SUCCESS) {
+            vk.vkDestroyQueryPool(backend->device, frame.timestamp_pool, 0);
+            frame.timestamp_pool = pool;
+            frame.pass_trace_spans = spans;
+        } else free(spans);
+    }
+    frame.trace_passes = frame.pass_trace_spans && (frame.trace_full ||
+        (backend->pass_trace_period && !(frame.serial % backend->pass_trace_period) &&
+         (!g_diag_only_passes || port_diag_enabled())));
     if (frame.occlusion_pool != VK_NULL_HANDLE && occ_reset != 0)
         vk.vkCmdResetQueryPool(frame.command_buffer, frame.occlusion_pool, 0, occ_reset);
     if (frame.timestamp_pool != VK_NULL_HANDLE) {
-        const uint32_t ts_count =
-            (backend->pass_trace_period != 0 && (frame.serial % backend->pass_trace_period) == 0)
-                ? VULKAN_GPU_PASS_TRACE_QUERIES
-                : 2u;
+        const uint32_t ts_count = frame.trace_passes ? VULKAN_GPU_PASS_TRACE_QUERIES : 2u;
         vk.vkCmdResetQueryPool(frame.command_buffer, frame.timestamp_pool, 0, ts_count);
         vk.vkCmdWriteTimestamp(frame.command_buffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.timestamp_pool, 0);
     }
@@ -5873,7 +5908,10 @@ VkResult vulkan_frame_end_internal(s_vulkan_backend *backend, uint32_t wait,
     backend->bindless_submitted = frame.bindless_serial;
     backend->present_image = frame.acquired_image;
     if (wait) {
+        port_profile_probe probe = {};
+        port_profile_step(&probe, pp_wait_gpu);
         result = vk.vkWaitForFences(backend->device, 1, &frame.fence, VK_TRUE, ~0ull);
+        port_profile_step(&probe, pp_none);
         if (result == VK_ERROR_DEVICE_LOST)
             report_device_loss(backend);
         if (result != VK_SUCCESS)
@@ -6108,15 +6146,15 @@ extern "C" void vulkan_cmd_set_scissor(s_vulkan_backend *backend, int32_t x, int
 static uint32_t pass_trace_begin(s_vulkan_backend *backend, VkCommandBuffer command_buffer, const char *kind,
                                  uint32_t w, uint32_t h, uint32_t fmt)
 {
-    if (__builtin_expect(backend->pass_trace_period == 0, 1) || (g_diag_only_passes && !port_diag_enabled()))
-        return 0;
     s_vulkan_frame &frame = backend->frames[backend->frame_index];
-    if ((frame.serial % backend->pass_trace_period) != 0)
+    if (__builtin_expect(!frame.trace_passes, 1))
         return 0;
     if (frame.timestamp_pool == VK_NULL_HANDLE || frame.pass_trace_spans == 0 ||
         frame.pass_trace_span_count >= VULKAN_GPU_PASS_TRACE_MAX_SPANS ||
-        frame.pass_trace_next_query + 2u > VULKAN_GPU_PASS_TRACE_QUERIES)
+        frame.pass_trace_next_query + 2u > VULKAN_GPU_PASS_TRACE_QUERIES) {
+        frame.trace_overflow = true;
         return 0;
+    }
     const uint32_t idx = frame.pass_trace_span_count++;
     s_vulkan_gpu_pass_span &sp = frame.pass_trace_spans[idx];
     sp.kind = kind;
@@ -6876,8 +6914,11 @@ extern "C" VkResult vulkan_swapchain_acquire(s_vulkan_backend *backend, uint32_t
             return ready;
     }
     uint32_t image = 0;
+    port_profile_probe probe = {};
+    port_profile_step(&probe, pp_acquire);
     VkResult result = backend->vk.vkAcquireNextImageKHR(backend->device, backend->swapchain, ~0ull,
                                                         frame.acquire_semaphore, VK_NULL_HANDLE, &image);
+    port_profile_step(&probe, pp_none);
     if (result == VK_ERROR_DEVICE_LOST)
         report_device_loss(backend);
     if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
@@ -7136,7 +7177,7 @@ extern "C" void vulkan_cmd_begin_rendering_images(s_vulkan_backend *backend, s_v
     rendering.pColorAttachments = color_count != 0 ? color : 0;
     rendering.pDepthAttachment = depth_image != 0 ? &depth : 0;
     rendering.pStencilAttachment = has_stencil ? &stencil : 0;
-    if (__builtin_expect(backend->pass_trace_period != 0, 0)) {
+    if (__builtin_expect(backend->frames[backend->frame_index].trace_passes, 0)) {
         uint32_t primary_fmt = 0;
         for (uint32_t i = 0; i < color_count && primary_fmt == 0; i++)
             if (colors[i] != 0)
@@ -8443,7 +8484,10 @@ extern "C" VkResult vulkan_frame_wait(s_vulkan_backend *backend, uint32_t slot)
             return idle;
     }
 #endif
+    port_profile_probe probe = {};
+    port_profile_step(&probe, pp_wait_gpu);
     VkResult result = backend->vk.vkWaitForFences(backend->device, 1, &backend->frames[slot].fence, VK_TRUE, ~0ull);
+    port_profile_step(&probe, pp_none);
     if (result == VK_ERROR_DEVICE_LOST)
         report_device_loss(backend);
     return result;

@@ -1,13 +1,42 @@
 // CPU-only frame recorder test. No GPU, real profiles, disk writes or system clipboard.
 #include "settings_fixture.h"
 #include "../../sdk/runtime/performance.h"
+#include "../../sdk/runtime/profile_host.h"
+#include "../../sdk/d3d/gpu_host.h"
 #include "../../sdk/xam/clipboard.h"
 
 static unsigned long long now = 1000000;
-static char clipboard[PORT_CLIPBOARD_MAX], file[160000];
-static char recorded[480000], exported_match[480000];
+static char clipboard[PORT_CLIPBOARD_MAX], file[512000];
+static char recorded[2048000], exported_match[2048000];
 static unsigned recordings, reads;
 static int process_available = 1;
+static unsigned sensor_reads;
+static unsigned long long thread_us;
+unsigned long long port_profile_thread_id(void) { return 87654321; }
+unsigned long long port_profile_thread_cpu(unsigned long long *cycles)
+{
+    *cycles = thread_us * 2000;
+    return thread_us;
+}
+void *port_gpu_thread_start(void (*entry)(void *), void *param) { (void)entry; (void)param; return 0; }
+void port_gpu_thread_join(void *thread) { (void)thread; }
+void port_gpu_thread_set_low_priority(void) {}
+void port_profile_host_pause(void) {}
+void port_profile_host_close(void) {}
+void port_profile_host_read(profile_host *h)
+{
+    ++sensor_reads;
+    h->system_busy = now * 3;
+    h->system_total = now * 4;
+    h->gpu_busy = 62;
+    h->cpu_mhz = 3690;
+    h->gpu_mhz = 1250;
+    h->gpu_c = 59;
+    h->gpu_limit = 0;
+    h->threads[0] = (profile_thread){87654321, 100, now / 2};
+    h->threads[1] = (profile_thread){65432187, sensor_reads > 2 ? 200 : 100, now / 4};
+    h->count = 2;
+}
 static double process_extra_ms;
 static unsigned copies, saves;
 static int clipboard_ok = 1, disk_error;
@@ -234,5 +263,52 @@ int main(void)
     CHECK(strstr(port_perf_match_export(1), "Saved") && strstr(exported_match, "Map ID 400"));
     port_perf_match_flush();
     CHECK(recordings == 3 && !strcmp(recorded, exported_match));
+    CHECK(!port_profile_enabled() && !sensor_reads && !strstr(recorded, "Profiled frames"));
+    CHECK(port_config_set(PORT_SETTING_PERFORMANCE_OVERLAY, "off") == 1);
+    CHECK(port_config_set(PORT_SETTING_PERFORMANCE_PROFILING, "1") == 1 && port_perf_enabled());
+    port_perf_reset();
+    process_available = 1;
+    port_perf_match_begin(320);
+    present(1, 25000, 0, -1);
+    CHECK(port_profile_enabled() && !port_perf_read(&view));
+    port_profile_sample();
+    for (unsigned i = 2; i <= 1602; ++i) {
+        port_profile_probe p = {0};
+        port_profile_step(&p, pp_ai);
+        thread_us += 500;
+        now += 1000;
+        port_profile_step(&p, pp_wait_record);
+        if (i == 5) now += 90000;
+        port_profile_step(&p, pp_none);
+        port_profile_world((int)i, 140, 9, 28, 236);
+        port_profile_draw();
+        port_profile_draw();
+        present(i, 24000, i - 2, 16.0f);
+        if (i == 7) {
+            const port_profile_pass spans[] = {{"depth_test", 1024, 1024, 8, 18, 3500},
+                                                {"light_test", 1280, 800, 2, 36, 4500}};
+            port_profile_gpu(5, spans, 2, 0);
+        }
+        port_profile_sample();
+        if (i == 120) {
+            CHECK(strstr(port_perf_export(1), "Saved") && strstr(file, "light_test,1280,800,2,36,4500"));
+            CHECK(strstr(file, "system_gpu_pct") && strstr(file, "command_wait,90000,0,"));
+        }
+    }
+    port_perf_match_end();
+    port_perf_match_flush();
+    CHECK(sensor_reads > 30 && recordings == 4);
+    CHECK(strstr(recorded, "Profiled frames 1601") && strstr(recorded, "Frame 115.000 ms"));
+    CHECK(strstr(recorded, "draws 2, tick 5") && strstr(recorded, "objects 140, actors 9, active bodies 28, particles 236"));
+    CHECK(strstr(recorded, "GPU passes 2") && strstr(recorded, "0,depth_test,1024,1024,8,18,3500"));
+    CHECK(strstr(recorded, "1,light_test,1280,800,2,36,4500") && strstr(recorded, "ai,1000,500,1000000"));
+    CHECK(strstr(recorded, ",75,62,3690,1250,-1,59,-1,-1,0,") && strstr(recorded, ",50.00,50,ai "));
+    CHECK(!strstr(recorded, "87654321") && !strstr(recorded, "65432187"));
+    CHECK(strstr(port_perf_export(1), "Saved") && !strstr(file, "light_test"));
+    CHECK(port_config_set(PORT_SETTING_PERFORMANCE_PROFILING, "0") == 1);
+    port_perf_reset();
+    CHECK(!port_profile_enabled() && !port_perf_enabled());
+    CHECK(strstr(port_perf_match_export(1), "Saved") && !strcmp(recorded, exported_match));
+    port_profile_shutdown();
     return 0;
 }

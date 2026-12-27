@@ -613,8 +613,12 @@ int g_placed_lock;
 
 void placed_lock()
 {
+    port_profile_probe probe = {};
     while (__atomic_exchange_n(&g_placed_lock, 1, __ATOMIC_ACQUIRE) != 0) {
+        if (!probe.zone && port_profile_enabled()) port_profile_step(&probe, pp_lock);
+        port_spin_wait_hint();
     }
+    if (probe.zone) port_profile_step(&probe, pp_none);
 }
 
 void placed_unlock() { __atomic_store_n(&g_placed_lock, 0, __ATOMIC_RELEASE); }
@@ -732,6 +736,7 @@ struct s_frame_stats {
 };
 s_frame_stats g_frame_stats;
 port_perf_frame g_perf_frame;
+port_profile_probe g_profile_commands;
 bool g_perf_active;
 // Vertex bytes converted on the CPU, by path: user-pointer streams, rewritten (dynamic) buffers, first uploads of
 // static buffers, rectangle lists (HALO3_FRAME_STATS reports them per frame).
@@ -980,6 +985,8 @@ void record_worker_main(void *)
 void record_wait(uint64_t seq, const char *reason)
 {
     if (record_tail() >= seq) return;
+    port_profile_probe probe = {};
+    port_profile_step(&probe, pp_wait_record);
     const long long start = g_record.trace ? frame_stats_now() : 0;
     for (unsigned i = 0; i < k_record_spin_count && record_tail() < seq; ++i) port_spin_wait_hint();
     if (record_tail() < seq) {
@@ -995,6 +1002,7 @@ void record_wait(uint64_t seq, const char *reason)
         }
         port_gpu_monitor_unlock(g_record.monitor);
     }
+    port_profile_step(&probe, pp_none);
     if (g_record.trace) record_trace(reason, seq, 0, start, frame_stats_now());
 }
 
@@ -1076,6 +1084,8 @@ template<class F> void record_sync(const F &f, [[maybe_unused]] bool service_cam
     if (record_owner()) return record_wait(record_publish(cmd), "drain");
     s_record_client client;
     if (!client.admitted) return;
+    port_profile_probe probe = {};
+    port_profile_step(&probe, pp_wait_record);
     port_gpu_monitor_lock(g_record.monitor);
     s_record_request r = {cmd, record_head(), nullptr, false};
     record_enqueue_request(&r);
@@ -1094,6 +1104,7 @@ template<class F> void record_sync(const F &f, [[maybe_unused]] bool service_cam
         port_gpu_monitor_wait(g_record.monitor);
     }
     port_gpu_monitor_unlock(g_record.monitor);
+    port_profile_step(&probe, pp_none);
 }
 
 // Foreign SDK threads use the mailbox. Only the HAL owner can publish ring slots.
@@ -2592,6 +2603,7 @@ bool begin_frame()
     const long long begun = (g_frame_trace.on || track_jit) ? frame_stats_now() : 0;
     if (gpu_frame_begin(g_gpu) != k_gpu_ok)
         return false;
+    port_profile_step(&g_profile_commands, pp_commands);
     if (measure) {
         if (!g_perf_frame.begun) g_perf_frame.begun = begin_us;
         g_perf_frame.begin_us += (unsigned)(lan_host_microseconds() - begin_us);
@@ -2708,6 +2720,7 @@ void ring_ensure_headroom()
         gpu_occlusion_active(g_gpu))
         return;
     end_pass();
+    port_profile_step(&g_profile_commands, pp_none);
     gpu_frame_end(g_gpu, 0u);
     g_frame_open = 0;
     ++g_frame_trace.ring_splits;
@@ -7314,6 +7327,7 @@ void PORT_MS_ABI port_vulkan_device_shutdown(void)
         record_stop({ [](const void *) { finish_frame(); gpu_wait_idle(g_gpu); }, nullptr, 0 });
     }
     port_perf_match_flush();
+    port_profile_shutdown();
     if (g_perf_active) port_perf_reset();
     g_perf_active = false;
     g_perf_frame = {};
@@ -8961,6 +8975,7 @@ void PORT_MS_ABI port_vk_draw(const s_port_vk_draw *packet, uint64_t dirty_mask,
     const s_draw_geometry draw = { packet, geometry };
     xe_apply_placements();
     g_frame_trace.draws++;
+    if (g_perf_active) port_profile_draw();
     g_half_pixel_offset = draw->pixel_center_offset != 0.0f;
     ring_ensure_headroom(); // before the draw records anything
     if (g_ui_atlas.upload.count && !ui_atlas_flush())
@@ -10766,6 +10781,7 @@ void PORT_MS_ABI port_vk_present(const void *front_buffer)
         PD_EVENT(PD_RENDERER, g_gpu->caps.kind, g_back_buffer_width, g_back_buffer_height, g_res_scale);
         PD_EVENT(PD_GRAPHICS, port_config_antialiasing(), g_swapchain_fifo, g_xenos, g_frame_stats_window);
     }
+    port_profile_step(&g_profile_commands, pp_none);
     const gpu_result submitted = submit_present_frame(capture || g_resolve_dump_count != 0);
     g_frame_open = 0;
     if (submitted != k_gpu_ok) {
@@ -11001,6 +11017,7 @@ gpu_result finish_frame_wait()
     if (!g_frame_open)
         return k_gpu_ok;
     end_pass();
+    port_profile_step(&g_profile_commands, pp_none);
     const gpu_result result = gpu_frame_end(g_gpu, 1u);
     g_frame_open = 0;
     return result;

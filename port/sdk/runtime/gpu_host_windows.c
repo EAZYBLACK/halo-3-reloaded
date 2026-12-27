@@ -124,3 +124,5 @@ double port_gpu_process_cpu_ms(void)
     if (!host_GetProcessTimes(host_GetCurrentProcess(), &created, &exited, &kernel, &user)) return -1.0;
     return (double)(kernel + user) / 10000.0;
 }
+
+#include "profile_windows.inl"

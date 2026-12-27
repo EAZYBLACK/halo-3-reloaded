@@ -113,3 +113,5 @@ double port_gpu_process_cpu_ms(void)
         return -1.0;
     return (double)now.tv_sec * 1000.0 + (double)now.tv_nsec / 1.0e6;
 }
+
+#include "profile_linux.inl"

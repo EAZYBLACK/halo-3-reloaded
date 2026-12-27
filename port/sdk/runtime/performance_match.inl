@@ -1,6 +1,6 @@
 // Included by performance.c. The recent-frame ring is free to wrap while this
 // independent, bounded timeline follows one multiplayer match across rounds.
-enum { match_rows = 1800, match_bytes = 2048 + match_rows * 256 };
+enum { match_rows = 1800, match_bytes = 2048 + match_rows * 256 + pp_report_bytes };
 static const char last_match[] = "performance-last-match.txt";
 static const char match_header[] = "Halo 3 Reloaded | Multiplayer match | ";
 
@@ -41,6 +41,7 @@ static void match_interrupt(int discard)
         // Both diagnostics sources were turned off. If re-enabled in this
         // match, only keep the new segment. Leave the previous file alone.
         match.start = match.count = 0;
+        reset_deep(0);
         match.peak = (sample){0};
         match.pass_samples = 0;
         match.busiest_window = 0;
@@ -53,7 +54,10 @@ static void match_interrupt(int discard)
 static void match_baseline(unsigned long long now)
 {
     if (!match.active || match.stopped || match.baseline) return;
-    if (!match.start) match.start = now;
+    if (!match.start) {
+        match.start = now;
+        reset_deep(now);
+    }
     match.baseline = now;
     match.cores = live.cores;
     memcpy(match.api, live.api, sizeof(match.api));
@@ -167,7 +171,7 @@ static char *match_report(void)
                  match.pass_samples, p->pass, p->pass_us / 1000.0, (p->end - match.start) / 1e6, p->pass_draws);
     }
     const char *version = port_config_release_version();
-    const size_t bytes = 2048 + match.count * 256u;
+    const size_t bytes = 2048 + match.count * 256u + (deep.frames ? pp_report_bytes : 0);
     char *report = (char *)malloc(bytes);
     if (!report) return NULL;
     size_t len = (size_t)snprintf(report, PORT_CLIPBOARD_MAX,
@@ -214,6 +218,10 @@ static char *match_report(void)
             return NULL;
         }
         len += (size_t)written;
+    }
+    if (!append_profile(report, bytes, &len, &deep, match.start)) {
+        free(report);
+        return NULL;
     }
     return report;
 }

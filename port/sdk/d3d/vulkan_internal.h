@@ -110,6 +110,7 @@ struct s_vulkan_frame {
     uint32_t timestamps_written;         /* the slot's last recording wrote them */
     uint32_t pass_trace_next_query;      /* next timestamp query index when HALO3_GPU_PASS_TRACE is on */
     uint32_t pass_trace_span_count;
+    bool trace_passes, trace_full, trace_overflow, trace_upgrade_attempted;
     struct s_vulkan_gpu_pass_span *pass_trace_spans; /* allocated only when HALO3_GPU_PASS_TRACE is on */
     struct s_vulkan_staging_page staging_ring;
     struct s_vulkan_staging_page staging_overflow[4];
@@ -982,7 +983,7 @@ inline void vulkan_cmd_dispatch_inline(s_vulkan_backend *backend, uint32_t group
     const VkCommandBuffer command_buffer = recording_command_buffer(backend, "vulkan_cmd_dispatch");
     if (command_buffer == 0)
         return;
-    if (__builtin_expect(backend->pass_trace_period != 0, 0))
+    if (__builtin_expect(backend->frames[backend->frame_index].trace_passes, 0))
         dispatch_traced(backend, command_buffer, groups_x, groups_y, groups_z);
     else
         record_dispatch(backend, command_buffer, groups_x, groups_y, groups_z);

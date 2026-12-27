@@ -1,6 +1,7 @@
 #if !defined(_XBOX) || defined(__clang__)
 #include "main/port_diagnostics.h"
 #include "main/port_performance.h"
+#include "main/port_profile.h"
 #include "cache/cache_files.h"
 #include "memory/crc.h"
 #include "networking/logic/storage/network_http_request_hash.h"
@@ -2254,8 +2255,34 @@ static __forceinline void game_tick_destroy_update(simulation_update *update)
 }
 
 // @address 0xb37d0 ?game_tick@@YAXXZ
+#if !defined(_XBOX) || defined(__clang__)
+#include "memory/tls_effect_data.h"
+#include "phys/phys_dynamics.h"
+#include "phys/phys_island.h"
+static void profile_simulation_load(long tick)
+{
+    // Read counts on the simulation thread only, after the physics step.
+    int bodies = -1;
+    if (g_havok_world) {
+        const auto &islands = g_havok_world->get_active_islands();
+        bodies = 0;
+        for (int i = 0; i < islands.getSize(); ++i)
+            if (islands.m_data[i]) bodies += islands.m_data[i]->get_entities().getSize();
+    }
+    const auto *objects = tls_object_header_data();
+    const auto *actors = tls_actor_data();
+    const auto *particles = *tls_particle_data_address();
+    port_profile_world(tick, objects ? objects->actual_count : -1, actors ? actors->actual_count : -1,
+                       bodies, particles ? particles->actual_count : -1);
+}
+#endif
+
 void game_tick()
 {
+#if !defined(_XBOX) || defined(__clang__)
+    port_profile_probe probe = {};
+    port_profile_step(&probe, pp_sim);
+#endif
     game_globals->game_had_an_update_tick_this_frame = true;
     const char *status_name = "game_tick";
     long time = game_time_globals->time;
@@ -2293,9 +2320,11 @@ void game_tick()
             game_tick_pulse_random_seed_deterministic(&update);
 #if !defined(_XBOX) || defined(__clang__)
             simulation_netstats_phase(_net_ai);
+            port_profile_step(&probe, pp_ai);
 #endif
             ai_update();
 #if !defined(_XBOX) || defined(__clang__)
+            port_profile_step(&probe, pp_sim);
             simulation_netstats_phase(_net_ticks);
 #endif
             recorded_animations_update();
@@ -2314,22 +2343,33 @@ void game_tick()
             game_time_update_water_ripples();
 #if !defined(_XBOX) || defined(__clang__)
             simulation_netstats_phase(_net_objects);
+            port_profile_step(&probe, pp_objects);
 #endif
             object_activation_regions_update();
             objects_update();
             objects_flush_tracked_accelerations();
+#if !defined(_XBOX) || defined(__clang__)
+            port_profile_step(&probe, pp_physics);
+#endif
             havok_proxies_update();
             havok_update();
             havok_proxies_move();
+#if !defined(_XBOX) || defined(__clang__)
+            port_profile_step(&probe, pp_objects);
+#endif
             objects_move();
             objects_post_update();
             havok_entity_post_update();
 #if !defined(_XBOX) || defined(__clang__)
+            port_profile_step(&probe, pp_effects);
             simulation_netstats_phase(_net_ticks);
 #endif
             breakable_surfaces_update();
             effects_update();
             lights_update();
+#if !defined(_XBOX) || defined(__clang__)
+            port_profile_step(&probe, pp_sim);
+#endif
             game_engine_update_after_game();
             players_update_after_game(&update);
             campaign_metagame_update();
@@ -2375,6 +2415,10 @@ void game_tick()
             ++game_time_globals->time;
         game_tick_destroy_update(&update);
     }
+#if !defined(_XBOX) || defined(__clang__)
+    port_profile_step(&probe, pp_none);
+    if (port_profile_enabled()) profile_simulation_load(time);
+#endif
     main_set_status_value(status_name, 0);
 }
 

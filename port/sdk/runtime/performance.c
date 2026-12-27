@@ -48,7 +48,7 @@ PORT_MS_ABI void port_perf_map(int map, int mode)
 
 int port_perf_enabled(void)
 {
-    return port_config_performance_overlay() != PORT_PERF_OFF || port_diag_enabled();
+    return port_config_performance_overlay() != PORT_PERF_OFF || port_diag_enabled() || port_config_performance_profiling();
 }
 
 // Never block the graphics thread on a report, clipboard owner or filesystem.
@@ -56,6 +56,7 @@ static int enter(void) { return !__atomic_test_and_set(&busy, __ATOMIC_ACQUIRE);
 static void leave(void) { __atomic_clear(&busy, __ATOMIC_RELEASE); }
 
 static void match_interrupt(int discard);
+static void switch_profiler(int on);
 
 static double thread_ms(void)
 {
@@ -85,6 +86,7 @@ static void clear_history(void)
 void port_perf_reset(void)
 {
     if (enter()) {
+        switch_profiler(0);
         match_interrupt(1);
         clear_history();
         leave();
@@ -152,7 +154,19 @@ static const char *saved_notice(const char *name)
     return notice;
 }
 
+#include "performance_profile.inl"
 #include "performance_match.inl"
+
+void port_profile_gpu(unsigned serial, const port_profile_pass *passes, unsigned n, int truncated)
+{
+    if (!serial || !n || !port_profile_enabled() || !enter()) return;
+    if (match.active)
+        for (unsigned i = 0; i < pp_hitches; ++i)
+            attach_passes(&deep.worst[i], serial, passes, n, truncated);
+    for (unsigned i = 0; i < pp_recent; ++i)
+        attach_passes(&recent_profile.seconds[i].worst, serial, passes, n, truncated);
+    leave();
+}
 
 static void refresh_view(unsigned long long now, int mode)
 {
@@ -198,10 +212,15 @@ static void refresh_view(unsigned long long now, int mode)
 void port_perf_present(const port_perf_frame *f)
 {
     if (!enter()) return;
+    switch_profiler(port_config_performance_profiling());
     const unsigned long long now = f->ended;
     if (!last_end || now <= last_end || now - last_end > history_us || f->serial <= last_serial) {
         match_interrupt(!last_end);
         clear_history();
+        if (port_profile_enabled()) {
+            clear_probes();
+            memset(&recent_profile, 0, sizeof(recent_profile));
+        }
         cpu_start = last_end = now;
         last_serial = f->serial;
         cpu_base = thread_ms();
@@ -264,6 +283,7 @@ void port_perf_present(const port_perf_frame *f)
     live.cap = f->cap;
     live.width = f->width;
     live.height = f->height;
+    collect_profile(s, match.active && !match.stopped && match.baseline, match.start);
     match_frame(s);
     const int mode = port_config_performance_overlay();
     if (mode && now - last_view >= 200000) {
@@ -327,9 +347,9 @@ static void summary(char *out, size_t size, history *h)
         port_config_ambient_occlusion(), port_config_reflections());
 }
 
-static const char *save(history *h, const char *head)
+static const char *save(history *h, const char *head, const profile_recent_log *profile)
 {
-    const size_t capacity_bytes = 2048 + h->count * 224u;
+    const size_t capacity_bytes = 2048 + h->count * 224u + (profile ? pp_report_bytes : 0);
     char *file = (char *)malloc(capacity_bytes);
     if (!file) return "Not enough memory to save. Try Copy Last 30 Seconds.";
     size_t len = (size_t)snprintf(file, capacity_bytes,
@@ -346,6 +366,10 @@ static const char *save(history *h, const char *head)
             s->map, s->mode, s->interval, s->draw, s->begin, s->pipeline, s->submit, s->gpu, s->cpu, s->cpu_frames,
             s->pass ? s->pass : "", s->pass_us, s->pass_draws, s->process, s->window);
     }
+    if (profile && !append_recent(file, capacity_bytes, &len, profile, recent(h, h->count - 1)->end, recent(h, 0)->end)) {
+        free(file);
+        return "Could not prepare the profiling report.";
+    }
     const unsigned result = port_storage_data_write("performance.txt", file, (unsigned)len);
     free(file);
     if (result) return "Could not save performance.txt. Check free space or try Copy Last 30 Seconds.";
@@ -355,13 +379,16 @@ static const char *save(history *h, const char *head)
 PORT_MS_ABI const char *port_perf_export(int save_file)
 {
     if (!port_perf_enabled()) return "Turn on Performance Overlay, play for a few seconds, then try again.";
-    history *h = (history *)malloc(sizeof(history));
+    const int snapshot = save_file && port_profile_enabled();
+    history *h = (history *)malloc(sizeof(history) + (snapshot ? sizeof(profile_recent_log) : 0));
     if (!h) return "Not enough memory for a performance report.";
+    profile_recent_log *profile = snapshot ? (profile_recent_log *)(h + 1) : NULL;
     if (!enter()) {
         free(h);
         return "Performance data is busy. Try again.";
     }
     // Copy just the occupied parts of the ring while the producer is excluded.
+    if (profile) memcpy(profile, &recent_profile, sizeof(*profile));
     memcpy(h, &live, __builtin_offsetof(history, frames));
     const unsigned first = h->count < h->next ? h->next - h->count : 0;
     memcpy(h->frames + first, live.frames + first, (h->next - first) * sizeof(sample));
@@ -376,7 +403,7 @@ PORT_MS_ABI const char *port_perf_export(int save_file)
     if (h->count) {
         char text[PORT_CLIPBOARD_MAX];
         summary(text, sizeof(text), h);
-        message = save_file ? save(h, text) : port_clipboard_set(text)
+        message = save_file ? save(h, text, profile) : port_clipboard_set(text)
             ? "Performance summary copied. Paste it into your bug report."
             : "System clipboard unavailable. Use Save Last 30 Seconds instead.";
     }
