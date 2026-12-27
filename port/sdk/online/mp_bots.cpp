@@ -632,10 +632,8 @@ static const int *bot_league_lineup()
 
 static int bot_player_persona(const s_player_identifier &pid)
 {
-    if (port_is_virtual_bot_player_id(&pid)) {
-        const unsigned char *bytes = reinterpret_cast<const unsigned char *>(&pid);
-        return bytes[4] | (bytes[5] << 8);
-    }
+    if (port_is_virtual_bot_player_id(&pid))
+        return bot_persona_from_id(reinterpret_cast<const unsigned char *>(&pid));
     const int *lineup = bot_league_lineup();
     return lineup ? lineup[0] : -1;
 }

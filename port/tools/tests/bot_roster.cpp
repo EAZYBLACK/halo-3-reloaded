@@ -19,6 +19,8 @@ int main()
             assert(strcmp(p.name, k_bot_personas[j].name) != 0);
         const unsigned suffix = bot_profile_suffix(i + 1);
         assert(bot_profile_index(suffix) == i && !used[suffix & 2047]);
+        const unsigned char pid[8] = {0, 0, 0, 0, (unsigned char)i, (unsigned char)(i >> 8), 3, 9};
+        assert(bot_persona_from_id(pid) == i);
         used[suffix & 2047] = true;
         if (i < 150)
             assert(suffix == 0x8001u + i);
@@ -32,4 +34,24 @@ int main()
     assert(!bot_parse_lineup("1,2,3,4,5,1001", roster));
     assert(!bot_parse_lineup("1,2,3,4,5", roster));
     assert(!bot_parse_lineup("1,2,3,4,5,6,7", roster));
+
+    s_bot_target lobby[] = {{4, .25f}, {3, 1}, {2, .25f}, {6, .25f}};
+    const float expected[] = {3, 6, 2, 4, 3, 6};
+    for (int i = 0; i < 6; ++i)
+        assert(bot_match_target(lobby, 4, i).mean == expected[i]);
+    float distance[k_bot_roster_size];
+    for (float &d : distance) d = -1;
+    assert(bot_nearest_persona(distance, 0) == -1);
+    for (float &d : distance) d = 3;
+    assert(bot_nearest_persona(distance, 999) == 999);
+    distance[0] = -1; // occupied
+    distance[999] = .05f;
+    distance[632] = .15f;
+    assert(bot_nearest_persona(distance, 0) == 632);
+    assert(bot_nearest_persona(distance, 999) == 999);
+    for (int i = 1; i <= 20; ++i) distance[i] = (21 - i) * .001f;
+    for (int i = 0; i < 25; ++i) {
+        const int pick = bot_nearest_persona(distance, i);
+        assert(pick >= 9 && pick <= 20);
+    }
 }
