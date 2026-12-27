@@ -32,7 +32,8 @@ PORT_MS_ABI const port_settings_category *port_settings_categories(int *count);
 
 #define PORT_SETTINGS_PANE_ID 0x72000000
 enum { PORT_SETTINGS_KIND_COLUMN = 0x73000000, PORT_SETTINGS_ARG_COLUMN, PORT_SETTINGS_ENABLED_COLUMN };
-enum { PORT_ROW_SETTING, PORT_ROW_BINDING, PORT_ROW_RESET, PORT_ROW_PERF_COPY, PORT_ROW_PERF_SAVE };
+enum { PORT_ROW_SETTING, PORT_ROW_BINDING, PORT_ROW_RESET, PORT_ROW_PERF_COPY, PORT_ROW_PERF_SAVE,
+       PORT_ROW_MATCH_COPY, PORT_ROW_MATCH_SAVE };
 typedef struct {
     int id, arg, enabled;
     char text[64], detail[96], hint[256];
@@ -55,7 +56,7 @@ PORT_MS_ABI int port_settings_kbm_category(void);
 PORT_MS_ABI int port_settings_listed_count(void);
 // The keyboard map's view of the bindings (port/sdk/input/kbm_bindings.h codes): every action's two inputs
 // (`out`: PORT_SETTINGS_ACTIONS x 2), an input's and an action's names, and whether an action is fixed (Pause).
-#define PORT_SETTINGS_ACTIONS 26
+#define PORT_SETTINGS_ACTIONS 28
 PORT_MS_ABI void port_settings_binding_codes(unsigned char *out);
 PORT_MS_ABI const char *port_settings_code_label(int code);
 PORT_MS_ABI const char *port_settings_action_label(int action);

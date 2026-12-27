@@ -91,6 +91,10 @@
 #include "render/views/player_view_types.h"
 #include "camera/observer_globals_types.h"
 #include "interface/chud/chud_motion_sensor.h"
+#if !defined(_XBOX) || defined(__clang__)
+#include "networking/text_chat.h"
+#include "../../port/sdk/runtime/port_config.h"
+#endif
 #include "cseries/crt_xdk.h"
 #include "rasterizer/rasterizer_resource_definitions.h"
 #include "sound/game_sound_types.h"
@@ -3940,6 +3944,51 @@ void c_chud_messaging_manager::draw(long user_index)
     }
 }
 
+#if !defined(_XBOX) || defined(__clang__)
+// The text chat's rows, drawn as the messages above are (their font, colours, anchor and row height), upwards from
+// where a full list of those ends.
+void chud_draw_text_chat(long user_index)
+{
+    const unsigned long color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 2);
+    s_text_chat_view view;
+    if (!text_chat_get_view(&view) || view.scoreboard) // the overlay draws it beside the scoreboard
+        return;
+    bool drawn = false;
+    const float offset_scale = g_chud_draw_globals.current_curvature_info->message_height;
+    const float size = port_config_text_chat_size();
+    const float height_scale = g_chud_draw_globals.current_curvature_info->message_scale * size;
+    const float row_height = (offset_scale < 0.0f ? -offset_scale : offset_scale) * size;
+    const float base = offset_scale < 0.0f ? offset_scale * k_normal_message_count : 0.0f;
+    const float top = -g_chud_draw_globals.current_curvature_info->message_anchor_vertical_offset * g_chud_draw_globals.virtual_height;
+    s_widget_geometry geometry;
+    geometry.texture_reference = NONE;
+    for (long index = 0; index < view.count; index++)
+    {
+        const s_text_chat_line *line = &view.lines[index];
+        if (base - (float)(index + 1) * row_height < top) // no room: a small split-screen view
+            break;
+        if (!chud_build_text_geometry(&geometry, line->text, _full_screen_hud_message_font, true, 1.0f, 0))
+            continue;
+        real_matrix4x3 basis;
+        chud_draw_directional_anchor(user_index, 0, _chud_widget_anchor_messages, &basis);
+        s_chud_render_data render_data;
+        chud_build_custom_render_data(&render_data, 2);
+        // the shader's colour is output 0, and output 1 as far as scalar b says: not at all
+        chud_expand_pixel32(color, &render_data.chud_color_outputs[0]);
+        render_data.chud_color_outputs[1] = render_data.chud_color_outputs[0];
+        render_data.chud_scalar_output_abcd.j = 0.0f;
+        render_data.chud_scalar_output_ef.l *= line->alpha;
+        chud_draw_compute_geometry_common_internal(&geometry, 0.0f, 0.5f, 0.0f, base - ((float)index + 0.5f) * row_height,
+            height_scale, height_scale);
+        if (chud_apply_render_data(&render_data, false))
+        {
+            chud_draw_widget_geometry(&geometry, &basis, false, false);
+            drawn = true;
+        }
+    }
+    text_chat_hud_drawn(color, drawn);
+}
+#endif
 
 static __forceinline real_rectangle2d *chud_draw_scale_rectangle(const real_rectangle2d *rectangle, float scale, real_rectangle2d *result)
 {

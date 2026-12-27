@@ -32,8 +32,8 @@ Choose **Menu → Profiles → Repair profile** and select your gamertag. Halo R
 
 ### What you need
 
-- **Windows 10 or 11** (64-bit), **64-bit Linux**, or **macOS 14.4 or later**
-- **Graphics:** Linux requires Vulkan 1.3. Vulkan 1.3 is recommended on Windows, where Direct3D 11 and 12 are also available for testing. The Mac app includes MoltenVK for rendering through Metal.
+- **Windows Vista SP2 or later** (64-bit), **64-bit Linux**, or **macOS 14.4 or later**
+- **Graphics:** Linux requires Vulkan 1.2 (better with 1.3). An OpenGL option is also available for testing. Vulkan 1.3 is recommended on Windows, where Direct3D 10, 11 and 12 are also available for testing. The Mac app includes MoltenVK for rendering through Metal.
 - **Your Halo 3 disc image**: a `.iso` file, or a folder with the disc's files in it
 - **About 12 GB** of free space
 - *Optional:* the **Halo 3: ODST Disc 2** `.iso`. It adds the 13 extra multiplayer maps, which many online playlists need, and the Mythic main menu.
@@ -116,25 +116,49 @@ When reporting a problem, include your Windows version, beta build, which option
 - **Steam Deck and other controllers** can use **Settings → Controls → Guide Shortcut** if the system takes the Guide button. Turn on **Back + Start**, then hold Back and press Start to open the in-game Guide. The shortcut is off by default. Select **Quit to Desktop** in the Guide to exit using only the controller.
 - **Keyboard and mouse** are fully supported, and every key can be changed.
 - **Settings:** press **F1** (or Start) and open **Settings** for graphics, controls and audio.
-**Beta builds share logs by default.** **Game Diagnostics** is set to **Share** and **Bot Training Telemetry** to **Full Recording**, and a message tells you the first time you sign in. To opt out, open **Settings > Privacy** and set either one to **Off**. Your choice is kept when you update. If you had already turned Bot Training Telemetry off since beta.9, both stay off. Stable builds keep Game Diagnostics off and send match summaries only, unless you choose otherwise.
+
+**Beta and dev builds share diagnostics and bot recordings by default. Stable builds default to both off.** The first time you sign in with automatic sharing, the game displays a notice. Open **Settings → Privacy** to change **Game Diagnostics** and **Bot Training Telemetry** separately. To stop both uploads, set both to **Off**. Your explicit choices carry across updates and build changes.
 
 After eligible signed-in matches, summaries include match details, combat statistics, map positions and routes. Hosts also report bot navigation outcomes, including failed crossings, landing times and recovery attempts. The server links reports using a stable player hash and adds skill information. These reports help improve bot behaviour. **Full Recording** also shares match playback. **Game Diagnostics** shares numeric crash, hardware, timing, network and gameplay events, with no names, chat or voice.
 
-- **Windows renderer:** In the launcher, open **Display** and select **Renderer**. **Auto** tries Vulkan first. Direct3D 12 and Direct3D 11 are experimental. Allow several minutes for shader setup on first use, especially on Direct3D 11. Both may stutter when you first encounter an effect or load a map. Return to Vulkan if performance is worse.
+- **Windows renderer:** In the launcher, open **Display** and select **Renderer**. **Auto** tries Vulkan first. Direct3D 12, Direct3D 11, Direct3D 10 and OpenGL are experimental; Direct3D 10 is for graphics cards without Direct3D 11. Allow several minutes for shader setup on first use, especially on Direct3D 11 and 10. They may stutter when you first encounter an effect or load a map. Return to Vulkan if performance is worse.
 - **Frame pacing** can be adjusted under **Settings → Display**. VSync Auto waits for the display only at 30 FPS. On Windows, choose **VSync On** and match **FPS Cap** to your monitor's refresh rate to let the display pace the game. A 60 FPS cap also matches a 59.94 Hz display. With VSync Off the game uses its own timer.
 - **G-SYNC and FreeSync:** first turn on variable refresh in your monitor's menu and your graphics driver, and set **Window Mode** to **Fullscreen**. Then turn on **Settings → Display → Variable Refresh**. The game shows each frame as soon as it is ready and stays just below your display's refresh rate (138 FPS at 144 Hz), or at your **FPS Cap** if that is lower. The game's fullscreen is a borderless window, so if G-SYNC doesn't start, choose the windowed and full screen option for it in NVIDIA Control Panel. If you see tearing, also set **VSync** to **On**. On Linux, set **FPS Cap** a few frames below your refresh rate yourself. The setting is off by default. It does nothing at a 30 FPS cap, and it can lower the frame rate on a slow processor.
 
 ### Reporting a frame drop
 
-Within 30 seconds of a stutter, press **F1** or **Start** and open **Settings → Display**. Choose **Copy Performance Summary** to paste into a bug report, or **Save Performance Report** to attach `performance.txt`. The game shows where it saved the file. Each save replaces the previous report. Include what you were doing and where you were on the map.
+After a multiplayer match, press **F1** or **Start** and open **Settings → Display**. Choose **Copy Last Match Summary** to paste the numbers into a bug report, or **Save Last Match Report** to attach `performance-match.txt`. The report includes CPU and GPU timings over the match, when the worst frame happened and when the game used the most CPU. Mention what you were doing and where you were on the map.
 
-**Performance Overlay** defaults to **Off**. Choose **FPS**, **Frame Graph** for the last five seconds, or **Detailed** for draw thread CPU time and GPU time. Missing timings appear as **n/a**. The game keeps up to 30 seconds of timings in memory while the overlay or **Game Diagnostics** is on. If both were off, enable the overlay before trying to reproduce the drop.
+**Settings → Display → Performance Profiling** records detailed reports locally. It defaults to **On** for beta and dev when Game Diagnostics is enabled and **Off** on stable. You can switch profiling on or off independently and leave the overlay hidden. Profiling may lower FPS. To share a report, choose **Save Last Match Report** and attach the file yourself.
 
-The summary includes the game version, hardware, display settings, map ID and timings. The file also includes individual frames. You decide whether to share either one. The separate **Settings → Privacy** options still apply to automatic diagnostics.
+Profiling adds game thread and subsystem CPU times, waits, scene counts, available system readings and GPU work for the slowest frames. The full details are in the file. **Copy Last Match Summary** gives a short overview. [How to interpret the readings](port/tools/PERFORMANCE.md)
+
+The game keeps one recorded multiplayer match locally in `performance-last-match.txt` when you leave the map. You can return to the lobby or restart before exporting. Save it before finishing another recorded match if you want to keep it. Turning on profiling partway through a game only captures the remaining action. A crash before leaving the map can lose the current report.
+
+With profiling off, **Performance Overlay** or **Settings → Privacy → Game Diagnostics** still enables basic timing reports. Turn all three off to stop recording and discard the unfinished capture.
+
+For individual frames in any mode, use **Copy Last 30 Seconds** or **Save Last 30 Seconds** soon after the drop. This window includes menus. Saving writes `performance.txt`. Each export replaces its own previous file and shows the location.
+
+**Performance Overlay** defaults to **Off**. Choose **FPS**, **Frame Graph** for the last five seconds, or **Detailed**. CPU shows how much of your computer's total CPU capacity the game used. Draw shows CPU time on the rendering thread. GPU shows measured GPU time. Missing timings appear as **n/a**.
+
+Reports include the game version, hardware, display settings, map ID and timings. You decide whether to share these files. The separate **Settings → Privacy** options still apply to automatic diagnostics.
 
 ### Multiplayer colours
 
 With Extended Colors enabled, Black and Zombie are shared with updated players in lobbies and games. Older players and compact session previews use Jet Black and White as fallbacks. A player can see the new colours without turning on the extended picker.
+
+### Local Match History
+
+Turn on **Settings > Gameplay / HUD > Local Match History** (`service_record = 1` under `[network]` in `halo3.ini`) to keep a history of every game you play on this PC: on Halo 3 Online, on a private server or offline. Each multiplayer game a signed-in player finishes is saved to `service-record/games` in your data folder. Open `service-record/index.html` in any browser, straight from disk: it needs no web server and no internet connection. Refresh it after a game to see that game.
+
+- **Career Stats** is laid out like the Bungie.net page. It shows Ranked and Social kills, deaths, assists and K/D, Tool of Destruction (kills, deaths or headshots by weapon) and the Medal Chest with each medal's count per game. You can filter by map and gametype.
+- **Matchmaking History** and **Custom Game History** list every game, newest first, 25 to a page. Select a game to see its carnage report.
+- **Ranked** and **Social** count games from Halo 3's matchmaking playlists, ranked or not. Every other game is a **Custom Game**, counted as Social unless you clear **Count Custom Games as Social**.
+- It has no **EXP, rank or skill**. Those are on [Records](https://haloreloaded.net/records), from Halo 3 Online.
+
+Map pictures are copied once from each map's own thumbnail into `service-record/maps`. Bots are listed in carnage reports but have no record of their own.
+
+The game keeps running totals and the game list in `service-record/data`, so recording a game, and opening the page, take as long after 100,000 games as after one. The files in `service-record/games` are the record itself: everything in `service-record/data` is made again from them when it is missing or out of date (after an update, for example), which takes about two seconds for 100,000 games.
 
 ### Graphics and crash logs
 
@@ -148,7 +172,7 @@ On Windows and Linux, some Vulkan devices have fewer sampler slots than the stan
 
 To share a key or mouse button, open **Start Menu → Settings → Game Controls → Keyboard & Mouse** and assign the same input to **Zoom** and **Vehicle Boost**. It zooms on foot or when using a passenger weapon and boosts when driving. The default bindings stay the same.
 
-Select **Reset PC Defaults** twice to confirm, or move off the row to cancel. This keeps your keyboard and mouse bindings and any Bot Training Telemetry opt-out.
+Select **Reset PC Defaults** twice to confirm, or move off the row to cancel. This keeps your keyboard and mouse bindings, privacy choices and Performance Profiling setting.
 
 ### Xbox 360 saves
 
@@ -159,6 +183,12 @@ Start the game and sign in to import Forge maps, game variants and screenshots. 
 ### Xbox 360 Forge maps
 
 Put an original Xbox 360 Halo 3 `usermap…` save or a plain Forge `.blf` in **`forge/` inside your Halo 3 data folder**, then restart and choose the variant in Forge or Custom Games. The game extracts a `.blf` beside the original save automatically. Install its base map first. **Save As** creates a single big-endian `.blf` you can share. See [Forge map locations and formats](MODDING.md#xbox-360-forge-maps).
+
+### Lobby playlists
+
+Open **Start Menu > Settings > Gameplay / HUD > Lobby Playlists** and turn it on to play matchmaking-style playlists in a Custom Games lobby you host, offline and against the lobby's bots. The lobby then has a **Playlist** row above **Start Game**. Press **A** on it to step through **Off** and each playlist. The playlist it shows picks the game type and map, as Halo 3's matchmaking playlists did. Click the **left stick** (or press **F2**) for another game from it straight away, as the line under the lobby's privacy status says. After each game, the next one is picked when you return to the lobby. Choose **Off** to stop. Your bots and every other lobby setting stay as you set them. Games played from a playlist are Custom Games like any other.
+
+The playlists are in **`playlists.ini` in your Halo 3 data folder**. It is created the first time you use the row, with Halo 3's **Social** playlists and **MLG**: Social Slayer, Rumble Pit, Social Skirmish, MLG, Social (a mix of the three Social playlists) and MLG FFA. They use only the game's own game types, the Custom Games presets and the installed maps, so they work straight away. The maps of the ODST Disc 2 are passed over when it is not installed. The row lists the playlists in the file's order, the file is read again each time the row changes, and its comments describe the format. A playlist can also name your own game types and map variants, such as the MLG v8 ones once they have been imported (see [Xbox 360 saves](#xbox-360-saves)), or point to a playlist folder of the Halo 3 matchmaking archives (`Gametypes/<name>/` and `Maps/<name>/`, each holding an Xbox 360 package). It can also mix several playlists. If a game cannot be loaded, the reason is written to `halo3.log`.
 
 ### Offline map mods
 
@@ -252,7 +282,7 @@ Most settings are in-game under **Start Menu → Settings** and saved to `halo3.
 | --- | --- |
 | `--iso PATH` / `--disc PATH` | Retail `.iso` (XGD2/Redump, XGD3, raw XISO) or extracted disc folder (`HALO3_DISC`) |
 | `--data PATH` | Saves, profiles, `dlc/` and caches (`%LOCALAPPDATA%\halo3` on Windows, `~/.local/share/halo3` on Linux) |
-| `--renderer auto\|vulkan\|d3d12\|d3d11` | Renderer (Windows) |
+| `--renderer auto\|vulkan\|d3d12\|d3d11\|d3d10\|opengl` | Renderer (Windows) |
 | `--res WxH`, `--window-mode windowed\|borderless\|fullscreen`, `--fps N` | Display |
 | `--players 1..4`, `--coop-4p` | Local split-screen and 4-player Campaign co-op |
 | `--live URL`, `--lan` | Online server address, or System Link LAN |

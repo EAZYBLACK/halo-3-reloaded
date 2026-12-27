@@ -77,6 +77,9 @@ struct s_resolve_point {
 
 
 #include "rasterizer/xenon/rasterizer_tiling_settings_types.h"
+#if !defined(_XBOX) || defined(__clang__)
+#include "render/splitscreen_layout_setting.h"
+#endif
 
 
 
@@ -547,6 +550,13 @@ static const s_rasterizer_tiling_settings k_rasterizer_render_targets_tiling_set
 static s_rasterizer_tiling_settings g_rasterizer_render_targets_scaled_tiling_settings[6];
 static bool g_rasterizer_render_targets_tiling_settings_scaled;
 
+static bool g_rasterizer_render_targets_side_by_side;
+
+extern "C" bool rasterizer_render_targets_side_by_side(void)
+{
+    return g_rasterizer_render_targets_side_by_side;
+}
+
 static __forceinline long rasterizer_render_targets_scale_length(long length, long size, long authored)
 {
     return (length * size + authored / 2) / authored;
@@ -580,6 +590,17 @@ extern "C" void rasterizer_render_targets_update_tiling_settings(void)
                     scaled->k_tiling_resolution_y = rect->y2 - rect->y1;
             }
         }
+    }
+    // Side-by-side views (render/splitscreen_layout_setting.h): view type 3 is half the width, not multisampled.
+    g_rasterizer_render_targets_side_by_side = width != 1152 || height != 640 || splitscreen_side_by_side_wanted();
+    if (g_rasterizer_render_targets_side_by_side)
+    {
+        s_rasterizer_tiling_settings *side_by_side = &g_rasterizer_render_targets_scaled_tiling_settings[c_rasterizer::_tiling_config_864x320_2xmsaa];
+        side_by_side->k_render_resolution_x = side_by_side->k_tiling_resolution_x = width / 2;
+        side_by_side->k_render_resolution_y = side_by_side->k_tiling_resolution_y = height;
+        side_by_side->k_multisample_type = 0;
+        side_by_side->k_tiling_rectangles[0].x2 = width / 2;
+        side_by_side->k_tiling_rectangles[0].y2 = height;
     }
     g_rasterizer_render_targets_tiling_settings_scaled = true;
 }
@@ -709,11 +730,13 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
         tiling_configuration = index % 6;
         index = index / 6;
     }
+#if !defined(_XBOX) || defined(__clang__)
+    float screen_width = (float)c_rasterizer::render_globals.k_render_resolution_x;
+    float screen_height = (float)c_rasterizer::render_globals.k_render_resolution_y;
+#endif
     if (flags & _specialization_screen_res)
     {
 #if !defined(_XBOX) || defined(__clang__)
-        float screen_width = (float)c_rasterizer::render_globals.k_render_resolution_x;
-        float screen_height = (float)c_rasterizer::render_globals.k_render_resolution_y;
         if (surface >= c_rasterizer::_surface_aux_small && surface <= c_rasterizer::_surface_aux_mini_8_x_3_half_height && screen_height > 640.0f)
         {
             // PC port (from Summer's halo-3 v0.11.3): the bloom and auto-exposure pyramid (small to mini) stays at the
@@ -735,6 +758,38 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
     {
         rasterizer_render_targets_screen_size(surface, description);
     }
+#if !defined(_XBOX) || defined(__clang__)
+    // Side-by-side views (render/splitscreen_layout_setting.h): view type 3's targets are the full-screen view's, at
+    // half the width: the depth's 4x view (6), the bloom pyramid's (29, 33, 37, 41) and the views' own (61, 62), which
+    // k_render_surface_group_descriptions gives for a view 3/4 as wide and half as high, and level 3 of the others.
+    if (g_rasterizer_render_targets_side_by_side)
+    {
+        switch (surface)
+        {
+        case c_rasterizer::_surface_depth_stencil_tron_edram_8x3:
+            description->m_texture_width = description->surface_width = c_rasterizer::render_globals.k_render_resolution_x / 4;
+            description->m_texture_height = description->surface_height = c_rasterizer::render_globals.k_render_resolution_y / 2;
+            break;
+        case c_rasterizer::_surface_aux_star_8_x_3_half_height:
+        case c_rasterizer::_surface_aux_small_8_x_3_half_height:
+        case c_rasterizer::_surface_aux_tiny_8_x_3_half_height:
+        case c_rasterizer::_surface_aux_mini_8_x_3_half_height:
+        case c_rasterizer::_surface_splitscreen_8_x_3_half_height_0:
+        case c_rasterizer::_surface_splitscreen_8_x_3_half_height_1:
+            description->surface_width = rasterizer_render_targets_scaled_size(group_description->surface_width_param * 1.5f, screen_width);
+            description->surface_height = rasterizer_render_targets_scaled_size(group_description->surface_height_param * 0.5f, screen_height);
+            description->m_texture_width = rasterizer_render_targets_scaled_size(group_description->m_texture_width_param * 1.5f, screen_width);
+            description->m_texture_height = rasterizer_render_targets_scaled_size(group_description->m_texture_height_param * 0.5f, screen_height);
+            break;
+        }
+    }
+    if (g_rasterizer_render_targets_side_by_side && (flags & _specialization_splitscreen_res) && level == c_rasterizer::_res_8_x_3_half_height)
+    {
+        description->surface_width = (long)description->surface_width / 2;
+        description->m_texture_width = description->m_texture_width / 2;
+        level = c_rasterizer::_res_default;
+    }
+#endif
     if (surface == c_rasterizer::_surface_depth_stencil_multisample || surface == c_rasterizer::_surface_distortion)
     {
         switch (level)

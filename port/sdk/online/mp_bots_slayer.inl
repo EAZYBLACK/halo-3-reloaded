@@ -17,7 +17,7 @@ struct s_slayer_table {
 
 static const s_slayer_table *slayer_table(long engine, long map, unsigned long layout, bool teams)
 {
-    if (engine == _game_engine_slayer) {
+    if (engine == _game_engine_type_slayer) {
         for (const auto &t : k_slayer_tables)
             if (t.map == map && t.layout == layout && t.teams == (int)teams)
                 return &t;

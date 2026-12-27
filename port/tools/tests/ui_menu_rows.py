@@ -103,7 +103,8 @@ source += lobby[a:lobby.index("\n#endif", a)]
 a = lists.index("bool c_gui_list_widget::set_focused_item_index(")
 source += lists[a:lists.index("\n}", a)+2]
 source += r"""
-void check(std::initializer_list<float> offsets, float scale, bool extra) {
+// apart_pitch: the expected pitch of the rows above a last row set apart (which keeps its place), 0 with none.
+void check(std::initializer_list<float> offsets, float scale, bool extra, float apart_pitch = 0, bool below = false) {
     c_gui_list_widget list;
     c_gui_list_item_widget rows[8];
     s_list_item_widget_block blocks[8];
@@ -116,16 +117,18 @@ void check(std::initializer_list<float> offsets, float scale, bool extra) {
     }
     list.m_definition.list_items = {n, blocks};
     list.data.count = n + extra;
-    fit_extra_menu_option(&list);
-    fit_extra_menu_option(&list); // no duplicate on a repeated request
+    fit_extra_menu_option(&list, below);
+    fit_extra_menu_option(&list, below); // no duplicate on a repeated request
     CHECK(list.get_item_count(true) == list.data.count);
     CHECK(list.set_focused_item_index(list.data.count-1, false));
     CHECK(list.m_scroll_position == 0);
     CHECK(list.set_focused_item_index(0, false));
     CHECK(list.m_scroll_position == 0);
-    const float end = blocks[n-1].y + 25;
-    const float pitch = (end - blocks[0].y) / list.data.count;
-    const float inset = extra ? max(0.f, (pitch - 25) * .5f) : 0.f;
+    const bool apart = extra && apart_pitch > 0;
+    const float step = blocks[n-1].y - blocks[n-2].y;
+    const float end = blocks[n-1].y + 25 + (extra && below ? step : 0.f);
+    const float pitch = apart ? apart_pitch : (end - blocks[0].y) / list.data.count;
+    const float inset = extra && !below ? max(0.f, (pitch - 25) * .5f) : 0.f;
     float prev = blocks[0].y;
     long i = 0;
     for (auto *c = list.child; c; c = c->next, ++i) {
@@ -135,7 +138,10 @@ void check(std::initializer_list<float> offsets, float scale, bool extra) {
         CHECK(row->index == i);
         CHECK(bar.authored_bounds.y0 >= prev - 0.001f);
         CHECK(bar.authored_bounds.y1 > bar.authored_bounds.y0);
-        const float top = extra ? blocks[0].y + i*pitch + inset : blocks[i].y;
+        const float top = extra && below ? (i < n ? blocks[i].y : blocks[n-1].y + step)
+                        : apart && i == n ? blocks[n-1].y : extra ? blocks[0].y + i*pitch + inset : blocks[i].y;
+        if (apart && i == n) // the rows above end clear of the gap over Start Game (from 103, 6 above it)
+            CHECK(prev <= blocks[n-1].y - 6 + 0.001f);
         CHECK(std::fabs(bar.authored_bounds.y0 - top) < 0.001f);
         CHECK(std::fabs(bar.current_bounds.y0-bar.authored_bounds.y0*scale) < 0.001f);
         CHECK(std::fabs(bar.current_bounds.y1-bar.authored_bounds.y1*scale) < 0.001f);
@@ -144,14 +150,14 @@ void check(std::initializer_list<float> offsets, float scale, bool extra) {
                          (bar.current_bounds.y0+bar.current_bounds.y1)*0.5f) < 0.001f);
         prev = bar.authored_bounds.y1;
     }
-    CHECK(std::fabs(prev - (end - inset)) < 0.001f);
+    CHECK(std::fabs(prev - (apart ? end : end - inset)) < 0.001f);
 }
 int main() {
     for (float scale : {0.75f, 1.f, 1.5f, 2.f, 2.25f})
         for (bool extra : {false, true}) {
-            check({-32,0,25,50,75,100}, scale, extra); // main menu
-            check({0,26,52,109}, scale, extra);         // matchmaking
-            check({0,26,52,78,109}, scale, extra);      // campaign
+            check({-32,0,25,50,75,100}, scale, extra, 0, true); // main menu, Quit below
+            check({0,26,52,109}, scale, extra, 103.f/4);    // matchmaking: Start Game set apart
+            check({0,26,52,78,109}, scale, extra, 103.f/5); // campaign and Custom Games: Start Game set apart
         }
 }
 """

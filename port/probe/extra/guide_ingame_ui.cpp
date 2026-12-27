@@ -60,6 +60,7 @@
 #include "text/draw_string_types.h"
 #include "text/font_cache_types.h"
 #include "game/game_globals.h"
+#include "networking/text_chat.h"
 #include "tag_files/tag_groups.h"
 #include "cache/cache_file_tag_resource_runtime_interface.h"
 #include "cache/tag_resource_cache_thread_lock.h"
@@ -2587,38 +2588,178 @@ void draw_controls_map(s_frame *frame, const controls_map_view &view, int hover)
     frame->alpha = frame_alpha;
 }
 
+// ---- the text chat where the HUD does not draw it (networking/text_chat.h) ----
+
+const float k_chat_x = 75.0f;
+const float k_chat_width = 520.0f;
+const float k_chat_top = 60.0f;
+const float k_chat_bottom_game = 442.0f; // where the HUD's own rows end (its safe area and message anchor, full screen)
+const float k_chat_right_game = 915.0f;
+const float k_chat_right_scoreboard = 330.0f; // before the scoreboard with its rounds column and talking icons
+// A lobby (the screens' own bounds): its menu ends at 542, its roster starts at 753 with the party bars.
+const float k_chat_x_lobby = 558.0f;
+const float k_chat_right_lobby = k_authored_width - k_chat_x; // under the roster
+const float k_chat_right_lobby_full = 745.0f;                 // beside it
+const float k_chat_bottom_lobby = 572.0f;                     // over the lobby's status line and button legend
+const float k_lobby_roster_top = 64.0f;
+const float k_lobby_roster_row = 32.0f;
+const float k_lobby_roster_end = 16.0f; // the last row's text hangs under it
+const long k_chat_least_rows = 5;
+
+// How much of `text` a row `width` wide takes: up to its last space when it does not fit.
+static long chat_row_length(const s_frame *frame, const wchar_t *text, float width)
+{
+    wchar_t row[k_text_chat_line_length + 1];
+    wide_copy(row, k_text_chat_line_length + 1, text);
+    const long length = wide_length(row);
+    if (text_width(frame, row, k_font_small) <= width)
+        return length;
+    long low = 1, high = length - 1;
+    while (low < high) { // the longest that fits
+        const long middle = (low + high + 1) / 2;
+        wide_copy(row, middle + 1, text);
+        if (text_width(frame, row, k_font_small) <= width)
+            low = middle;
+        else
+            high = middle - 1;
+    }
+    for (long i = low; i > low / 2; i--)
+        if (text[i] == ' ')
+            return i;
+    return low;
+}
+
+// Upwards: the line being typed, or in a lobby the key that opens one, then what was said. In a game the rows have the
+// HUD's colour, in a lobby the menus'. It keeps to where neither the lobby's menu and roster nor the scoreboard is.
+static void draw_text_chat(const s_frame *whole, const s_text_chat_view &view, unsigned long color)
+{
+    unsigned long self_color = color;
+    const float size = port_config_text_chat_size();
+    float left = k_chat_x, right = view.scoreboard ? k_chat_right_scoreboard : k_chat_right_game;
+    float top = k_chat_top, bottom = k_chat_bottom_game;
+    if (view.lobby) {
+        left = k_chat_x_lobby;
+        right = k_chat_right_lobby;
+        bottom = k_chat_bottom_lobby;
+        top = k_lobby_roster_top + k_lobby_roster_row * (float)view.roster_rows + k_lobby_roster_end;
+        // a long roster, or the friends listed under it
+        if (port_config_lobby_friends() > 0 || bottom - top < k_line_small * size * (float)k_chat_least_rows) {
+            right = k_chat_right_lobby_full;
+            top = k_chat_top;
+        }
+        self_color = k_hilite;
+        color = k_white;
+    }
+    // at its size, about its bottom left corner
+    s_frame scaled = *whole;
+    s_frame *frame = &scaled;
+    frame->scale *= size;
+    frame->text_scale *= size;
+    frame->x += left * (whole->scale - frame->scale);
+    frame->y += bottom * (whole->scale - frame->scale);
+    const float x0 = left, x1 = left + (right - left) / size;
+    const float panel_x1 = x1 < x0 + k_chat_width ? x1 : x0 + k_chat_width;
+    const float y_top = bottom - (bottom - top) / size;
+    float y1 = bottom;
+    if (view.lobby && !view.typing) {
+        unsigned char codes[PORT_SETTINGS_ACTIONS * 2];
+        port_settings_binding_codes(codes);
+        const int code = codes[PORT_KBM_CHAT_ALL * 2];
+        const char *label = code != PORT_KBM_NONE ? port_settings_code_label(code) : NULL;
+        if (label != NULL && label[0] != 0) {
+            wchar_t key[32];
+            to_wide(label, key, 32, true);
+            frame->alpha = view.opacity;
+            const float width = text_width(frame, key, k_font_small);
+            text(frame, key, k_font_small, x0, y1 - k_line_small, x0 + width + 4.0f, y1, k_hilite,
+                 _text_justification_left, false);
+            text(frame, L"Chat", k_font_small, x0 + width + 10.0f, y1 - k_line_small, x1, y1, k_ice,
+                 _text_justification_left, false);
+        }
+        y1 -= k_line_small;
+    }
+    for (long i = 0; i < view.count; i++) {
+        const s_text_chat_line &line = view.lines[i];
+        const bool entry = view.typing && i == 0;
+        // the rows it takes in this width
+        long starts[k_text_chat_line_length + 1];
+        long rows = 0, length = 0;
+        while (line.text[length] != 0 && rows < k_text_chat_line_length) {
+            starts[rows++] = length;
+            length += chat_row_length(frame, line.text + length, x1 - x0 - 8.0f);
+            while (line.text[length] == ' ')
+                length++;
+        }
+        starts[rows] = length;
+        const float y0 = y1 - k_line_small * (float)rows - (entry ? 6.0f : 0.0f);
+        if (y0 < y_top)
+            break;
+        frame->alpha = line.alpha * view.opacity;
+        if (entry) {
+            fill(frame, x0 - 8.0f, y0, panel_x1, y1, k_field);
+            outline(frame, x0 - 8.0f, y0, panel_x1, y1, k_field_border);
+        } else {
+            fill_horizontal(frame, x0 - 8.0f, y0, panel_x1, y1, k_footer, k_footer & 0x00ffffff);
+        }
+        for (long row = 0; row < rows; row++) {
+            wchar_t part[k_text_chat_line_length + 1];
+            wide_copy(part, starts[row + 1] - starts[row] + 1, line.text + starts[row]);
+            const float y = y0 + (entry ? 3.0f : 0.0f) + k_line_small * (float)row;
+            text(frame, part, k_font_small, x0, y, x1, y + k_line_small,
+                 line.note ? k_dim : (line.self ? self_color : color) | 0xff000000, _text_justification_left, false);
+        }
+        y1 = entry ? y0 - 4.0f : y0;
+    }
+}
+
+// Leave room for the units even when a slow frame adds digits to a timing.
+static void performance_line(s_frame frame, const char *value, float left, float right)
+{
+    wchar_t line[80];
+    to_wide(value, line, 80, false);
+    const float width = text_width(&frame, line, k_font_small);
+    const float available = right - left - 6.0f;
+    if (width > available)
+        frame.text_scale *= available / width;
+    text(&frame, line, k_font_small, left, 0, right, 25, k_white, _text_justification_left, false);
+}
+
 // One overlay per display. Use the same projection and state restoration as
 // the Guide, with independent opacity and no input or simulation callbacks.
 static void draw_performance(s_frame frame, const port_perf_view &view, int mode)
 {
     frame.alpha = 1.0f;
-    frame.x = frame.y = 0.0f;
     const bool graph = mode >= PORT_PERF_GRAPH;
     const bool detail = mode == PORT_PERF_DETAILED;
-    const float right = graph ? 282.0f : 108.0f;
-    fill(&frame, 10, 8, right, detail ? 94 : graph ? 72 : 34, 0xbf08131f);
-    wchar_t line[80];
-    to_wide(view.headline, line, 80, false);
-    text(&frame, line, k_font_small, 18, 10, right - 3, 35, k_white, _text_justification_left, false);
+    // Stay in the margin above the grenade count, shields and menu headers.
+    const float column = 3.0f, graph_left = 322.0f, graph_bottom = 22.0f;
+    const float graph_right = graph_left + column * PORT_PERF_BINS;
+    const float right = !graph ? 98.0f : graph_right + (detail ? 348.0f : 8.0f);
+    frame.x = graph ? (frame.width - right * frame.scale) * 0.5f : 0.0f;
+    frame.y = 0.0f;
+    fill(&frame, 0, 0, right, 25, 0xbf08131f);
+    performance_line(frame, view.headline, 8, graph ? graph_left - 4 : right - 4);
+    if (detail)
+        performance_line(frame, view.detail, graph_right + 12, right - 4);
     if (!graph || !frame.white.valid() || !view.ceiling_us) return;
 
     // One batch for the history. Each column retains its worst frame so a
     // single hitch is still visible several seconds later.
     static rasterizer_vertex_screen vertices[PORT_PERF_BINS * 6];
     long count = 0;
-    const float scale = 32.0f / view.ceiling_us;
+    const float scale = 19.0f / view.ceiling_us;
     for (int i = 0; i < PORT_PERF_BINS; ++i) {
         const unsigned us = view.peaks[i];
         if (!us) continue;
         const float height = us * scale;
-        const float left = fx(&frame, 18.0f + i * 4.0f);
-        const float top = fy(&frame, 66.0f - (height < 1 ? 1 : height));
+        const float left = fx(&frame, graph_left + i * column);
+        const float top = fy(&frame, graph_bottom - (height < 1 ? 1 : height));
         const unsigned long color = ui_fill_color(view.target_us && us > view.target_us * 5 / 4
             ? 0xffffae50 : 0xff72d6ef);
         for (int j = 0; j < 6; ++j) {
             auto &v = vertices[count++];
-            v.x = left + ((j == 1 || j == 2 || j == 4) ? 3.5f * frame.scale : 0);
-            v.y = (j == 2 || j == 4 || j == 5) ? fy(&frame, 66) : top;
+            v.x = left + ((j == 1 || j == 2 || j == 4) ? (column - 0.5f) * frame.scale : 0);
+            v.y = (j == 2 || j == 4 || j == 5) ? fy(&frame, graph_bottom) : top;
             v.u = v.v = 0.5f;
             v.color = color;
         }
@@ -2627,12 +2768,8 @@ static void draw_performance(s_frame frame, const port_perf_view &view, int mode
     screen_parameters(parameters, frame.white);
     rasterizer_draw_dynamic_screen_triangles(&parameters, vertices, count);
     if (view.target_us) {
-        const float target = 66.0f - scale * view.target_us;
-        fill(&frame, 18, target, right - 8, target + 1, 0xaaffffff);
-    }
-    if (detail) {
-        to_wide(view.detail, line, 80, false);
-        text(&frame, line, k_font_small, 18, 68, right - 3, 94, k_white, _text_justification_left, false);
+        const float target = graph_bottom - scale * view.target_us;
+        fill(&frame, graph_left, target, graph_right, target + 1, 0xaaffffff);
     }
 }
 
@@ -2680,9 +2817,15 @@ extern "C" void guide_ingame_ui_render(void)
     controls_map_view map_view;
     int map_hover = 0;
     const bool map_shows = drawable && controls_map_snapshot(&map_view, &map_hover);
+    // the text chat, under the guide, unless the HUD drew it in this frame
+    s_text_chat_view chat;
+    unsigned long chat_color;
+    const bool chat_on_hud = text_chat_take_hud_drawn(&chat_color);
+    const bool chat_shows = drawable && text_chat_get_view(&chat) && chat.opacity > 0.0f &&
+                            (chat.lobby || (chat.count > 0 && !chat_on_hud));
     port_perf_view perf;
     const int perf_mode = drawable && !guide && !map_shows ? port_perf_read(&perf) : PORT_PERF_OFF;
-    if (!guide && !toast_shows && !map_shows && !perf_mode)
+    if (!guide && !toast_shows && !map_shows && !chat_shows && !perf_mode)
         return; // nothing to draw: no state touched
     s_frame frame;
     frame.width = (float)c_rasterizer::render_globals.k_render_resolution_x;
@@ -2753,6 +2896,8 @@ extern "C" void guide_ingame_ui_render(void)
         draw_performance(frame, perf, perf_mode);
     if (map_shows)
         draw_controls_map(&frame, map_view, map_hover);
+    if (chat_shows)
+        draw_text_chat(&frame, chat, chat_color);
     float card[2] = { 0.0f, 0.0f };
     if (guide) {
         // the card rises into place as it fades in (easing out), and sinks back a little as it fades out

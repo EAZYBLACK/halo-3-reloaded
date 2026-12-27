@@ -3,6 +3,8 @@
 
 #include "game/game_types.h"
 
+class c_game_variant;
+
 namespace custom_presets
 {
     // Only the picker sees this range. Game variants sent to other players
@@ -44,6 +46,10 @@ namespace custom_presets
         const preset *entry = &presets[id - first_id];
         return entry->engine == engine ? entry : 0;
     }
+
+    // Builds presets[index] into `variant`, as choosing it in the Game list does
+    // (gui_selected_items_game_variant.cpp). False for none.
+    bool load_by_index(long index, c_game_variant *variant);
 
     // Use the game's regular variant decoder for validation, sign extension,
     // and engine-specific traits. These are field widths for the version 10

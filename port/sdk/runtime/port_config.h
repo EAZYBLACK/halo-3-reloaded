@@ -56,11 +56,15 @@ enum port_setting {
     PORT_SETTING_REFLECTIONS, // [display] reflections HALO3_REFLECTIONS original | 512 | 1024 (live)
     PORT_SETTING_SPLITSCREEN_QUALITY, // [display] splitscreen_quality HALO3_SPLITSCREEN_QUALITY 0 | 1            (live)
     PORT_SETTING_SPLITSCREEN_SYMMETRIC_HUD, // [display] splitscreen_symmetric_hud HALO3_SPLITSCREEN_SYMMETRIC_HUD (live)
+    PORT_SETTING_SCOREBOARD_HOST, // [display] scoreboard_host HALO3_SCOREBOARD_HOST 0 | 1                       (live)
+    PORT_SETTING_SPLITSCREEN_HUD_SHAPES, // [display] splitscreen_hud_shapes HALO3_SPLITSCREEN_HUD_SHAPES (live)
+    PORT_SETTING_SPLITSCREEN_LAYOUT, // [display] splitscreen_layout HALO3_SPLITSCREEN_LAYOUT stacked | auto | side_by_side (live)
     PORT_SETTING_EXTENDED_COLORS, // [display] extended_colors HALO3_EXTENDED_COLORS (live)
     PORT_SETTING_FIELD_OF_VIEW, // [display] field_of_view  HALO3_FOV            70 (Halo 3's own) .. 90 degrees  (live)
     PORT_SETTING_CROSSHAIR_POSITION, // [display] crosshair_position HALO3_CROSSHAIR_POSITION lowered | centered  (live)
     PORT_SETTING_MAIN_MENU_SCENE, // [display] main_menu_scene HALO3_MAIN_MENU_SCENE classic | mythic (restart)
     PORT_SETTING_MULTIPLAYER_MOTION, // [display] multiplayer_motion HALO3_MULTIPLAYER_MOTION smooth | current   (live)
+    PORT_SETTING_PERFORMANCE_PROFILING, // [display] performance_profiling HALO3_PERFORMANCE_PROFILING auto | 0 | 1
     PORT_SETTING_PERFORMANCE_OVERLAY, // [display] performance_overlay HALO3_PERFORMANCE_OVERLAY off | fps | graph | detailed
     PORT_SETTING_AUDIO_BACKEND, // [audio]   backend        HALO3_AUDIO_BACKEND  auto | null | pulse | alsa | pipe | wasapi | winmm
     PORT_SETTING_AUDIO_CHANNELS, // [audio]  speakers       HALO3_AUDIO_CHANNELS 2 (stereo) | 6 (5.1 surround)
@@ -81,13 +85,18 @@ enum port_setting {
     PORT_SETTING_BOT_BACKFILL,  // [network] bot_backfill   HALO3_BOT_BACKFILL   normal | delay | off             (live)
     PORT_SETTING_CAMPAIGN_BOTS, // [network] campaign_bots 0..3 (live)
     PORT_SETTING_CUSTOM_BOTS,   // [network] custom_bots    HALO3_CUSTOM_BOTS    0..15                            (live)
+    PORT_SETTING_BOT_DIFFICULTY, // [network] bot_difficulty HALO3_BOT_DIFFICULTY auto | easy | normal | heroic | legendary | mythic | mixed (live)
     PORT_SETTING_DIAGNOSTICS, // [network] diagnostics HALO3_DIAGNOSTICS auto | off | local | share (restart to enable)
     PORT_SETTING_BOT_TELEMETRY, // [network] bot_telemetry  HALO3_BOT_TELEMETRY  auto | off | summary | full      (live)
     PORT_SETTING_SHARING_CHOSEN, // [network] sharing_chosen 0 | 1: the player has seen or changed the two above
     PORT_SETTING_UPNP,          // [network] upnp           HALO3_UPNP           1 | 0                            (live)
     PORT_SETTING_LOBBY_FRIENDS, // [network] lobby_friends  HALO3_LOBBY_FRIENDS  0 | 1                            (live)
+    PORT_SETTING_LOBBY_PLAYLISTS, // [network] lobby_playlists HALO3_LOBBY_PLAYLISTS 0 | 1 (playlists.ini)          (live)
     PORT_SETTING_CAMPAIGN_LEADER, // [network] campaign_prefer_leader HALO3_CAMPAIGN_PREFER_LEADER 0 | 1      (live)
     PORT_SETTING_CAMPAIGN_PREDICTED, // [network] campaign_predicted HALO3_CAMPAIGN_PREDICTED 0 | 1               (live)
+    PORT_SETTING_SERVICE_RECORD, // [network] service_record HALO3_SERVICE_RECORD 0 | 1 (Local Match History)      (live)
+    PORT_SETTING_TEXT_CHAT,     // [network] text_chat      HALO3_TEXT_CHAT      0 | 1                            (live)
+    PORT_SETTING_TEXT_CHAT_SIZE, // [network] text_chat_size HALO3_TEXT_CHAT_SIZE small | normal | large | extra_large (live)
     PORT_SETTING_MODDED_MAPS,   // [network] modded_maps    HALO3_MODDED_MAPS   0 | 1 (offline, restart)
 #if defined(_WIN32)
     PORT_SETTING_HTTPS_PROVIDER, // [network] https_provider HALO3_HTTPS_PROVIDER schannel | openssl (restart)
@@ -174,6 +183,7 @@ int port_config_window_mode(void);  // port_window_mode
 unsigned long port_config_fps_cap(void); // 0 uncapped, 30..1000
 enum { PORT_PERF_OFF, PORT_PERF_FPS, PORT_PERF_GRAPH, PORT_PERF_DETAILED };
 PORT_MS_ABI int port_config_performance_overlay(void);
+PORT_MS_ABI int port_config_performance_profiling(void);
 PORT_MS_ABI int port_config_frame_interpolation(void);
 int port_config_vsync(void);        // -1 auto (on at 30 FPS, off above), 0 off, 1 on
 PORT_MS_ABI int port_config_variable_refresh(void); // 1: the display follows the game's frames (off by default)
@@ -187,8 +197,13 @@ PORT_MS_ABI unsigned int port_config_shadow_quality(void); // 0 original, 1 soft
 PORT_MS_ABI unsigned int port_config_ambient_occlusion(void); // 0 off (original), 1 medium, 2 high (live)
 PORT_MS_ABI unsigned int port_config_reflections(void); // texels a side: 0 original, 512, 1024 (live)
 PORT_MS_ABI int port_config_splitscreen_full_quality(void); // 0 original console reductions, 1 full quality
+PORT_MS_ABI unsigned int port_config_splitscreen_layout(void); // two or three players: 0 stacked, 1 auto (by aspect ratio), 2 side by side (live)
+PORT_MS_ABI int port_config_splitscreen_hud_shapes(void); // 0 stretched to each view (original), 1 the single-player shape
 PORT_MS_ABI int port_config_splitscreen_symmetric_hud(void); // 0 retail TV overscan, 1 symmetric per viewport
+PORT_MS_ABI int port_config_scoreboard_host(void); // 1: the scoreboard names the host
 PORT_MS_ABI int port_config_extended_colors(void);
+// 1: a Custom Games lobby you host has a Playlist row, for the playlists in playlists.ini (port/sdk/online/playlists.h)
+PORT_MS_ABI int port_config_lobby_playlists(void);
 PORT_MS_ABI float port_config_field_of_view(void); // the player's view in degrees: 70 (Halo 3's own) .. 90
 PORT_MS_ABI int port_config_centered_crosshair(void); // 0 lowered (Halo 3's own), 1 centered
 PORT_MS_ABI int port_config_mythic_menu(void);
@@ -220,18 +235,28 @@ PORT_MS_ABI int port_config_campaign_bots(void);
 PORT_MS_ABI int port_config_custom_bots(void); // 0..15 bots in Custom Games lobbies
 PORT_MS_ABI int port_config_custom_bots_locked(void);
 PORT_MS_ABI void port_config_set_custom_bots(int count);
-// auto (the default) shares everything on a beta build. Stable builds keep diagnostics off and send match summaries.
+// Custom Games bots you host: 0 auto (each bot's own baked-in tier, as before), 1 easy, 2 normal, 3 heroic,
+// 4 legendary, 5 mythic, 6 mixed (each bot draws one of easy..legendary for the match). Matchmaking always uses auto.
+// Edit Game Options lists it beneath Bot Count (include/interface/custom_game_bots.h).
+PORT_MS_ABI int port_config_bot_difficulty(void);
+PORT_MS_ABI int port_config_bot_difficulty_locked(void);
+PORT_MS_ABI void port_config_set_bot_difficulty(int level); // 0..6, as port_config_bot_difficulty returns
+// auto shares diagnostics and full bot recordings on beta and dev. Both are off by default on stable.
 PORT_MS_ABI int port_config_diagnostics(void);
 PORT_MS_ABI unsigned port_config_bot_telemetry_epoch(void);
 PORT_MS_ABI int port_config_bot_telemetry(void); // 0 off, 1 summary, 2 full recording
-int port_config_sharing_notice(void); // 1 once: a beta build is sharing by default and the player has not been told
+int port_config_sharing_notice(void); // 1 once when beta or dev sharing is automatic and the player has not been told
 // [audio] bot_voice_commands: 1 when the host's bots take spoken squad commands from the microphone (default 0).
 PORT_MS_ABI int port_config_bot_voice(void);
 PORT_MS_ABI int port_config_bot_voice_feedback(void);
 PORT_MS_ABI int port_config_upnp(void);        // 1: forward the Live UDP port on the router (UPnP / NAT-PMP), 0 off
 PORT_MS_ABI int port_config_campaign_leader(void); // 1: a campaign host handoff picks the party leader among equally good hosts
+PORT_MS_ABI int port_config_text_chat(void); // 1: the text chat (port/sdk/input/text_chat.h)
+PORT_MS_ABI float port_config_text_chat_size(void); // the scale of its text, 1: normal
 PORT_MS_ABI int port_config_campaign_predicted(void); // 1: campaign co-op games this machine hosts use the predicted netcode
 PORT_MS_ABI int port_config_lobby_friends(void); // 1: the lobbies show the friends online under the roster, 0 off
+// 1: each multiplayer game a signed-in player finishes is added to <data>/service-record (port/sdk/online/service_record.h)
+PORT_MS_ABI int port_config_service_record(void);
 // [audio] microphone: "off", "default", or a host capture device ID (live). Returns its length.
 PORT_MS_ABI unsigned int port_config_mic_device(char *out, unsigned int capacity);
 // [input]: the keyboard and mouse (port/sdk/input/port_input.h). Any thread.

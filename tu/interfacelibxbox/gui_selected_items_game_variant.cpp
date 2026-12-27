@@ -158,6 +158,12 @@ namespace custom_presets
                 _gui_stored_item_location_built_in, data->m_controller_index, 0, first_id + i, first_id + i, false, false);
         }
     }
+
+    // Lobby playlists (port/sdk/online/playlists.cpp) build a preset as choosing it in the Game list does.
+    bool load_by_index(long index, c_game_variant *variant)
+    {
+        return index >= 0 && index < count && load(presets[index], variant);
+    }
 }
 #endif
 

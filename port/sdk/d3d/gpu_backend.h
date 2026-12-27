@@ -286,6 +286,8 @@ enum e_gpu_backend_kind {
     k_gpu_backend_vulkan = 1,
     k_gpu_backend_d3d12 = 2,
     k_gpu_backend_d3d11 = 3,
+    k_gpu_backend_gl = 4,
+    k_gpu_backend_d3d10 = 5,
 };
 
 /* Window systems a surface may be created for (instance extensions or factories are chosen at creation). The values
@@ -845,9 +847,12 @@ enum e_gpu_renderer {
     k_gpu_renderer_vulkan = 1,
     k_gpu_renderer_d3d12 = 2,
     k_gpu_renderer_d3d11 = 3,  /* Direct3D 11 (Windows; feature level 11_0 GPUs without Vulkan or Direct3D 12) */
+    k_gpu_renderer_gl = 4,     /* OpenGL 3.1 or later; only when asked for */
+    k_gpu_renderer_d3d10 = 5,  /* Direct3D 10 hardware through Direct3D 11 (Windows; feature level 10_0 or 10_1); only when
+                                * asked for */
 };
 
-/* The renderer the launch asks for: HALO3_RENDERER (auto | vulkan | d3d12 | d3d11; port_config fills it from halo3.ini's
+/* The renderer the launch asks for: HALO3_RENDERER (auto | vulkan | d3d12 | d3d11 | d3d10 | opengl; port_config fills it from halo3.ini's
  * [display] renderer when the launch did not set it), auto when unset. A value it cannot take is reported and taken as
  * auto. */
 uint32_t gpu_renderer_requested(void);
@@ -875,11 +880,20 @@ gpu_result vulkan_gpu_backend_create(const struct s_gpu_backend_create_info *inf
 /* Fast path for a 4x EDRAM depth view. Returns 0 when the caller should use rectangle copies. */
 uint32_t gpu_cmd_gather_depth(s_gpu_backend *gpu, s_gpu_image *source, s_gpu_image *destination,
                              s_gpu_buffer *parameters, uint32_t offset, uint32_t width, uint32_t height);
+/* Direct3D 10 only (nothing on the others): the bytes the next gpu_cmd_dispatch, a memory export, may write or read
+ * in the buffers it exports to, `ranges[i]` = memexport entry, first byte, end byte (of the entry's buffer), 1 when written.
+ * Without it, or with more than 64, it may write any of its ranges and read all of them. */
+void gpu_memexport_ranges(s_gpu_backend *gpu, const uint32_t (*ranges)[4], uint32_t count);
 #endif
 gpu_result d3d12_gpu_backend_create(const struct s_gpu_backend_create_info *info, s_gpu_backend **out_backend);
 /* Whether Windows has d3d12.dll (d3d12_backend.cpp; Windows only). */
 int d3d12_runtime_installed(void);
 gpu_result d3d11_gpu_backend_create(const struct s_gpu_backend_create_info *info, s_gpu_backend **out_backend);
+gpu_result d3d10_gpu_backend_create(const struct s_gpu_backend_create_info *info, s_gpu_backend **out_backend);
+gpu_result gl_gpu_backend_create(const struct s_gpu_backend_create_info *info, s_gpu_backend **out_backend);
+/* The calling thread gives up the OpenGL context, for the thread the game hands its device to (nothing for another
+ * backend). */
+void gl_gpu_release_thread(s_gpu_backend *gpu);
 
 #ifdef __cplusplus
 }

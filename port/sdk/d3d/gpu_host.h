@@ -33,6 +33,8 @@ unsigned int port_gpu_cpu_count(void);
  * other processes on the host do not inflate); negative where the host has no such clock fine enough (Windows:
  * GetThreadTimes counts in scheduler quanta). */
 double port_gpu_thread_cpu_ms(void);
+/* User and kernel CPU time across all threads of this game process, or negative if unavailable. */
+double port_gpu_process_cpu_ms(void);
 
 #ifdef __cplusplus
 }

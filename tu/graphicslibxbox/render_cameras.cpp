@@ -169,12 +169,46 @@ static __forceinline void render_cameras_calculate_safe_bounds(const rectangle2d
 extern "C" unsigned int port_vk_render_resolution_scale(void);
 #endif
 
+#if !defined(_XBOX) || defined(__clang__)
+#include "render/splitscreen_layout_setting.h"
+extern "C" unsigned int __cdecl port_config_splitscreen_layout(void);
+
+extern "C" bool splitscreen_side_by_side_wanted(void)
+{
+    const unsigned int layout = port_config_splitscreen_layout();
+    if (layout != 1)
+        return layout == 2;
+    // auto: 21:9 or wider, but for the pixel or two a "21:9" size may be off
+    return rasterizer_get_aspect_ratio() > 21.0f / 9.0f * 0.99f;
+}
+
+extern "C" bool splitscreen_side_by_side(long count)
+{
+    return (count == 2 || count == 3) && rasterizer_render_targets_side_by_side() && splitscreen_side_by_side_wanted();
+}
+
+extern "C" bool splitscreen_full_height_view(long count, long screen)
+{
+    return splitscreen_side_by_side(count) && (count == 2 || screen == 0);
+}
+
+// Two players, then three.
+static const s_splitscreen_view_config k_splitscreen_side_by_side_view_configs[2][3] = {
+    { { 0.0f, 0.0f, 0.5f, 1.0f, c_rasterizer::_res_8_x_3_half_height }, { 0.5f, 0.0f, 1.0f, 1.0f, c_rasterizer::_res_8_x_3_half_height }, { 0.0f, 0.0f, 0.0f, 0.0f, c_rasterizer::_res_default } },
+    { { 0.0f, 0.0f, 0.5f, 1.0f, c_rasterizer::_res_8_x_3_half_height }, { 0.5f, 0.0f, 1.0f, 0.5f, c_rasterizer::_res_half_size }, { 0.5f, 0.5f, 1.0f, 1.0f, c_rasterizer::_res_half_size } }
+};
+#endif
+
 const s_splitscreen_view_config &splitscreen_view_config(bool widescreen, long count, long screen)
 {
+#if !defined(_XBOX) || defined(__clang__)
+    if (screen >= 0 && screen < count && splitscreen_side_by_side(count))
+        return k_splitscreen_side_by_side_view_configs[count - 2][screen];
+#endif
     if (widescreen && ((count == 2 && screen < 2) || (count == 3 && screen == 0)) &&
         (c_rasterizer::render_globals.k_render_resolution_x != 1152 || c_rasterizer::render_globals.k_render_resolution_y != 640 ||
 #if !defined(_XBOX) || defined(__clang__)
-            port_renderer_resolution_scale() > 1))
+            port_renderer_resolution_scale() > 1 || rasterizer_render_targets_side_by_side()))
 #else
             port_vk_render_resolution_scale() > 1))
 #endif

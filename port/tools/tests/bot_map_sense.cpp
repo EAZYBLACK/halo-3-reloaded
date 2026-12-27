@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstdio>
 
-enum { _game_engine_slayer = 2, _pic_seen = 1, _pic_told, _pic_heard, _pic_tracker };
+enum { _game_engine_type_slayer = 2, _pic_seen = 1, _pic_told, _pic_heard, _pic_tracker };
 struct real_point3d { float x, y, z; };
 struct s_pic_know { real_point3d pos; long tick; short place; unsigned char how; };
 #include "../../sdk/online/mp_bots_slayer.inl"

@@ -60,7 +60,7 @@ game_sources() {
   find tu -name '*.cpp' -print0 | sort -z
   local src
   for src in port/sdk/*/*.cpp; do
-    case $src in port/sdk/d3d/vulkan_*.cpp|port/sdk/d3d/gpu_*.cpp|port/sdk/d3d/xenos_*.cpp|port/sdk/d3d/d3d12_*.cpp|port/sdk/d3d/d3d11_*.cpp) continue ;; esac
+    case $src in port/sdk/d3d/vulkan_*.cpp|port/sdk/d3d/gpu_*.cpp|port/sdk/d3d/xenos_*.cpp|port/sdk/d3d/d3d12_*.cpp|port/sdk/d3d/d3d11_*.cpp|port/sdk/d3d/gl_*.cpp) continue ;; esac
     printf '%s\0' "$src"
   done
 }
@@ -111,7 +111,7 @@ build_host() {
   IFS='|' read -r kind src o <<<"$1"
   stale "$src" "$o" || return 0
   dep=${o%.o}.d
-  local compile=(--target="$tgt" -MD -MF "$dep.tmp" -MT deps -c "$src" -o "$o.tmp")
+  local compile=(--target="$tgt" -DPORT_GAME_DIAGNOSTICS=1 -MD -MF "$dep.tmp" -MT deps -c "$src" -o "$o.tmp")
   case $kind in
     c)
       local c_standard=()

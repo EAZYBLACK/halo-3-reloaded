@@ -468,7 +468,7 @@ static void ui_layout(void) {
         double rw = text_width(g_ui.font_small, renderer_label) + 36;
         Widget *box = add_widget(IDC_SEL_RENDERER, WIDGET_SELECT, UI_LEFT, 593, UI_LEFT + rw,
                                  617, renderer_label,
-                                 L"Auto uses Vulkan. With Direct3D 12 or Direct3D 11, the game uses Vulkan when"
+                                 L"Auto uses Vulkan. With Direct3D or OpenGL, the game uses Vulkan when"
                                  L" they cannot start.");
         box->passive = g_cfg.renderer_from_env;
         double w = text_width(g_ui.font_small, L"Skip this screen");
@@ -1337,9 +1337,9 @@ static LRESULT CALLBACK setup_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
         if (id >= IDM_RENDERER_BASE && id < IDM_RENDERER_BASE + RENDERER_COUNT) {
             g_cfg.renderer = id - IDM_RENDERER_BASE;
             save_launcher_prefs();
-            // Direct3D 12 and 11 have their own shaders: build them now, while the player is still in the launcher
+            // The Direct3D renderers and OpenGL have their own shaders: build them now, while the player is still in the launcher
             if (!g_ui.busy && g_ui.ready_to_play && !g_cfg.renderer_from_env &&
-                (!dxil_pack_current() || !dxbc_pack_current())) {
+                (!dxil_pack_current() || !dxbc_pack_current() || !dx10_pack_current() || !glsl_pack_current())) {
                 start_setup_worker();
                 return 0;
             }

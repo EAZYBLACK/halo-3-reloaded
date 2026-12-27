@@ -67,7 +67,7 @@ def generate(folder, target, reference=None):
             renderers = [field for field in settings if field.get("id") == "renderer"]
             key = "display/renderer"
             require(len(renderers) == 1 and renderers[0]["defaults"] == {key: "auto"} and
-                    [choice["set"][key] for choice in renderers[0]["choices"]] == ["auto", "vulkan", "d3d12", "d3d11"],
+                    [choice["set"][key] for choice in renderers[0]["choices"]] == ["auto", "vulkan", "d3d12", "d3d11", "d3d10", "opengl"],
                     "Invalid Windows renderer choices")
             checks.append("Windows renderer choices and Direct3D compiler files")
             providers = [field for field in settings if field.get("id") == "https_provider"]

@@ -198,6 +198,9 @@ __declspec(thread) s_render_game_state *render_game_globals;
 #include "effects/decal_system_types.h"
 #include "render/camera_fx_values.h"
 #include "../../port/probe/splitscreen_view.h"
+#if !defined(_XBOX) || defined(__clang__)
+#include "render/splitscreen_layout_setting.h"
+#endif
 #include "scenario/scenario_structure_bsp_reference.h"
 #include "structures/structure_bsp_tag.h"
 #include "main/main_render_types.h"
@@ -2070,6 +2073,20 @@ extern "C" void tron_effect_resolve_and_process_z_camera(long player_window_inde
     real y_extent = 160.0f;
     long depth_surface = 5;
 #endif
+#if !defined(_XBOX) || defined(__clang__)
+    if (g_antialiasing_mode == c_rasterizer::_res_8_x_3_half_height && rasterizer_render_targets_side_by_side())
+    {
+        // Side by side (render/splitscreen_layout_setting.h): the full-screen view's halving, on that view's depth.
+        depth_surface = c_rasterizer::_surface_depth_stencil_tron_edram_8x3;
+        resolve_bounds.x0 /= 2;
+        resolve_bounds.y0 /= 2;
+        resolve_bounds.x1 /= 2;
+        resolve_bounds.y1 /= 2;
+        x_extent = (real)(resolve_bounds.x1 - resolve_bounds.x0);
+        y_extent = (real)(resolve_bounds.y1 - resolve_bounds.y0);
+    }
+    else
+#endif
     switch (g_antialiasing_mode) {
     case 0:
         resolve_bounds.x0 /= 2;
@@ -2172,6 +2189,10 @@ extern "C" void player_view_submit_distortions(c_player_view *player_view)
         bounds.x0 = player_view->rasterizer_camera.window_pixel_bounds.x0 / 2;
         bounds.y1 = player_view->rasterizer_camera.window_pixel_bounds.y1 / 2;
         bounds.x1 = player_view->rasterizer_camera.window_pixel_bounds.x1 / 2;
+#if !defined(_XBOX) || defined(__clang__)
+        // Side by side (render/splitscreen_layout_setting.h), the view is not multisampled: halved, as the full-screen one.
+        if (player_view->splitscreen_res_index != c_rasterizer::_res_8_x_3_half_height || !rasterizer_render_targets_side_by_side())
+#endif
         switch (player_view->splitscreen_res_index) {
         case c_rasterizer::_res_half_width:
         case c_rasterizer::_res_8_x_3_half_height:

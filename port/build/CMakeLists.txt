@@ -204,6 +204,9 @@ foreach(face IN ITEMS halo3 halo3_tvnord)
 endforeach()
 set_source_files_properties("${HALO3_PORT}/sdk/runtime/hd_font.c"
   PROPERTIES COMPILE_OPTIONS -std=c23 COMPILE_DEFINITIONS "${hd_font_digests}")
+# The Service Record's page is built in with #embed (C23); a change to it rebuilds the file.
+set_source_files_properties("${HALO3_PORT}/sdk/online/service_record_files.c"
+  PROPERTIES COMPILE_OPTIONS -std=c23 OBJECT_DEPENDS "${HALO3_PORT}/data/service_record/index.html")
 if(HALO3_THINLTO AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug" AND HALO3_PORT_TARGET STREQUAL "windows")
   # crt_windows.c / crt_divide.c define symbols emitted by LLVM lowering after LTO (_fltused, _tls_index,
   # __atomic_*, __chkstk) and the PE .tls directory (_tls_used); entry_windows.c uses .CRT$XI*/XC* sentinels.
@@ -243,13 +246,14 @@ if(HALO3_PORT_TARGET STREQUAL "linux")
 endif()
 
 # The PC renderer (port/sdk/d3d: the Xenos GPU frontend vulkan_device.cpp and xenos_*.cpp, the backend seam gpu_*.cpp,
-# the Vulkan 1.3 backend vulkan_*.cpp, the Direct3D 12 backend d3d12_*.cpp, the Direct3D 11 backend d3d11_*.cpp) and
+# the Vulkan 1.3 backend vulkan_*.cpp, the Direct3D 12 backend d3d12_*.cpp, the Direct3D 11 backend d3d11_*.cpp,
+# the OpenGL backend gl_*.cpp) and
 # the shader pack it draws with (port/shaders): host C++ like port/data, never the Xbox SDK headers; the graphics API is loaded at run time
 # (port/sdk/runtime/vulkan_host_*.c). The zlib interface (inflating the pack) is the game's own include/zlib/zlib.h,
 # implemented by port/sdk/runtime/zlib_shim.cpp.
 file(GLOB halo3_gpu_sources CONFIGURE_DEPENDS "${HALO3_PORT}/shaders/*.cpp" "${HALO3_PORT}/sdk/d3d/vulkan_*.cpp"
      "${HALO3_PORT}/sdk/d3d/gpu_*.cpp" "${HALO3_PORT}/sdk/d3d/xenos_*.cpp" "${HALO3_PORT}/sdk/d3d/d3d12_*.cpp"
-     "${HALO3_PORT}/sdk/d3d/d3d11_*.cpp")
+     "${HALO3_PORT}/sdk/d3d/d3d11_*.cpp" "${HALO3_PORT}/sdk/d3d/gl_*.cpp")
 add_library(halo3_gpu OBJECT ${halo3_gpu_sources})
 if(HALO3_PORT_ARCH STREQUAL "x86_64")
   target_compile_definitions(halo3_gpu PRIVATE HALO3_64BIT=1)
@@ -264,7 +268,7 @@ endif()
 # SDK implementations that need the SDK's own layouts (port/sdk/*/*.cpp: the D3D device the game's inline D3D code
 # reads and writes): built like the game, against the SDK headers. The renderer is host code (halo3_gpu).
 file(GLOB halo3_sdk_sources CONFIGURE_DEPENDS "${HALO3_PORT}/sdk/*/*.cpp")
-list(FILTER halo3_sdk_sources EXCLUDE REGEX "/sdk/d3d/(vulkan|gpu|xenos|d3d12|d3d11)_[^/]*\\.cpp$")
+list(FILTER halo3_sdk_sources EXCLUDE REGEX "/sdk/d3d/(vulkan|gpu|xenos|d3d12|d3d11|gl)_[^/]*\\.cpp$")
 add_library(halo3_sdk OBJECT ${halo3_sdk_sources})
 target_compile_definitions(halo3_sdk PRIVATE ${halo3_defines})
 target_compile_options(halo3_sdk PRIVATE ${halo3_flags} "SHELL:-include ${HALO3_PORT}/sdk/runtime/port_abi.h")

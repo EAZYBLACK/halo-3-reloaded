@@ -30,6 +30,11 @@ int main(int argc, char **)
 {
     using namespace custom_presets;
     CHECK(custom_game_bots::count == 16);
+    // Bot Difficulty, beneath Bot Count: its own fake parameter, and string ids clear of Bot Count's choices.
+    CHECK(custom_game_bot_difficulty::count == 7);
+    CHECK(custom_game_bot_difficulty::parameter < -1);
+    CHECK(custom_game_bot_difficulty::parameter != custom_game_bots::parameter);
+    CHECK(custom_game_bots::choice + custom_game_bots::count <= custom_game_bot_difficulty::name);
     for (int i = -1; i < 217; ++i)
         CHECK(custom_game_bots::root(i) == ((159 <= i && i <= 162) || (164 <= i && i <= 168)));
     CHECK(!find(_game_engine_type_slayer, first_id - 1));

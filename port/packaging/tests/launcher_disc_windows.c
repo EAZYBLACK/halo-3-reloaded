@@ -45,6 +45,8 @@ int wmain(int argc, wchar_t **argv) {
                 return H3_REQUEST_DIRECT_PACKS;
             assert(!!getenv("HALO3_SHADER_PACK_DXBC") == !!getenv("TEST_DXBC"));
             assert(!!getenv("HALO3_SHADER_PACK_DXIL") == !!getenv("TEST_DXIL"));
+            assert(!!getenv("HALO3_SHADER_PACK_DX10") == !!getenv("TEST_DX10"));
+            assert(!!getenv("HALO3_SHADER_PACK_GLSL") == !!getenv("TEST_GLSL"));
             return 0;
         }
         assert(getenv("TEST_ABI"));
@@ -54,7 +56,8 @@ int wmain(int argc, wchar_t **argv) {
         return 0;
     }
     if (exe && !wcscmp(exe, L"\\shaderpack.exe")) {
-        if (argc > 1 && (!wcscmp(argv[1], L"--dxil") || !wcscmp(argv[1], L"--dxbc"))) {
+        if (argc > 1 && (!wcscmp(argv[1], L"--dxil") || !wcscmp(argv[1], L"--dxbc") || !wcscmp(argv[1], L"--dx10") ||
+                         !wcscmp(argv[1], L"--glsl"))) {
             int dxil = !wcscmp(argv[1], L"--dxil");
             assert(argc >= 14 && !wcscmp(argv[8], L"--out") && !wcscmp(argv[13], L"1"));
             assert(!dxil || getenv("DXC"));
@@ -64,7 +67,9 @@ int wmain(int argc, wchar_t **argv) {
             h.v3.version = SHADER_PACK_VERSION_XENOS_DXIL;
             h.v3.module_count = h.v3.xenos_count = 1;
             h.v3.file_size = sizeof(h);
-            h.module_format = dxil ? SHADER_PACK_MODULE_FORMAT_DXIL : SHADER_PACK_MODULE_FORMAT_DXBC;
+            h.module_format = dxil ? SHADER_PACK_MODULE_FORMAT_DXIL : !wcscmp(argv[1], L"--glsl") ?
+                              SHADER_PACK_MODULE_FORMAT_GLSL : !wcscmp(argv[1], L"--dx10") ?
+                              SHADER_PACK_MODULE_FORMAT_DXBC4 : SHADER_PACK_MODULE_FORMAT_DXBC;
             fixture(argv[9], &h, sizeof(h));
             return 0;
         }

@@ -26,7 +26,7 @@ namespace pc_context_settings
         port_settings_row row;
         if (!port_context_read(option, &row))
             return false;
-        bool lobby = option == PORT_CONTEXT_COOP || option == PORT_CONTEXT_BACKFILL;
+        bool lobby = option == PORT_CONTEXT_COOP || option == PORT_CONTEXT_BACKFILL || option == PORT_CONTEXT_PLAYLIST;
         bool label = (id - first_id) % stride == 0;
         ascii_string_to_wchar_string(lobby || label ? row.text : row.detail, text->m_string, 1024, 0);
         if (lobby)
@@ -101,6 +101,7 @@ namespace pc_context_settings
     inline void install(c_gui_screen_widget *screen, c_gui_list_widget *list, int option, long before = NONE)
     {
         if (!list || screen->m_datasource_count >= NUMBEROF(screen->m_datasource)) return;
+        if (!port_context_offered(option)) return;
         c_gui_data *source = list->get_data();
         if (!source || source->get_name() == data_id) return;
         long position = source->get_current_item_count();
@@ -122,6 +123,20 @@ namespace pc_context_settings
         rows->initialize(data_id);
         screen->add_datasource(rows);
         list->m_datasource_name = data_id;
+    }
+
+    // The Custom Games lobby's privacy line ("This party is open to ..."), with a line beneath it while a playlist is
+    // played: how to pick another game of it (port_context_playlist_hint).
+    inline void playlist_hint(long id, c_static_wchar_string<1024> *text)
+    {
+        char hint[64];
+        wchar_t wide[64];
+        if (id < _string_id_gui__privacy_closed || id > _string_id_gui__privacy_system_link ||
+            !port_context_playlist_hint(hint, sizeof(hint)))
+            return;
+        ascii_string_to_wchar_string(hint, wide, NUMBEROF(wide), 0);
+        text->append(L"\r\n"); // (text breaks a line at \r: draw_string.cpp)
+        text->append(wide);
     }
 
     inline bool change(c_gui_data *data, long handle, int step, bool allowed = true)

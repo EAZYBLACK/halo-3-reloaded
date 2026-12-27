@@ -26,6 +26,24 @@ unsigned PORT_MS_ABI xhv_voice_devices(xhv_voice_device *out, unsigned capacity)
     return 0;
 }
 unsigned PORT_MS_ABI xhv_voice_refresh(void) { return 0; }
+// The Playlist row's choice (port/sdk/online/playlists_files.c), over a playlists.ini of two playlists.
+static const char *const k_playlists[] = { "Social Slayer", "MLG" };
+static int playlist_place = -1; // Off
+PORT_MS_ABI int port_playlists_choice(char *name, unsigned int size)
+{
+    snprintf(name, size, "%s", playlist_place < 0 ? "" : k_playlists[playlist_place]);
+    return playlist_place + 1;
+}
+PORT_MS_ABI int port_playlists_choose(int step)
+{
+    playlist_place += step;
+    if (playlist_place > 1) playlist_place = -1;
+    if (playlist_place < -1) playlist_place = 1;
+    return 1;
+}
+PORT_MS_ABI int port_playlists_next(void) { return playlist_place >= 0; }
+static int kbm_last = 1;
+PORT_MS_ABI int port_input_last_source_is_kbm(void) { return kbm_last; }
 
 static int find_row(int setting)
 {
@@ -109,6 +127,25 @@ static int check_context_settings(void)
     CHECK(port_context_change(PORT_CONTEXT_BACKFILL, 1) && port_config_bot_backfill() == 1);
     CHECK(port_context_change(PORT_CONTEXT_BACKFILL, 1) && port_config_bot_backfill() == 2);
     CHECK(port_context_read(PORT_CONTEXT_BACKFILL, &row) && !strcmp(row.detail, "Humans Only"));
+    CHECK(port_context_offered(PORT_CONTEXT_BACKFILL) && !port_context_offered(PORT_CONTEXT_COUNT));
+    CHECK(!port_context_offered(PORT_CONTEXT_PLAYLIST) && !port_context_change(PORT_CONTEXT_PLAYLIST, 1));
+    CHECK(!port_context_playlist_next());
+    CHECK(port_config_set(PORT_SETTING_LOBBY_PLAYLISTS, "1") > 0 && port_context_offered(PORT_CONTEXT_PLAYLIST));
+    CHECK(port_context_read(PORT_CONTEXT_PLAYLIST, &row) && !strcmp(row.text, "Playlist"));
+    CHECK(!strcmp(row.detail, "Off") && row.arg == 0 && row.enabled);
+    CHECK(port_context_change(PORT_CONTEXT_PLAYLIST, 1) && port_context_read(PORT_CONTEXT_PLAYLIST, &row));
+    CHECK(!strcmp(row.detail, "Social Slayer") && row.arg == 1);
+    CHECK(port_context_playlist_next()); // (Social Slayer being played)
+    char hint[64];
+    CHECK(port_context_playlist_hint(hint, sizeof(hint)) && !strcmp(hint, "F2: Next Game"));
+    kbm_last = 0;
+    CHECK(port_context_playlist_hint(hint, sizeof(hint)) && !strcmp(hint, "Left Stick Click: Next Game"));
+    CHECK(port_context_change(PORT_CONTEXT_PLAYLIST, -1) && port_context_read(PORT_CONTEXT_PLAYLIST, &row));
+    CHECK(!strcmp(row.detail, "Off") && row.arg == 0);
+    CHECK(!port_context_playlist_next() && !port_context_playlist_hint(hint, sizeof(hint))); // (no playlist)
+    CHECK(port_config_set(PORT_SETTING_LOBBY_PLAYLISTS, "0") > 0 && !port_context_offered(PORT_CONTEXT_PLAYLIST));
+    CHECK(port_settings_read(privacy, 0, 1, 0, 0, &row) && !strcmp(row.detail, "Off"));
+    CHECK(port_settings_change(privacy, 0, 1) && port_config_bot_telemetry() == 1);
     CHECK(port_settings_read(privacy, 0, 1, 0, 0, &row) && !strcmp(row.detail, "Match Summary"));
     unsigned epoch = port_config_bot_telemetry_epoch();
     CHECK(port_settings_change(privacy, 0, -1) && port_config_bot_telemetry() == 0);
@@ -186,32 +223,69 @@ static void restart_with(const char *version, const char *text)
     port_config_init();
 }
 
-// Beta builds share unless the player says no. A stable build reading the same file does not.
+// A saved automatic choice follows the build channel, even after the first sharing notice.
 static int check_sharing_defaults(void)
 {
-    static const char beta[] = "v1.0.0-beta.14", stable[] = "v1.0.0";
+    static const char beta[] = "v1.0.0-beta.16", dev[] = "dev-1237919a", stable[] = "v1.0.0";
     char saved[CONFIG_TEXT_MAX];
     strcpy(saved, ini);
 
     restart_with(beta, "[network]\n");
     CHECK(port_config_diagnostics() == 2 && port_config_bot_telemetry() == 2);
+    CHECK(port_config_performance_profiling() && !port_config_performance_overlay());
     CHECK(port_config_sharing_notice() && !port_config_sharing_notice());
+    CHECK(strstr(ini, "performance_profiling = auto") && strstr(ini, "diagnostics = auto") && strstr(ini, "bot_telemetry = auto"));
     restart_with(beta, 0);
     CHECK(port_config_diagnostics() == 2 && port_config_bot_telemetry() == 2 && !port_config_sharing_notice());
+    const char *quiet[] = { stable, "", "unknown", "device", "v1.0.0+test-beta.16" };
+    for (unsigned i = 0; i < sizeof(quiet) / sizeof(quiet[0]); ++i) {
+        restart_with(quiet[i], 0);
+        CHECK(!port_config_diagnostics() && !port_config_bot_telemetry() && !port_config_performance_profiling());
+        CHECK(!port_config_sharing_notice());
+    }
+    restart_with(dev, 0);
+    CHECK(port_config_diagnostics() == 2 && port_config_bot_telemetry() == 2 && port_config_performance_profiling());
+    CHECK(!port_config_sharing_notice());
+    restart_with("dev", "[network]\n");
+    CHECK(port_config_diagnostics() == 2 && port_config_bot_telemetry() == 2 && port_config_performance_profiling());
+    CHECK(port_config_sharing_notice() && !port_config_sharing_notice());
+
+    // A pre-profiler config with explicit sharing picks up automatic local profiling on dev.
+    restart_with(dev, "[network]\ndiagnostics = share\nbot_telemetry = full\nsharing_chosen = 1\n");
+    const int profiling = find_row(PORT_SETTING_PERFORMANCE_PROFILING);
+    port_settings_row row;
+    CHECK(port_settings_read(PORT_DISPLAY_CATEGORY, profiling, 1, 0, 0, &row) && !strcmp(row.detail, "On"));
+    CHECK(port_settings_change(PORT_DISPLAY_CATEGORY, profiling, 1) && !port_config_performance_profiling());
+    port_settings_reset_defaults();
+    restart_with(beta, 0);
+    CHECK(!port_config_performance_profiling() && port_config_diagnostics() == 2 && port_config_bot_telemetry() == 2);
     restart_with(stable, 0);
-    CHECK(port_config_diagnostics() == 0 && port_config_bot_telemetry() == 1 && !port_config_sharing_notice());
-    restart_with("", 0);
-    CHECK(port_config_diagnostics() == 0 && port_config_bot_telemetry() == 1);
+    CHECK(port_config_diagnostics() == 2 && port_config_bot_telemetry() == 2 && !port_config_performance_profiling());
 
     // Turning either off holds across restarts and Reset PC Defaults.
     restart_with(beta, "[network]\n");
     CHECK(port_config_set(PORT_SETTING_DIAGNOSTICS, "off") == 1 && !port_config_save());
-    restart_with(beta, 0);
+    CHECK(!port_config_performance_profiling());
+    restart_with(dev, 0);
     CHECK(port_config_diagnostics() == 0 && port_config_bot_telemetry() == 2);
+    CHECK(!port_config_performance_profiling());
     CHECK(port_config_set(PORT_SETTING_BOT_TELEMETRY, "off") == 1 && !port_config_save());
     port_settings_reset_defaults();
     restart_with(beta, 0);
     CHECK(port_config_diagnostics() == 0 && port_config_bot_telemetry() == 0 && !port_config_sharing_notice());
+    CHECK(!port_config_performance_profiling());
+    CHECK(port_config_set(PORT_SETTING_PERFORMANCE_PROFILING, "on") == 1 && !port_config_save());
+    restart_with(stable, 0);
+    CHECK(port_config_performance_profiling() && !port_config_diagnostics() && !port_config_bot_telemetry());
+    CHECK(port_config_set(PORT_SETTING_PERFORMANCE_PROFILING, "auto") == 1 && !port_config_performance_profiling());
+
+    restart_with(dev, "[network]\ndiagnostics = off\nbot_telemetry = off\n");
+    CHECK(!port_config_diagnostics() && !port_config_bot_telemetry() && !port_config_performance_profiling());
+    restart_with(dev, "[network]\ndiagnostics = local\nbot_telemetry = summary\n");
+    CHECK(port_config_performance_profiling());
+    port_settings_reset_defaults();
+    restart_with(beta, 0);
+    CHECK(port_config_diagnostics() == 1 && port_config_bot_telemetry() == 1 && !port_config_sharing_notice());
 
     // Files from earlier builds: their written defaults follow the build, their choices stay.
     restart_with(beta, "[network]\n; summary (default, match stats)\nbot_telemetry = summary\ndiagnostics = off\n");
@@ -226,11 +300,46 @@ static int check_sharing_defaults(void)
     // Typed into a current file before the notice: kept.
     restart_with(beta, "[network]\nbot_telemetry = summary\ndiagnostics = off\nsharing_chosen = 0\n");
     CHECK(port_config_diagnostics() == 0 && port_config_bot_telemetry() == 1 && !port_config_sharing_notice());
+    restart_with(dev, "[display]\nperformance_profiling = 0\n[network]\ndiagnostics = auto\nbot_telemetry = auto\n");
+    CHECK(!port_config_performance_profiling() && port_config_diagnostics() == 2 && port_config_bot_telemetry() == 2);
 
     launch_name = launch_value = NULL;
     strcpy(ini, saved);
     memset(&g_config, 0, sizeof(g_config));
     port_config_init();
+    return 0;
+}
+
+static int check_splitscreen_settings(void)
+{
+    int count = 0, gameplay = -1, layout = -1, shapes = -1;
+    const port_settings_category *categories = port_settings_categories(&count);
+    for (int c = 0; c < count; ++c)
+        if (!strcmp(categories[c].title, "Gameplay / HUD"))
+            gameplay = c;
+    CHECK(gameplay >= 0);
+    for (int r = 0; r < categories[gameplay].row_count; ++r) {
+        int setting = categories[gameplay].rows[r].setting;
+        if (setting == PORT_SETTING_SPLITSCREEN_LAYOUT) layout = r;
+        if (setting == PORT_SETTING_SPLITSCREEN_HUD_SHAPES) shapes = r;
+    }
+    CHECK(layout >= 0 && shapes >= 0);
+    port_settings_row row;
+    CHECK(port_config_splitscreen_layout() == 0 && !port_config_splitscreen_hud_shapes());
+    CHECK(port_settings_change(gameplay, layout, 1) && port_config_splitscreen_layout() == 1);
+    CHECK(port_settings_read(gameplay, layout, 0, 0, 0, &row) && !strcmp(row.detail, "Auto"));
+    CHECK(port_settings_change(gameplay, layout, 1) && port_config_splitscreen_layout() == 2);
+    CHECK(port_settings_read(gameplay, layout, 0, 0, 0, &row) && !strcmp(row.detail, "Side by Side"));
+    CHECK(!port_config_splitscreen_hud_shapes());
+    CHECK(port_settings_change(gameplay, shapes, 1) && port_config_splitscreen_hud_shapes());
+    CHECK(port_settings_read(gameplay, shapes, 0, 0, 0, &row) && !strcmp(row.detail, "Natural"));
+    CHECK(port_config_save() == 0 && strstr(ini, "splitscreen_layout = side_by_side"));
+    CHECK(strstr(ini, "splitscreen_hud_shapes = 1"));
+    memset(&g_config, 0, sizeof(g_config));
+    port_config_init();
+    CHECK(port_config_splitscreen_layout() == 2 && port_config_splitscreen_hud_shapes());
+    port_settings_reset_defaults();
+    CHECK(port_config_splitscreen_layout() == 0 && !port_config_splitscreen_hud_shapes());
     return 0;
 }
 
@@ -423,6 +532,12 @@ int main(void)
     CHECK(port_settings_read(display, subs, 0, 0, 0, &row) && !strcmp(row.detail, "On"));
     CHECK(writes == 0);
     const int perf = find_row(PORT_SETTING_PERFORMANCE_OVERLAY);
+    const int profiling = find_row(PORT_SETTING_PERFORMANCE_PROFILING);
+    CHECK(profiling >= 0 && port_config_live(PORT_SETTING_PERFORMANCE_PROFILING));
+    CHECK(!port_config_performance_profiling() && !exported(PORT_SETTING_PERFORMANCE_PROFILING));
+    CHECK(port_settings_change(display, profiling, 1) && port_config_performance_profiling());
+    CHECK(strstr(ini, "performance_profiling = 1") && !port_config_performance_overlay());
+    CHECK(port_settings_change(display, profiling, -1) && !port_config_performance_profiling());
     CHECK(perf >= 0 && port_config_live(PORT_SETTING_PERFORMANCE_OVERLAY));
     CHECK(!port_config_performance_overlay() && !exported(PORT_SETTING_PERFORMANCE_OVERLAY));
     for (int i = PORT_PERF_FPS; i <= PORT_PERF_DETAILED; ++i) {
@@ -432,8 +547,16 @@ int main(void)
     CHECK(strstr(ini, "performance_overlay = detailed"));
     CHECK(port_settings_change(display, perf, 1) && !port_config_performance_overlay());
     const int copy_report = port_settings_row_count(display) - 2;
+    CHECK(copy_report == perf + 3);
+    CHECK(port_settings_read(display, copy_report - 2, 1, 0, 0, &row) && row.id == PORT_ROW_MATCH_COPY);
+    CHECK(row.enabled && !strcmp(row.text, "Copy Last Match Summary"));
+    CHECK(port_settings_read(display, copy_report - 1, 1, 0, 0, &row) && row.id == PORT_ROW_MATCH_SAVE);
+    CHECK(row.enabled && !strcmp(row.text, "Save Last Match Report"));
+    CHECK(!port_settings_change(display, copy_report - 2, 1) && !port_settings_change(display, copy_report - 1, -1));
     CHECK(port_settings_read(display, copy_report, 1, 0, 0, &row) && row.id == PORT_ROW_PERF_COPY);
+    CHECK(row.enabled && !strcmp(row.text, "Copy Last 30 Seconds"));
     CHECK(port_settings_read(display, copy_report + 1, 1, 0, 0, &row) && row.id == PORT_ROW_PERF_SAVE);
+    CHECK(row.enabled && !strcmp(row.text, "Save Last 30 Seconds"));
     CHECK(!port_settings_change(display, copy_report, -1) && !port_settings_change(display, copy_report + 1, 1));
     const int motion = find_row(PORT_SETTING_MULTIPLAYER_MOTION);
     CHECK(motion >= 0 && port_config_live(PORT_SETTING_MULTIPLAYER_MOTION));
@@ -463,6 +586,7 @@ int main(void)
     CHECK(!port_config_current_multiplayer_motion() && !port_config_variable_refresh());
     CHECK(port_settings_read(display, scale, 0, 0, 0, &row) && !strcmp(row.detail, "1x (Original)"));
     CHECK(!check_graphics_quality_settings());
+    CHECK(!check_splitscreen_settings());
     CHECK(!check_binding_edits());
     CHECK(!check_sharing_defaults());
     return check_context_settings();

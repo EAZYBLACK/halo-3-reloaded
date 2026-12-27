@@ -29,6 +29,7 @@
 #   SOURCE_DATE_EPOCH        Unix timestamp for deterministic archives (default: HEAD commit timestamp)
 #   ENGINE                   podman or docker (default: podman if installed, else docker)
 #   IMAGE                    Container image tag (default: localhost/halo3-pc-build:debian11-llvm22)
+#   REBUILD_IMAGE            Set REBUILD_IMAGE=1 to build the image even when it is there and up to date
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -39,7 +40,7 @@ target=${1:-linux}
 case $target in
   linux|windows|appimage|flatpak|windows-exe|windows-zip|desktop-release|release|all|shell) ;;
   -h|--help)
-    sed -n '2,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 0
     ;;
   *)
@@ -76,11 +77,18 @@ else
   esac
 fi
 
-echo "==> image $image ($engine)"
-if [[ "${BUILDKIT_PROGRESS:-}" == plain ]]; then
-  "$engine" build -t "$image" -f "$here/Containerfile" "$here"
+# The image is labelled with the checksum of what it is made from: one that has it is used as it is.
+recipe=$(cat "$here/Containerfile" "$here/build-sdl3.sh" | sha256sum | cut -d' ' -f1)
+have=$("$engine" image inspect --format '{{index .Config.Labels "halo3.recipe"}}' "$image" 2>/dev/null || true)
+if [[ $have == "$recipe" && ${REBUILD_IMAGE:-0} != 1 ]]; then
+  echo "==> image $image ($engine): up to date, reused"
 else
-  "$engine" build -q -t "$image" -f "$here/Containerfile" "$here" >/dev/null
+  echo "==> image $image ($engine): building"
+  if [[ "${BUILDKIT_PROGRESS:-}" == plain ]]; then
+    "$engine" build --label "halo3.recipe=$recipe" -t "$image" -f "$here/Containerfile" "$here"
+  else
+    "$engine" build -q --label "halo3.recipe=$recipe" -t "$image" -f "$here/Containerfile" "$here" >/dev/null
+  fi
 fi
 
 # Keep output files owned by the host user, not root.

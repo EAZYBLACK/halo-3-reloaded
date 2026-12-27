@@ -172,7 +172,9 @@ bool s_bot_now::begin()
         brain.still_tick = now_tick;
     }
     brain.last_tick = now_tick;
-    brain.skill_tier = resolve_bot_skill_tier(player_absolute_index, me->player_identifier);
+    brain.difficulty = resolve_bot_difficulty(player_absolute_index, me->player_identifier);
+    brain.skill_tier = brain.difficulty != _bot_difficulty_auto ? k_bot_difficulty_tier[brain.difficulty]
+                                             : resolve_bot_skill_tier(player_absolute_index, me->player_identifier);
     if (now_tick < brain.wake_tick) {
         action->control_context = 1;
         action->control_context_identifier = (unsigned long)(my_unit->unit.control_context_identifier & 0xFu);
@@ -189,8 +191,10 @@ bool s_bot_now::begin()
     bot_char_temper((int)player_absolute_index, &temper);
     g_bot_weapon_taste = temper.reach;
     // Its tier's habits, bent a little its own way: how much it jumps and ducks in a fight, how free it is with
-    // grenades. (What its hands can do, how fast it turns and reacts, is the tier's and nobody's to bend.)
+    // grenades. (What its hands can do, how fast it turns and reacts, is the tier's and nobody's to bend, except by
+    // Bot Difficulty, which moves Easy and Legendary bots past their tier: bot_difficulty_bend.)
     skill = k_skill_profiles[brain.skill_tier];
+    bot_difficulty_bend(skill, brain.difficulty);
     skill.jump_combat_chance = clampf(skill.jump_combat_chance * (1.0f + 0.40f * temper.flair), 0.0f, 1.0f);
     skill.crouch_strafe_chance = clampf(skill.crouch_strafe_chance * (1.0f + 0.40f * temper.flair), 0.0f, 1.0f);
     skill.grenade_chance = clampf(skill.grenade_chance * (1.0f + 0.25f * temper.bold), 0.0f, 1.0f);

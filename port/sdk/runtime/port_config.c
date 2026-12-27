@@ -60,14 +60,15 @@ static const char *const k_sections[k_section_count] = { "display", "audio", "ne
 static const char *const k_window_modes[] = { "windowed", "borderless", "fullscreen", 0 };
 static const char *const k_vsync_modes[] = { "auto", "1", "0", 0 };
 #if defined(_WIN32)
-static const char *const k_renderers[] = { "auto", "vulkan", "d3d12", "d3d11", 0 };
+static const char *const k_renderers[] = { "auto", "vulkan", "d3d12", "d3d11", "d3d10", "opengl", 0 };
 static const char *const k_https_providers[] = { "schannel", "openssl", 0 };
-#define PORT_RENDERER_COMMENT "the graphics API: auto (Vulkan), vulkan, d3d12 (Direct3D 12) or d3d11 (Direct3D 11);\n" \
-                              "the game uses Vulkan when Direct3D cannot start"
+#define PORT_RENDERER_COMMENT "the graphics API: auto (Vulkan), vulkan, d3d12 (Direct3D 12), d3d11 (Direct3D 11),\n" \
+                              "d3d10 (Direct3D 10 graphics cards) or opengl (OpenGL 3.1 or later); the game uses Vulkan when the one asked for cannot start"
 #else
-static const char *const k_renderers[] = { "auto", "vulkan", 0 }; // Direct3D is Windows only
-#define PORT_RENDERER_COMMENT "the graphics API: auto or vulkan (both Vulkan)"
+static const char *const k_renderers[] = { "auto", "vulkan", "opengl", 0 }; // Direct3D is Windows only
+#define PORT_RENDERER_COMMENT "the graphics API: auto (Vulkan), vulkan or opengl (OpenGL 3.1 or later)"
 #endif
+static const char *const k_text_chat_sizes[] = { "small", "normal", "large", "extra_large", 0 };
 static const char *const k_draw_distances[] = { "1", "2", "4", 0 };
 static const char *const k_anisotropies[] = { "0", "4", "8", "16", 0 };
 static const char *const k_antialiasings[] = { "off", "fxaa", "smaa", 0 };
@@ -75,10 +76,13 @@ static const char *const k_sharpenings[] = { "off", "low", "medium", "high", 0 }
 static const char *const k_aspect_ratios[] = { "auto", "16:9", "16:10", "21:9", 0 };
 static const char *const k_shadow_resolutions[] = { "512", "1024", "2048", 0 };
 static const char *const k_material_details[] = { "original", "enhanced", 0 };
+static const char *const k_splitscreen_layouts[] = { "stacked", "auto", "side_by_side", 0 };
 static const char *const k_shadow_qualities[] = { "original", "soft", 0 };
 static const char *const k_ambient_occlusions[] = { "off", "medium", "high", 0 };
 static const char *const k_reflections[] = { "original", "512", "1024", 0 };
 static const char *const k_bot_backfill_modes[] = { "normal", "delay", "off", 0 };
+static const char *const k_bot_difficulties[] = { "auto", "easy", "normal", "heroic", "legendary", "mythic", "mixed",
+                                                  0 };
 static const char *const k_diagnostic_modes[] = { "auto", "off", "local", "share", 0 };
 static const char *const k_bot_telemetry_modes[] = { "auto", "off", "summary", "full", 0 };
 static const char *const k_kbm_presets[] = { "modern", "classic", 0 }; // port_kbm_preset's order
@@ -149,6 +153,14 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
       "split-screen graphics quality: 0 (original console reductions) or 1 (full single-player quality)" },
     { k_section_display, "splitscreen_symmetric_hud", "HALO3_SPLITSCREEN_SYMMETRIC_HUD", k_kind_flag, 1, 0, 0, 0, "1",
       "split-screen HUD margins: 0 (retail TV overscan) or 1 (symmetric margins in each player's view)" },
+    { k_section_display, "scoreboard_host", "HALO3_SCOREBOARD_HOST", k_kind_flag, 1, 0, 0, 0, "0",
+      "name the match's host on the scoreboard: 1 on, 0 off" },
+    { k_section_display, "splitscreen_hud_shapes", "HALO3_SPLITSCREEN_HUD_SHAPES", k_kind_flag, 1, 0, 0, 0, "0",
+      "split-screen HUD: 0 (original, stretched to fill each player's view) or 1 (its single-player shape, centered in\n"
+      "each view; best on ultrawide displays)" },
+    { k_section_display, "splitscreen_layout", "HALO3_SPLITSCREEN_LAYOUT", k_kind_choice, 1, 0, 0, k_splitscreen_layouts, "stacked",
+      "two- and three-player split-screen: stacked (original, player 1 on top), side_by_side (player 1 on the left half),\n"
+      "or auto (side by side on displays of 21:9 or wider)" },
     { k_section_display, "extended_colors", "HALO3_EXTENDED_COLORS", k_kind_flag, 1, 0, 0, 0, "0",
       "enable Jet Black, Black and Zombie in Appearance > Colors" },
     { k_section_display, "field_of_view", "HALO3_FOV", k_kind_number, 1, 70, 90, 0, "70",
@@ -161,8 +173,11 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
     { k_section_display, "multiplayer_motion", "HALO3_MULTIPLAYER_MOTION", k_kind_choice, 1, 0, 0,
       k_multiplayer_motion, "smooth",
       "live multiplayer above 30 FPS: smooth (blend frames) or current (show the latest tick with less smoothing)" },
+    { k_section_display, "performance_profiling", "HALO3_PERFORMANCE_PROFILING", k_kind_flag, 1, 0, 0, 0, "auto",
+      "Local CPU, GPU and system profiling. auto enables this on beta and dev when diagnostics are enabled.\n"
+      "Use 0 for off or 1 for on regardless of diagnostics. Profiling may lower FPS." },
     { k_section_display, "performance_overlay", "HALO3_PERFORMANCE_OVERLAY", k_kind_choice, 1, 0, 0,
-      k_performance_modes, "off", "off, fps, graph or detailed. Keep up to 30 seconds of timings locally while enabled." },
+      k_performance_modes, "off", "off, fps, graph or detailed. Any overlay mode enables basic reports. Performance Profiling also works with the overlay off." },
     { k_section_audio, "backend", "HALO3_AUDIO_BACKEND", k_kind_text, 0, 0, 0, 0, "auto",
       "auto (the system's sound), null (no sound), pulse, alsa or pipe (Linux), wasapi or winmm (Windows)" },
     { k_section_audio, "speakers", "HALO3_AUDIO_CHANNELS", k_kind_choice, 0, 0, 0, k_audio_channels, "2",
@@ -202,11 +217,15 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
       "campaign squadmates when hosting (0 to 3, up to 2 on System Link or Halo 3 Online)" },
     { k_section_network, "custom_bots", "HALO3_CUSTOM_BOTS", k_kind_number, 1, 0, 15, 0, "0",
       "number of built-in bots to add to your Custom Games lobby when hosting (0 to 15)" },
+    { k_section_network, "bot_difficulty", "HALO3_BOT_DIFFICULTY", k_kind_choice, 1, 0, 0, k_bot_difficulties, "auto",
+      "how well the bots in Custom Games you host play: auto (each bot's own level, as before), easy, normal, heroic,\n"
+      "legendary, mythic, or mixed (each bot draws one of easy to legendary for the match). Matchmaking bots always\n"
+      "use auto" },
     { k_section_network, "diagnostics", "HALO3_DIAGNOSTICS", k_kind_choice, 1, 0, 0, k_diagnostic_modes, "auto",
-      "diagnostics: auto (default: share on beta builds, off on stable builds), off, local, or share numeric stability,\n"
+      "diagnostics: auto (share on beta and dev, off on stable), off, local, or share numeric stability,\n"
       "performance and gameplay data (restart to enable)" },
     { k_section_network, "bot_telemetry", "HALO3_BOT_TELEMETRY", k_kind_choice, 1, 0, 0, k_bot_telemetry_modes, "auto",
-      "bot research: auto (default: full on beta builds, summary on stable builds), off, summary (match stats linked by\n"
+      "bot research: auto (full on beta and dev, off on stable), off, summary (match stats linked by\n"
       "player hash), or full (playback, route graphs, bot decisions, shot, input, timing, audio underrun and connection\n"
       "diagnostics)" },
     { k_section_network, "sharing_chosen", "", k_kind_flag, 1, 0, 0, 0, "0",
@@ -215,11 +234,22 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
       "ask the router (UPnP IGD or NAT-PMP) to forward the online UDP port so peers connect directly: 1 on, 0 off" },
     { k_section_network, "lobby_friends", "HALO3_LOBBY_FRIENDS", k_kind_flag, 1, 0, 0, 0, "0",
       "the lobbies list your friends online under the players, with what they are doing and an Invite: 1 on, 0 off" },
+    { k_section_network, "lobby_playlists", "HALO3_LOBBY_PLAYLISTS", k_kind_flag, 1, 0, 0, 0, "0",
+      "a Custom Games lobby you host has a Playlist row, which plays one of the playlists in playlists.ini (in the data\n"
+      "folder): it picks the game type and map, as matchmaking did, and the next ones after each game: 1 on, 0 off" },
     { k_section_network, "campaign_prefer_leader", "HALO3_CAMPAIGN_PREFER_LEADER", k_kind_flag, 1, 0, 0, 0, "0",
       "prefer the party leader when campaign host candidates have equal network scores: 1 on, 0 off" },
     { k_section_network, "campaign_predicted", "HALO3_CAMPAIGN_PREDICTED", k_kind_flag, 1, 0, 0, 0, "0",
       "beta, for testing: campaign co-op games this PC hosts run each player's own moves at once (the multiplayer netcode)\n"
       "instead of in lockstep, when every player has a build that supports it: 1 on, 0 off" },
+    { k_section_network, "service_record", "HALO3_SERVICE_RECORD", k_kind_flag, 1, 0, 0, 0, "0",
+      "keep a Local Match History on this PC: each multiplayer game you finish is added to service-record/index.html\n"
+      "in the data folder (career stats, medals, weapons and every game's carnage report): 1 on, 0 off" },
+    { k_section_network, "text_chat", "HALO3_TEXT_CHAT", k_kind_flag, 1, 0, 0, 0, "0",
+      "text chat in lobbies and games with other players who have it on: 1 on, 0 off. Its keys are chat_all and chat_team\n"
+      "below" },
+    { k_section_network, "text_chat_size", "HALO3_TEXT_CHAT_SIZE", k_kind_choice, 1, 0, 0, k_text_chat_sizes, "normal",
+      "the size of the text chat: small, normal, large or extra_large" },
     { k_section_network, "modded_maps", "HALO3_MODDED_MAPS", k_kind_flag, 0, 0, 0, 0, "0",
       "allow unsigned maps offline and disable Halo 3 Online and System Link for this launch" },
 #if defined(_WIN32)
@@ -291,22 +321,29 @@ static int exported(int setting)
            setting != PORT_SETTING_MATERIAL_DETAIL &&
            setting != PORT_SETTING_SHADOW_RES && setting != PORT_SETTING_SHADOW_QUALITY &&
            setting != PORT_SETTING_AMBIENT_OCCLUSION && setting != PORT_SETTING_REFLECTIONS &&
-           setting != PORT_SETTING_SPLITSCREEN_QUALITY &&
+           setting != PORT_SETTING_SPLITSCREEN_QUALITY && setting != PORT_SETTING_SPLITSCREEN_HUD_SHAPES &&
+           setting != PORT_SETTING_SPLITSCREEN_LAYOUT &&
+           setting != PORT_SETTING_SCOREBOARD_HOST &&
            setting != PORT_SETTING_SPLITSCREEN_SYMMETRIC_HUD && setting != PORT_SETTING_FIELD_OF_VIEW &&
            setting != PORT_SETTING_EXTENDED_COLORS && setting != PORT_SETTING_MAIN_MENU_SCENE &&
            setting != PORT_SETTING_CROSSHAIR_POSITION && setting != PORT_SETTING_MIC_DEVICE &&
            setting != PORT_SETTING_MULTIPLAYER_MOTION &&
            setting != PORT_SETTING_PERFORMANCE_OVERLAY &&
+           setting != PORT_SETTING_PERFORMANCE_PROFILING &&
            setting != PORT_SETTING_VARIABLE_REFRESH &&
            setting != PORT_SETTING_BOT_VOICE_FEEDBACK &&
            setting != PORT_SETTING_BOT_VOICE &&
            (setting < PORT_SETTING_VOLUME_MASTER || setting > PORT_SETTING_VOLUME_VOICE_CHAT) &&
+           setting != PORT_SETTING_LOBBY_PLAYLISTS &&
            setting != PORT_SETTING_COOP_4P && setting != PORT_SETTING_BOT_BACKFILL &&
            setting != PORT_SETTING_CAMPAIGN_BOTS && setting != PORT_SETTING_CUSTOM_BOTS && setting != PORT_SETTING_BOT_TELEMETRY &&
+           setting != PORT_SETTING_BOT_DIFFICULTY &&
            setting != PORT_SETTING_DIAGNOSTICS && setting != PORT_SETTING_SHARING_CHOSEN &&
            setting != PORT_SETTING_UPNP && setting != PORT_SETTING_LOBBY_FRIENDS &&
            setting != PORT_SETTING_CAMPAIGN_LEADER &&
-           setting != PORT_SETTING_CAMPAIGN_PREDICTED &&
+           setting != PORT_SETTING_CAMPAIGN_PREDICTED && setting != PORT_SETTING_TEXT_CHAT &&
+           setting != PORT_SETTING_TEXT_CHAT_SIZE &&
+           setting != PORT_SETTING_SERVICE_RECORD &&
 #if defined(_WIN32)
            setting != PORT_SETTING_HTTPS_PROVIDER &&
 #endif
@@ -350,10 +387,11 @@ static struct {
 static volatile char g_save_busy; // one port_config_save at a time (g_file, g_text)
 static char g_file[CONFIG_FILE_MAX];
 static char g_text[CONFIG_TEXT_MAX];
-static unsigned int g_quality_cache[4];
+static unsigned int g_quality_cache[5];
 static unsigned long g_quality_revision;
 static unsigned long g_variable_refresh; // the revision it was read at, plus 1, and the value in the lowest bit
 static unsigned long g_performance_overlay;
+static unsigned long g_performance_profiling;
 
 static void config_lock(void)
 {
@@ -564,6 +602,10 @@ static int normalize(int setting, const char *text, config_size length, char out
         number_text(n, out);
         return 1;
     case k_kind_flag: {
+        if (setting == PORT_SETTING_PERFORMANCE_PROFILING && equals_word(text, length, "auto")) {
+            copy_string(out, PORT_CONFIG_VALUE, "auto");
+            return 1;
+        }
         const int on = flag_of(text, length);
         if (on < 0)
             return 0;
@@ -1111,6 +1153,23 @@ static void bindings_from_preset(void)
         if (!g_config.given[PORT_SETTING_BINDING_FIRST + a])
             normalize_string(PORT_SETTING_BINDING_FIRST + a, port_kbm_action_default(preset, a),
                              g_config.value[PORT_SETTING_BINDING_FIRST + a]);
+    // The text chat's keys are newer than many a halo3.ini: what the file gives to another action stays that action's.
+    for (int chat = PORT_KBM_CHAT_ALL; chat <= PORT_KBM_CHAT_TEAM; chat++) {
+        char *value = g_config.value[PORT_SETTING_BINDING_FIRST + chat];
+        unsigned char codes[PORT_KBM_BINDS], others[PORT_KBM_BINDS];
+        if (g_config.given[PORT_SETTING_BINDING_FIRST + chat] || !port_kbm_parse(value, length_of(value), codes))
+            continue;
+        for (int a = 0; a < PORT_KBM_ACTION_COUNT; a++) {
+            const char *other = g_config.value[PORT_SETTING_BINDING_FIRST + a];
+            if (a == chat || !port_kbm_parse(other, length_of(other), others))
+                continue;
+            for (int i = 0; i < PORT_KBM_BINDS; i++)
+                for (int j = 0; j < PORT_KBM_BINDS; j++)
+                    if (port_kbm_codes_overlap(codes[i], others[j]))
+                        codes[i] = PORT_KBM_NONE;
+        }
+        port_kbm_format(codes, value, PORT_CONFIG_VALUE);
+    }
 }
 
 // The launch set `name` to something other than "1".
@@ -1175,7 +1234,15 @@ static void find_shader_pack(const char *exe_directory, const char *data_directo
     // the Direct3D 11 renderer's DXBC pack (shaderpack --dxbc): no [paths] setting, HALO3_SHADER_PACK_DXBC or found
     dxil |= find_pack_file("HALO3_SHADER_PACK_DXBC", k_dxbc_names, 1, exe_directory, data_directory,
                            "Direct3D 11 shader pack");
+    // the Direct3D 10 renderer's (shaderpack --dx10), found the same way
+    static const char *const k_dx10_names[] = { "halo3_shaders_dx10.pack" };
+    dxil |= find_pack_file("HALO3_SHADER_PACK_DX10", k_dx10_names, 1, exe_directory, data_directory,
+                           "Direct3D 10 shader pack");
 #endif
+    // the OpenGL renderer's GLSL pack (shaderpack --glsl), found the same way
+    static const char *const k_glsl_names[] = { "halo3_shaders_glsl.pack" };
+    dxil |= find_pack_file("HALO3_SHADER_PACK_GLSL", k_glsl_names, 1, exe_directory, data_directory,
+                           "OpenGL shader pack");
     // The renderer handles shaders/ in the effective data directory. Keep the Vulkan path automatic here
     // so it can try halo3_shaders.abi6.pack before falling back to the managed ABI 5 pack.
     const char *data_override = port_config_host_getenv("HALO3_DATA");
@@ -1188,7 +1255,7 @@ static void find_shader_pack(const char *exe_directory, const char *data_directo
                        data_directory, "shader pack"))
         return;
     if (dxil) {
-        port_write_error("port: config: no Vulkan shader pack found (halo3_shaders_xenos.pack): Direct3D only\n");
+        port_write_error("port: config: no Vulkan shader pack found (halo3_shaders_xenos.pack): Direct3D or OpenGL only\n");
         return;
     }
     port_write_error("port: config: no shader pack found (halo3_shaders_xenos.pack beside the executable");
@@ -1237,11 +1304,15 @@ static void old_sharing_defaults(const char *text, config_size size)
 {
     char *telemetry = g_config.value[PORT_SETTING_BOT_TELEMETRY];
     char *diagnostics = g_config.value[PORT_SETTING_DIAGNOSTICS];
-    if (file_has(text, size, "sharing_chosen")) // written since "auto": every value in it is meant
+    if (g_config.given[PORT_SETTING_SHARING_CHOSEN])
         return;
-    if (same(telemetry, "summary") || (same(telemetry, "off") && file_has(text, size, "off (default), summary")))
+    // Only migrate known generated defaults. A hand-written file may omit the notice marker.
+    const int summary_default = file_has(text, size, "summary (default, match stats");
+    if ((same(telemetry, "summary") && summary_default) ||
+        (same(telemetry, "off") && file_has(text, size, "off (default), summary")))
         copy_string(telemetry, PORT_CONFIG_VALUE, "auto");
-    if (same(diagnostics, "off") || same(diagnostics, "auto"))
+    if (same(diagnostics, "auto") || (same(diagnostics, "off") &&
+        (summary_default || file_has(text, size, "diagnostics: off (default)"))))
         copy_string(diagnostics, PORT_CONFIG_VALUE, same(telemetry, "off") ? "off" : "auto");
 }
 
@@ -1303,7 +1374,15 @@ static void read_release_version(void)
 
 PORT_MS_ABI const char *port_config_release_version(void) { return g_release_version; }
 
-static int beta_build(void) { return file_has(g_release_version, length_of(g_release_version), "-beta."); }
+// The dev launcher passes dev-<commit>, or dev when no commit is available.
+// Unversioned launches and stable releases do not opt in by default.
+static int testing_build(void)
+{
+    const char *v = g_release_version;
+    config_size n = 0;
+    while (v[n] && v[n] != '+') ++n; // build metadata does not select a channel
+    return equals_word(v, n, "dev") || (n > 4 && equals_word(v, 4, "dev-")) || file_has(v, n, "-beta.");
+}
 
 void port_config_init(void)
 {
@@ -1312,6 +1391,7 @@ void port_config_init(void)
     __atomic_store_n(&g_quality_revision, 0ul, __ATOMIC_RELEASE);
     __atomic_store_n(&g_variable_refresh, 0ul, __ATOMIC_RELAXED);
     __atomic_store_n(&g_performance_overlay, 0ul, __ATOMIC_RELAXED);
+    __atomic_store_n(&g_performance_profiling, 0ul, __ATOMIC_RELAXED);
     read_release_version();
     // 1. what the launch set, and the defaults
     for (int i = 0; i < PORT_SETTING_COUNT; i++) {
@@ -1479,14 +1559,23 @@ const char *port_config_default(int setting)
     return setting == PORT_SETTING_LAN && !g_config.active ? "0" : k_settings[setting].fallback;
 }
 
+static void current(int setting, char out[PORT_CONFIG_VALUE]);
+
 static void resolve_auto(int setting, char out[PORT_CONFIG_VALUE])
 {
     if (!same(out, "auto"))
         return;
     if (setting == PORT_SETTING_DIAGNOSTICS)
-        copy_string(out, PORT_CONFIG_VALUE, beta_build() ? "share" : "off");
+        copy_string(out, PORT_CONFIG_VALUE, testing_build() ? "share" : "off");
     else if (setting == PORT_SETTING_BOT_TELEMETRY)
-        copy_string(out, PORT_CONFIG_VALUE, beta_build() ? "full" : "summary");
+        copy_string(out, PORT_CONFIG_VALUE, testing_build() ? "full" : "off");
+    else if (setting == PORT_SETTING_PERFORMANCE_PROFILING) {
+        // An explicit profiling choice is independent, including for offline troubleshooting.
+        char diagnostics[PORT_CONFIG_VALUE];
+        current(PORT_SETTING_DIAGNOSTICS, diagnostics);
+        copy_string(out, PORT_CONFIG_VALUE, testing_build() &&
+                    (same(diagnostics, "local") || same(diagnostics, "share")) ? "1" : "0");
+    }
 }
 
 // The setting's value now, in `out` (under the lock, or before port_config_init: from its variable alone).
@@ -1663,6 +1752,17 @@ PORT_MS_ABI int port_config_variable_refresh(void)
 
 PORT_MS_ABI int port_config_frame_interpolation(void) { return flag_now(PORT_SETTING_FRAME_INTERPOLATION, 1); }
 
+PORT_MS_ABI int port_config_performance_profiling(void)
+{
+    const unsigned long revision = (port_config_revision() + 1) << 1;
+    unsigned long now = __atomic_load_n(&g_performance_profiling, __ATOMIC_RELAXED);
+    if ((now & ~1ul) != revision) {
+        now = revision | (flag_now(PORT_SETTING_PERFORMANCE_PROFILING, 0) > 0);
+        __atomic_store_n(&g_performance_profiling, now, __ATOMIC_RELAXED);
+    }
+    return (int)(now & 1);
+}
+
 PORT_MS_ABI int port_config_performance_overlay(void)
 {
     const unsigned long revision = (port_config_revision() + 1) << 2;
@@ -1740,12 +1840,15 @@ static const unsigned int *quality_settings_now(void)
     const unsigned long revision = port_config_revision() + 1;
     if (__atomic_load_n(&g_quality_revision, __ATOMIC_ACQUIRE) != revision) {
         char shadow[PORT_CONFIG_VALUE], ao[PORT_CONFIG_VALUE], sharpening[PORT_CONFIG_VALUE], reflections[PORT_CONFIG_VALUE];
+        char layout[PORT_CONFIG_VALUE];
         config_lock();
         current(PORT_SETTING_SHADOW_QUALITY, shadow);
         current(PORT_SETTING_AMBIENT_OCCLUSION, ao);
         current(PORT_SETTING_SHARPENING, sharpening);
         current(PORT_SETTING_REFLECTIONS, reflections);
+        current(PORT_SETTING_SPLITSCREEN_LAYOUT, layout);
         config_unlock();
+        g_quality_cache[4] = same(layout, "side_by_side") ? 2u : same(layout, "auto") ? 1u : 0u;
         g_quality_cache[3] = same(reflections, "1024") ? 1024u : same(reflections, "512") ? 512u : 0u;
         g_quality_cache[0] = same(shadow, "soft") ? 1u : 0u;
         g_quality_cache[1] = same(ao, "high") ? 2u : same(ao, "medium") ? 1u : 0u;
@@ -1761,9 +1864,13 @@ PORT_MS_ABI unsigned int port_config_sharpening(void) { return quality_settings_
 PORT_MS_ABI unsigned int port_config_reflections(void) { return quality_settings_now()[3]; }
 
 PORT_MS_ABI int port_config_splitscreen_full_quality(void) { return flag_now(PORT_SETTING_SPLITSCREEN_QUALITY, 1); }
+PORT_MS_ABI unsigned int port_config_splitscreen_layout(void) { return quality_settings_now()[4]; }
+PORT_MS_ABI int port_config_splitscreen_hud_shapes(void) { return flag_now(PORT_SETTING_SPLITSCREEN_HUD_SHAPES, 0); }
 PORT_MS_ABI int port_config_splitscreen_symmetric_hud(void) { return flag_now(PORT_SETTING_SPLITSCREEN_SYMMETRIC_HUD, 1); }
+PORT_MS_ABI int port_config_scoreboard_host(void) { return flag_now(PORT_SETTING_SCOREBOARD_HOST, 0) > 0; }
 
 PORT_MS_ABI int port_config_extended_colors(void) { return flag_now(PORT_SETTING_EXTENDED_COLORS, 0); }
+PORT_MS_ABI int port_config_lobby_playlists(void) { return flag_now(PORT_SETTING_LOBBY_PLAYLISTS, 0) > 0; }
 
 PORT_MS_ABI float port_config_field_of_view(void)
 {
@@ -1808,8 +1915,18 @@ PORT_MS_ABI int port_config_coop_4p(void) { return flag_now(PORT_SETTING_COOP_4P
 PORT_MS_ABI int port_config_upnp(void) { return flag_now(PORT_SETTING_UPNP, 1); }
 // Read when a game starts and by its Settings row: no cache needed.
 PORT_MS_ABI int port_config_campaign_leader(void) { return flag_now(PORT_SETTING_CAMPAIGN_LEADER, 0) > 0; }
+PORT_MS_ABI float port_config_text_chat_size(void)
+{
+    char value[PORT_CONFIG_VALUE];
+    config_lock();
+    current(PORT_SETTING_TEXT_CHAT_SIZE, value);
+    config_unlock();
+    return same(value, "small") ? 0.8f : same(value, "large") ? 1.25f : same(value, "extra_large") ? 1.5f : 1.0f;
+}
+PORT_MS_ABI int port_config_text_chat(void) { return flag_now(PORT_SETTING_TEXT_CHAT, 0) > 0; }
 PORT_MS_ABI int port_config_campaign_predicted(void) { return flag_now(PORT_SETTING_CAMPAIGN_PREDICTED, 0) > 0; }
 PORT_MS_ABI int port_config_lobby_friends(void) { return flag_now(PORT_SETTING_LOBBY_FRIENDS, 0); }
+PORT_MS_ABI int port_config_service_record(void) { return flag_now(PORT_SETTING_SERVICE_RECORD, 0) > 0; }
 PORT_MS_ABI int port_config_guide_shortcut(void) { return flag_now(PORT_SETTING_GUIDE_SHORTCUT, 0); }
 PORT_MS_ABI int port_config_bot_voice_feedback(void) { return flag_now(PORT_SETTING_BOT_VOICE_FEEDBACK, 0); }
 PORT_MS_ABI int port_config_bot_voice(void) { return flag_now(PORT_SETTING_BOT_VOICE, 0); }
@@ -1973,6 +2090,31 @@ PORT_MS_ABI void port_config_set_custom_bots(int count)
         port_config_save();
 }
 
+PORT_MS_ABI int port_config_bot_difficulty(void)
+{
+    char value[PORT_CONFIG_VALUE];
+    config_lock();
+    current(PORT_SETTING_BOT_DIFFICULTY, value);
+    config_unlock();
+    for (int i = 1; k_bot_difficulties[i]; i++)
+        if (same(value, k_bot_difficulties[i]))
+            return i;
+    return 0;
+}
+
+PORT_MS_ABI int port_config_bot_difficulty_locked(void)
+{
+    return port_config_locked(PORT_SETTING_BOT_DIFFICULTY);
+}
+
+PORT_MS_ABI void port_config_set_bot_difficulty(int level)
+{
+    if (level < 0 || level >= (int)(sizeof(k_bot_difficulties) / sizeof(k_bot_difficulties[0])) - 1)
+        return;
+    if (port_config_set(PORT_SETTING_BOT_DIFFICULTY, k_bot_difficulties[level]) > 0)
+        port_config_save();
+}
+
 PORT_MS_ABI int port_config_diagnostics(void)
 {
     char value[PORT_CONFIG_VALUE];
@@ -1984,7 +2126,7 @@ PORT_MS_ABI int port_config_diagnostics(void)
 
 int port_config_sharing_notice(void)
 {
-    if (!g_config.active || !beta_build())
+    if (!g_config.active || !testing_build())
         return 0;
     config_lock();
     const int tell = !same(g_config.value[PORT_SETTING_SHARING_CHOSEN], "1") &&

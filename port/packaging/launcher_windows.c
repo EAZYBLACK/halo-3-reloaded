@@ -64,9 +64,9 @@ __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
 #define IDM_RENDERER_BASE 2210  // the Renderer box's list, in RENDERER_* order
 
 // The renderer the game is asked for (HALO3_RENDERER): auto lets the game choose (Vulkan, then what else can start).
-enum { RENDERER_AUTO, RENDERER_VULKAN, RENDERER_D3D12, RENDERER_D3D11, RENDERER_COUNT };
-static const wchar_t *const k_renderer_values[RENDERER_COUNT] = { L"auto", L"vulkan", L"d3d12", L"d3d11" };
-static const wchar_t *const k_renderer_labels[RENDERER_COUNT] = { L"Auto", L"Vulkan", L"Direct3D 12", L"Direct3D 11" };
+enum { RENDERER_AUTO, RENDERER_VULKAN, RENDERER_D3D12, RENDERER_D3D11, RENDERER_D3D10, RENDERER_OPENGL, RENDERER_COUNT };
+static const wchar_t *const k_renderer_values[RENDERER_COUNT] = { L"auto", L"vulkan", L"d3d12", L"d3d11", L"d3d10", L"opengl" };
+static const wchar_t *const k_renderer_labels[RENDERER_COUNT] = { L"Auto", L"Vulkan", L"Direct3D 12", L"Direct3D 11", L"Direct3D 10", L"OpenGL" };
 
 #define WM_APP_PROGRESS (WM_APP + 1)
 #define WM_APP_DONE     (WM_APP + 2)
@@ -118,6 +118,8 @@ typedef struct {
     int requested_abi;
     int     custom_dxil_pack; // HALO3_SHADER_PACK_DXIL was set before the launcher ran: setup leaves D3D12 alone
     int     custom_dxbc_pack; // HALO3_SHADER_PACK_DXBC was set before the launcher ran: setup leaves D3D11 alone
+    int     custom_dx10_pack; // HALO3_SHADER_PACK_DX10 was set before the launcher ran: setup leaves D3D10 alone
+    int     custom_glsl_pack; // HALO3_SHADER_PACK_GLSL was set before the launcher ran: setup leaves OpenGL alone
     int     portable_mode;
     int     data_chosen;   // the data folder was named by HALO3_DATA or --data (tests, developers)
     int     reextract;
@@ -504,6 +506,8 @@ static void load_launcher_prefs(void) {
     g_cfg.renderer_from_env = GetEnvironmentVariableW(L"HALO3_RENDERER", NULL, 0) != 0;
     g_cfg.custom_dxil_pack = GetEnvironmentVariableW(L"HALO3_SHADER_PACK_DXIL", NULL, 0) != 0;
     g_cfg.custom_dxbc_pack = GetEnvironmentVariableW(L"HALO3_SHADER_PACK_DXBC", NULL, 0) != 0;
+    g_cfg.custom_dx10_pack = GetEnvironmentVariableW(L"HALO3_SHADER_PACK_DX10", NULL, 0) != 0;
+    g_cfg.custom_glsl_pack = GetEnvironmentVariableW(L"HALO3_SHADER_PACK_GLSL", NULL, 0) != 0;
     g_cfg.profile_count = 0;
     char saved_profile[GAMERTAG_MAX + 1] = {0};
 
@@ -797,7 +801,7 @@ static void print_help(void) {
         "Graphics, Input & Multiplayer:\r\n"
         "  --res WxH               Window resolution (e.g. 1920x1080, 3840x2160)\r\n"
         "  --window-mode MODE      windowed, borderless, fullscreen\r\n"
-        "  --renderer NAME         auto, vulkan, d3d12, d3d11\r\n"
+        "  --renderer NAME         auto, vulkan, d3d12, d3d11, d3d10, opengl\r\n"
 #ifndef HALO3_RELEASE_BUILD
         "  --scale 1|2|3           Internal render scale (1=720p, 2=1440p, 3=4K)\r\n"
 #endif
@@ -1044,6 +1048,18 @@ static int dxil_pack_wanted(void) {
     return join_path(dxc, PATH_CAP, g_cfg.bin_dir, L"dxc\\dxc.exe") && file_exists(dxc);
 }
 
+// The packs of the other renderers beside the Vulkan one, each built when its renderer is first chosen.
+enum { PACK_DXBC, PACK_DXIL, PACK_DX10, PACK_GLSL, PACK_COUNT };
+static const struct {
+    const wchar_t *stamp, *pack, *work, *option, *label;
+    uint32_t format;
+} k_direct_packs[PACK_COUNT] = {
+    { L"dxbc.txt", L"halo3_shaders_dxbc.pack", L"dxbc.work", L"--dxbc", L"Building Direct3D 11 shaders", SHADER_PACK_MODULE_FORMAT_DXBC },
+    { L"dxil.txt", L"halo3_shaders_dxil.pack", L"dxil.work", L"--dxil", L"Building Direct3D 12 shaders", SHADER_PACK_MODULE_FORMAT_DXIL },
+    { L"dx10.txt", L"halo3_shaders_dx10.pack", L"dx10.work", L"--dx10", L"Building Direct3D 10 shaders", SHADER_PACK_MODULE_FORMAT_DXBC4 },
+    { L"glsl.txt", L"halo3_shaders_glsl.pack", L"glsl.work", L"--glsl", L"Building OpenGL shaders", SHADER_PACK_MODULE_FORMAT_GLSL },
+};
+
 static int direct_pack_path(wchar_t *out, size_t cap, const wchar_t *name) {
     wchar_t pack_dir[PATH_CAP];
     parent_dir(g_cfg.shader_pack, pack_dir, PATH_CAP);
@@ -1084,27 +1100,47 @@ static int dxbc_pack_wanted(void) {
            (prepare_fallback || selected_renderer() == RENDERER_D3D11);
 }
 
+static int dx10_pack_wanted(void) {
+    return !staging_base_only() && !g_cfg.custom_shader_pack && !g_cfg.custom_dx10_pack &&
+           selected_renderer() == RENDERER_D3D10;
+}
+
+static int glsl_pack_wanted(void) {
+    return !staging_base_only() && !g_cfg.custom_shader_pack && !g_cfg.custom_glsl_pack &&
+           selected_renderer() == RENDERER_OPENGL;
+}
+
 // A failed build settles setup but must never expose a stale pack to the game.
-static int direct_pack_current(int dxil, int allow_failed, wchar_t *pack) {
+static int direct_pack_current(int kind, int allow_failed, wchar_t *pack) {
     wchar_t stamp[PATH_CAP], text[128], want[128];
-    if (!direct_pack_path(stamp, PATH_CAP, dxil ? L"dxil.txt" : L"dxbc.txt") ||
-        !direct_pack_path(pack, PATH_CAP, dxil ? L"halo3_shaders_dxil.pack" : L"halo3_shaders_dxbc.pack"))
+    if (!direct_pack_path(stamp, PATH_CAP, k_direct_packs[kind].stamp) ||
+        !direct_pack_path(pack, PATH_CAP, k_direct_packs[kind].pack))
         return 0;
     read_small_text_file(stamp, text, 128);
     direct_pack_stamp(want, 128, 0, NULL);
     if (allow_failed && !wcscmp(text, want)) return 1;
     direct_pack_stamp(want, 128, 1, NULL);
-    return !wcscmp(text, want) && direct_pack_valid(pack, dxil ? SHADER_PACK_MODULE_FORMAT_DXIL : SHADER_PACK_MODULE_FORMAT_DXBC);
+    return !wcscmp(text, want) && direct_pack_valid(pack, k_direct_packs[kind].format);
 }
 
 static int dxil_pack_current(void) {
     wchar_t pack[PATH_CAP];
-    return !dxil_pack_wanted() || direct_pack_current(1, 1, pack);
+    return !dxil_pack_wanted() || direct_pack_current(PACK_DXIL, 1, pack);
 }
 
 static int dxbc_pack_current(void) {
     wchar_t pack[PATH_CAP];
-    return !dxbc_pack_wanted() || direct_pack_current(0, 1, pack);
+    return !dxbc_pack_wanted() || direct_pack_current(PACK_DXBC, 1, pack);
+}
+
+static int dx10_pack_current(void) {
+    wchar_t pack[PATH_CAP];
+    return !dx10_pack_wanted() || direct_pack_current(PACK_DX10, 1, pack);
+}
+
+static int glsl_pack_current(void) {
+    wchar_t pack[PATH_CAP];
+    return !glsl_pack_wanted() || direct_pack_current(PACK_GLSL, 1, pack);
 }
 
 static int check_base_ready(wchar_t *reason_out, size_t reason_cap) {
@@ -1156,6 +1192,14 @@ static int check_setup_ready(wchar_t *reason_out, size_t reason_cap) {
     }
     if (!dxbc_pack_current()) {
         if (reason_out) format_wide(reason_out, reason_cap, L"The Direct3D 11 shaders need building.");
+        return 0;
+    }
+    if (!dx10_pack_current()) {
+        if (reason_out) format_wide(reason_out, reason_cap, L"The Direct3D 10 shaders need building.");
+        return 0;
+    }
+    if (!glsl_pack_current()) {
+        if (reason_out) format_wide(reason_out, reason_cap, L"The OpenGL shaders need building.");
         return 0;
     }
     return 1;
@@ -1538,12 +1582,12 @@ static int stage_base_disc(const wchar_t *root, wchar_t *dest, wchar_t *stage, w
 
 static DWORD WINAPI setup_worker_proc(LPVOID param) {
     (void)param;
-    // Eight base files plus two Direct3D packs with their stamps.
-    SetupFile files[12] = {0};
+    // Eight base files plus the packs of the other renderers with their stamps.
+    SetupFile files[8 + 2 * PACK_COUNT] = {0};
     size_t count = 0;
     wchar_t publish_dir[PATH_CAP], staged_dir[PATH_CAP] = {0}, backup_dir[PATH_CAP] = {0};
     wchar_t pack_manifest[PATH_CAP] = {0}, last_err[512] = {0};
-    int ok = 0, rc = 0, dxil_build_failed = 0, dxbc_build_failed = 0;
+    int ok = 0, rc = 0, direct_build_failed[PACK_COUNT] = {0};
     HANDLE lock = INVALID_HANDLE_VALUE, log_file = INVALID_HANDLE_VALUE;
     HANDLE disc_lock = INVALID_HANDLE_VALUE;
     int fallback = 0;
@@ -1733,8 +1777,11 @@ static DWORD WINAPI setup_worker_proc(LPVOID param) {
     }
 
     const wchar_t *staged_hashes = NULL;
-    int want_dxil = dxil_pack_wanted();
-    int want_dxbc = dxbc_pack_wanted();
+    int want_direct[PACK_COUNT];
+    want_direct[PACK_DXBC] = dxbc_pack_wanted();
+    want_direct[PACK_DXIL] = dxil_pack_wanted();
+    want_direct[PACK_DX10] = dx10_pack_wanted();
+    want_direct[PACK_GLSL] = glsl_pack_wanted();
     if (!g_cfg.custom_shader_pack && (need_pe || did_odst || g_cfg.rebuild_shaders || !managed_pack_current() ||
                                     !packages_current())) {
         int target_abi = g_cfg.requested_abi;
@@ -1773,7 +1820,7 @@ static DWORD WINAPI setup_worker_proc(LPVOID param) {
         ui_set_status(shader_start, 0, label, L"Reading the game's maps...");
         last_err[0] = 0;
         rc = run_tool_with_progress(argv, log_file, shader_start,
-                                    want_dxil || want_dxbc ? shader_start + (99 - shader_start) / 3 : 99,
+                                    want_direct[PACK_DXBC] || want_direct[PACK_DXIL] || want_direct[PACK_DX10] || want_direct[PACK_GLSL] ? shader_start + (99 - shader_start) / 3 : 99,
                                     label, last_err, 512);
         if (setup_cancelled()) goto cancelled;
         if (rc != 0 || shader_pack_abi(output->tmp) != target_abi) {
@@ -1796,22 +1843,28 @@ static DWORD WINAPI setup_worker_proc(LPVOID param) {
             !write_small_text_file(dlc->tmp, check_odst_dlc_installed() ? L"1" : L"0") ||
             !packages_stage(files, &count, pack_dir, dlc_root, staged_hashes))
             goto staging_failed;
-        // Invalidate both Direct3D stamps in the same transaction as the new Vulkan pack.
-        for (int i = 0; i < 2; ++i) {
-            if (i ? want_dxbc : want_dxil) continue;
+        // Invalidate the other renderers' stamps in the same transaction as the new Vulkan pack.
+        for (int i = 0; i < PACK_COUNT; ++i) {
+            if (want_direct[i]) continue;
             SetupFile *invalid = &files[count++];
-            if (!prepare_setup_file(invalid, pack_dir, i ? L"dxbc.txt" : L"dxil.txt") ||
+            if (!prepare_setup_file(invalid, pack_dir, k_direct_packs[i].stamp) ||
                 !write_small_text_file(invalid->tmp, L"stale")) goto staging_failed;
         }
     }
 
     // Build requested packs serially and publish them with the base files.
-    int build_dxil = want_dxil && (staged_hashes || !dxil_pack_current());
-    int build_dxbc = want_dxbc && (staged_hashes || !dxbc_pack_current());
+    int build_direct[PACK_COUNT], builds = 0;
+    build_direct[PACK_DXBC] = want_direct[PACK_DXBC] && (staged_hashes || !dxbc_pack_current());
+    build_direct[PACK_DXIL] = want_direct[PACK_DXIL] && (staged_hashes || !dxil_pack_current());
+    build_direct[PACK_DX10] = want_direct[PACK_DX10] && (staged_hashes || !dx10_pack_current());
+    build_direct[PACK_GLSL] = want_direct[PACK_GLSL] && (staged_hashes || !glsl_pack_current());
+    for (int i = 0; i < PACK_COUNT; ++i) builds += build_direct[i];
     int start = repair_mode ? 64 : need_extract ? 58 : (did_odst ? 40 : 5);
     if (staged_hashes) start += (99 - start) / 3;
-    for (int dxil = 1; dxil >= 0; --dxil) {
-        if (!(dxil ? build_dxil : build_dxbc)) continue;
+    static const int k_build_order[PACK_COUNT] = { PACK_DXIL, PACK_DXBC, PACK_DX10, PACK_GLSL };
+    for (int i = 0; i < PACK_COUNT; ++i) {
+        const int kind = k_build_order[i], dxil = kind == PACK_DXIL;
+        if (!build_direct[kind]) continue;
         wchar_t pack_dir[PATH_CAP], maps[PATH_CAP], shaderpack[PATH_CAP], marketplace[PATH_CAP], dxc[PATH_CAP], work[PATH_CAP], jobs[32];
         wchar_t stamp_text[128];
         parent_dir(g_cfg.shader_pack, pack_dir, PATH_CAP);
@@ -1821,13 +1874,13 @@ static DWORD WINAPI setup_worker_proc(LPVOID param) {
         if (!join_path(maps, PATH_CAP, disc, L"maps") ||
             !join_path(shaderpack, PATH_CAP, g_cfg.bin_dir, L"shaderpack.exe") ||
             !join_path(dxc, PATH_CAP, g_cfg.bin_dir, L"dxc\\dxc.exe") ||
-            !join_path(work, PATH_CAP, pack_dir, dxil ? L"dxil.work" : L"dxbc.work") ||
-            !prepare_setup_file(output, pack_dir, dxil ? L"halo3_shaders_dxil.pack" : L"halo3_shaders_dxbc.pack") ||
-            !prepare_setup_file(stamp, pack_dir, dxil ? L"dxil.txt" : L"dxbc.txt") ||
+            !join_path(work, PATH_CAP, pack_dir, k_direct_packs[kind].work) ||
+            !prepare_setup_file(output, pack_dir, k_direct_packs[kind].pack) ||
+            !prepare_setup_file(stamp, pack_dir, k_direct_packs[kind].stamp) ||
             !format_wide(jobs, 32, L"%d", g_cfg.jobs))
             goto staging_failed;
         remove_disc_tree(work, 4);
-        const wchar_t *argv[19] = { shaderpack, dxil ? L"--dxil" : L"--dxbc", L"--all", L"--progress", L"--maps-dir", maps,
+        const wchar_t *argv[19] = { shaderpack, k_direct_packs[kind].option, L"--all", L"--progress", L"--maps-dir", maps,
                                     L"--executable", pe, L"--out", output->tmp, L"--dxil-work", work, L"-j", jobs };
         size_t args = 14;
         if (dir_exists(dlc_root)) {
@@ -1838,8 +1891,8 @@ static DWORD WINAPI setup_worker_proc(LPVOID param) {
             argv[args++] = L"--dlc-dir";
             argv[args++] = marketplace;
         }
-        const wchar_t *label = dxil ? L"Building Direct3D 12 shaders" : L"Building Direct3D 11 shaders";
-        int end = dxil && build_dxbc ? start + (99 - start) / 2 : 99;
+        const wchar_t *label = k_direct_packs[kind].label;
+        int end = start + (99 - start) / builds--;
         ui_set_status(start, 0, label, L"Reading the game's maps...");
         wchar_t previous[PATH_CAP];
         DWORD len = GetEnvironmentVariableW(L"DXC", previous, PATH_CAP);
@@ -1854,13 +1907,12 @@ static DWORD WINAPI setup_worker_proc(LPVOID param) {
         if (format_wide(manifest_tmp, PATH_CAP, L"%ls.tsv", output->tmp)) remove_setup_file(manifest_tmp);
         if (format_wide(manifest_tmp, PATH_CAP, L"%ls.modules.tsv", output->tmp)) remove_setup_file(manifest_tmp);
         if (setup_cancelled()) goto cancelled;
-        int built = rc == 0 && direct_pack_valid(output->tmp, dxil ? SHADER_PACK_MODULE_FORMAT_DXIL : SHADER_PACK_MODULE_FORMAT_DXBC);
+        int built = rc == 0 && direct_pack_valid(output->tmp, k_direct_packs[kind].format);
         if (!built) {
             // keep the earlier pack, if any, out of the way: an old pack with the new Vulkan pack would not match
             remove_setup_file(output->tmp);
             if (!write_small_text_file(output->tmp, L"")) goto staging_failed;
-            if (dxil) dxil_build_failed = 1;
-            else dxbc_build_failed = 1;
+            direct_build_failed[kind] = 1;
         }
         direct_pack_stamp(stamp_text, 128, built, staged_hashes);
         if (!write_small_text_file(stamp->tmp, stamp_text)) goto staging_failed;
@@ -1898,8 +1950,10 @@ static DWORD WINAPI setup_worker_proc(LPVOID param) {
     g_cfg.rebuild_shaders = 0;
     if (repair_mode) repair_complete(1);
     else ui_set_status(prepare_only || g_cfg.requested_abi || preparing_shaders ? 100 : 0, 0, L"Ready to Play",
-                  dxil_build_failed ? L"The Direct3D 12 shaders could not be built (setup.log has why): the game uses Vulkan."
-                  : dxbc_build_failed ? L"The Direct3D 11 shaders could not be built (setup.log has why): the game uses Vulkan."
+                  direct_build_failed[PACK_DXIL] ? L"The Direct3D 12 shaders could not be built (setup.log has why): the game uses Vulkan."
+                  : direct_build_failed[PACK_DXBC] ? L"The Direct3D 11 shaders could not be built (setup.log has why): the game uses Vulkan."
+                  : direct_build_failed[PACK_DX10] ? L"The Direct3D 10 shaders could not be built (setup.log has why): the game uses Vulkan."
+                  : direct_build_failed[PACK_GLSL] ? L"The OpenGL shaders could not be built (setup.log has why): the game uses Vulkan."
                   : fallback ? L"The install folder was unavailable. Disc files were saved in AppData." :
                   did_odst ? L"The extra maps are added." : L"");
     ok = 1;
@@ -2210,13 +2264,23 @@ static int launch_game_once(int managed_abi) {
         managed_abi == XE_ABI_VERSION_VIEWS ? L"7" : managed_abi == XE_ABI_VERSION_BINDLESS ? L"6" : L"5");
     if (!g_cfg.custom_dxil_pack) {
         wchar_t dxil[PATH_CAP];
-        int have = !g_cfg.custom_shader_pack && direct_pack_current(1, 0, dxil);
+        int have = !g_cfg.custom_shader_pack && direct_pack_current(PACK_DXIL, 0, dxil);
         SetEnvironmentVariableW(L"HALO3_SHADER_PACK_DXIL", have ? dxil : NULL);
     }
     if (!g_cfg.custom_dxbc_pack) {
         wchar_t dxbc[PATH_CAP];
-        int have = !g_cfg.custom_shader_pack && direct_pack_current(0, 0, dxbc);
+        int have = !g_cfg.custom_shader_pack && direct_pack_current(PACK_DXBC, 0, dxbc);
         SetEnvironmentVariableW(L"HALO3_SHADER_PACK_DXBC", have ? dxbc : NULL);
+    }
+    if (!g_cfg.custom_dx10_pack) {
+        wchar_t dx10[PATH_CAP];
+        int have = !g_cfg.custom_shader_pack && direct_pack_current(PACK_DX10, 0, dx10);
+        SetEnvironmentVariableW(L"HALO3_SHADER_PACK_DX10", have ? dx10 : NULL);
+    }
+    if (!g_cfg.custom_glsl_pack) {
+        wchar_t glsl[PATH_CAP];
+        int have = !g_cfg.custom_shader_pack && direct_pack_current(PACK_GLSL, 0, glsl);
+        SetEnvironmentVariableW(L"HALO3_SHADER_PACK_GLSL", have ? glsl : NULL);
     }
     if (g_cfg.profile_name[0] && !gamertag_ieq(g_cfg.profile_name, "Player 1")) {
         wchar_t wprof[64] = {0};
@@ -2340,8 +2404,8 @@ static void prepare_packages(void) {
 }
 
 static int prepare_direct_packs(void) {
-    if (dxil_pack_current() && dxbc_pack_current()) return 0;
-    DWORD rc = prepare_shaders("Direct3D");
+    if (dxil_pack_current() && dxbc_pack_current() && dx10_pack_current() && glsl_pack_current()) return 0;
+    DWORD rc = prepare_shaders(selected_renderer() == RENDERER_OPENGL ? "OpenGL" : "Direct3D");
     if (rc && !g_cfg.headless) launcher_error(g_ui.detail_text, g_ui.stage_text);
     return (int)rc;
 }

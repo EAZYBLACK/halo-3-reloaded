@@ -197,6 +197,9 @@ struct s_chud_widget_collection;
 #include "game/game_results_types.h"
 #include "game/game_skulls.h"
 #include "simulation/simulation_world_types.h"
+#if !defined(_XBOX) || defined(__clang__)
+#include "render/splitscreen_layout_setting.h"
+#endif
 
 // March 2007 TLS: ?x_persistent_user_data@c_chud_manager@@2PAVc_chud_persistent_user_data@@A.
 __declspec(thread) c_chud_persistent_user_data *c_chud_manager::x_persistent_user_data;
@@ -999,6 +1002,12 @@ extern "C" long chud_get_current_resolution(long user_index)
     bool widescreen = rasterizer_get_is_widescreen()->fIsWideScreen != 0;
     long player_count = players_get_active_user_count();
     long player_index = player_get_user_from_controller(controller_index_from_user_index(user_index));
+#if !defined(_XBOX) || defined(__clang__)
+    if (splitscreen_full_height_view(player_count, player_index))
+        player_count = 1; // a full-height view takes the single-player layout
+    else if (widescreen && player_count > 1 && port_config_splitscreen_hud_shapes())
+        player_count = 4; // the HUD of a full-width view takes its centred 16:9 part, as a quarter of the screen does
+#endif
     if (!widescreen) {
         if (player_count > 1) {
             if (player_count >= 3 && (player_count != 3 || player_index != 0))
@@ -4577,6 +4586,10 @@ void chud_draw_screen(long user_index)
             if (draw_widgets)
                 chud_navpoint_manager_draw(&c_chud_manager::x_persistent_user_data[user_index].m_navpoint_manager, user_index);
             c_chud_manager::x_persistent_user_data[user_index].m_messaging_manager.draw(user_index);
+#if !defined(_XBOX) || defined(__clang__)
+            if (user_index == 0 && fade > 0.5f) // the keyboard is the first player's; a faded HUD leaves it to the overlay
+                chud_draw_text_chat(user_index);
+#endif
             c_chud_manager::x_persistent_user_data[user_index].m_shared_data.cortana_effect.render_debug(user_index);
         }
     }
@@ -4821,6 +4834,35 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
         g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y1 =
             (short)((real)g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y1 > pixel_y1 ? pixel_y1 : (real)g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y1);
     }
+
+#if !defined(_XBOX) || defined(__clang__)
+    if (view->player_window_count > 1 && port_config_splitscreen_hud_shapes())
+    {
+        // The HUD is authored for a 16:9 view, which is left as it is (but for the pixel or two its size may be off). In a wider
+        // view, keep to the centred 16:9 part.
+        const rectangle2d *window = &rasterizer_camera->window_pixel_bounds;
+        const real stretch = (real)(window->x1 - window->x0) * 9.0f / ((real)(window->y1 - window->y0) * 16.0f);
+        if (stretch < 0.99f || stretch > 1.01f)
+        {
+            rectangle2d *bounds = &g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds;
+            if (stretch > 1.0f)
+            {
+                const real center = 0.5f * (real)(bounds->x0 + bounds->x1);
+                const real half_width = 0.5f * (real)(bounds->x1 - bounds->x0) / stretch;
+                bounds->x0 = (short)(center - half_width);
+                bounds->x1 = (short)(center + half_width);
+            }
+
+            // The layout is stretched over the bounds: make it as wide (or as high) as they are, so both directions have one scale.
+            const real scale_x = (real)(bounds->x1 - bounds->x0) / g_chud_draw_globals.virtual_width;
+            const real scale_y = (real)(bounds->y1 - bounds->y0) / g_chud_draw_globals.virtual_height;
+            if (scale_x > scale_y)
+                g_chud_draw_globals.virtual_width *= scale_x / scale_y;
+            else
+                g_chud_draw_globals.virtual_height *= scale_y / scale_x;
+        }
+    }
+#endif
 
     g_chud_draw_globals.global_first_person_theta = drawing_saved_film ? 0.0f : persistent_user_data->first_person_theta;
     c_curved_hud_test curved_hud_test;

@@ -46,6 +46,7 @@
 #include <x3daudio.h>
 #include <math.h>
 #include "port_audio.h"
+#include "main/port_profile.h"
 #include "xma_decoder.h"
 
 namespace {
@@ -1292,9 +1293,12 @@ DWORD WINAPI engine_thread(LPVOID parameter)
             port_audio_wait_writable(k_frame_samples, 10);
             continue;
         }
+        port_profile_probe probe = {};
         EnterCriticalSection(&g_api_lock);
+        port_profile_step(&probe, pp_mixer);
         process_frame();
         LeaveCriticalSection(&g_api_lock);
+        port_profile_step(&probe, pp_none);
         port_audio_write(g_output, k_frame_samples);
     }
     port_audio_thread_unboost(boost);

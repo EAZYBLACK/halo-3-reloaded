@@ -129,6 +129,9 @@ class c_user_interface_text_parse_manager;
 #include "interface/gui_screens/start_menu/start_menu_string_ids.h"
 #include "tag_files/string_ids.h"
 #include <new>
+#if !defined(_XBOX) || defined(__clang__)
+#include "render/splitscreen_layout_setting.h"
+#endif
 
 class c_gui_widget;
 class c_gui_screen_widget;
@@ -1324,6 +1327,10 @@ extern "C" void gui_screen_widget_reposition_for_splitscreen(c_gui_screen_widget
     long player_count = players_get_active_user_count();
     if (player_count <= 1)
         return;
+#if !defined(_XBOX) || defined(__clang__)
+    if (splitscreen_full_height_view(player_count, window))
+        return; // the view is the full height, with the single-player margins
+#endif
     rectangle2d inset_render_bounds;
     rectangle2d render_bounds;
     interface_get_current_display_settings(0, 0, &render_bounds, &inset_render_bounds);
@@ -1334,6 +1341,16 @@ extern "C" void gui_screen_widget_reposition_for_splitscreen(c_gui_screen_widget
     if ((long)window >= (player_count >> 1))
         dy = -dy;
     float fx = 0.0f;
+#if !defined(_XBOX) || defined(__clang__)
+    if (splitscreen_side_by_side(player_count))
+    {
+        // Players 2 and 3 have the quarters on the right, player 2's above.
+        fx = -dx;
+        if (window == 1)
+            dy = -dy;
+    }
+    else
+#endif
     switch (player_count)
     {
     case 3:

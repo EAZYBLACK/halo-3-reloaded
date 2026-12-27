@@ -4,6 +4,7 @@
 #include "../include/port_context_settings.h"
 #include "../input/port_input.h"
 #include "../xhv/xhv_voice.h"
+#include "../online/playlists.h"
 #include "port_config.h"
 #include "../kernel/storage.h"
 #include "config_host.h"
@@ -44,8 +45,11 @@ static port_setting_descriptor k_display_rows[] = {
       { "0", "1", "2" }, { "Auto", "On", "Off" } },
     { PORT_SETTING_MAIN_MENU_SCENE, "Main Menu Scene", "Choose the Classic or Mythic main menu background.",
       { "classic", "mythic" }, { "Classic", "Mythic" } },
+    { PORT_SETTING_PERFORMANCE_PROFILING, "Performance Profiling",
+      "Local CPU, GPU and system reports. On by default with Game Diagnostics on beta and dev. May lower FPS. Save after a match to share manually.",
+      { "0", "1" }, { "Off", "On" } },
     { PORT_SETTING_PERFORMANCE_OVERLAY, "Performance Overlay",
-      "Show FPS, a five-second graph or draw thread and GPU timings. The overlay or Game Diagnostics keeps up to 30 seconds of timings in memory for reports.",
+      "Show FPS, a frame graph or CPU and GPU timings. Any overlay mode enables basic reports. Performance Profiling works with the overlay off.",
       { "off", "fps", "graph", "detailed" }, { "Off", "FPS", "Frame Graph", "Detailed" } },
 };
 
@@ -80,17 +84,40 @@ static const port_setting_descriptor k_gameplay_rows[] = {
     { PORT_SETTING_NATIVE_STREAMING, "Native Streaming",
       "Use native map and sound reads. Turn off to use the compatibility reader.",
       { "0", "1" }, { "Off", "On" } },
+    { PORT_SETTING_LOBBY_PLAYLISTS, "Lobby Playlists",
+      "Adds a Playlist row to the Custom Games lobby you host. A playlist picks the game type and map, and the next after each game; left stick click or F2 picks another. See playlists.ini.",
+      { "0", "1" }, { "Off", "On" } },
     { PORT_SETTING_CROSSHAIR_POSITION, "Crosshair Position",
       "Lowered: Halo 3's own reticle below center. Centered: moves the first-person reticle and aim to the middle of the screen.",
       { "lowered", "centered" }, { "Lowered (Original)", "Centered" } },
     { PORT_SETTING_EXTENDED_COLORS, "Extended Colors",
       "Add Jet Black, Black and Zombie to Appearance > Colors.",
       { "0", "1" }, { "Off", "On" } },
+    { PORT_SETTING_SERVICE_RECORD, "Local Match History",
+      "Keep a history of every game you finish on this PC, with career stats, medals and weapons, in service-record/index.html in the data folder.",
+      { "0", "1" }, { "Off", "On" } },
+    { PORT_SETTING_SPLITSCREEN_LAYOUT, "Split-Screen Layout",
+      "Two or three players. Side by Side puts player 1 on the left. Auto uses it only on ultrawide displays (21:9 or wider).",
+      { "stacked", "auto", "side_by_side" }, { "Stacked (Original)", "Auto", "Side by Side" } },
     { PORT_SETTING_SPLITSCREEN_SYMMETRIC_HUD, "Split-Screen HUD Margins", "Symmetric gives each player equal margins. Retail TV uses the outer edges of the display.",
       { "0", "1" }, { "Retail TV", "Symmetric" } },
+    { PORT_SETTING_SPLITSCREEN_HUD_SHAPES, "Split-Screen HUD Shapes",
+      "Natural keeps the HUD's single-player shape, centered in each player's view. Best on ultrawide displays.",
+      { "0", "1" }, { "Original", "Natural" } },
+    { PORT_SETTING_SCOREBOARD_HOST, "Host on Scoreboard", "Shows who is hosting the match on the scoreboard.",
+      { "0", "1" }, { "Off", "On" } },
+    { PORT_SETTING_TEXT_CHAT, "Text Chat",
+      "Type to other players in lobbies and games. Players who also have it on can see it. Change its keys in Keyboard & Mouse.",
+      { "0", "1" }, { "Off", "On" } },
+    { PORT_SETTING_TEXT_CHAT_SIZE, "Text Chat Size", "How large the text chat is, on the HUD and in lobbies.",
+      { "small", "normal", "large", "extra_large" }, { "Small", "Normal", "Large", "Extra Large" } },
     { PORT_SETTING_CAMPAIGN_BOTS, "Campaign Bots",
       "Bots match the mission difficulty. Halo 3 Online and System Link keep one slot open for a player. Changes apply in the lobby.",
       { "0", "1", "2", "3" }, { "Off", "1", "2", "3" } },
+    { PORT_SETTING_BOT_DIFFICULTY, "Bot Difficulty",
+      "How well bots play in Custom Games you host. Auto gives each bot its own level. Mythic is harder than Legendary. Mixed draws Easy to Legendary for each bot every match. Matchmaking always uses Auto.",
+      { "auto", "easy", "normal", "heroic", "legendary", "mythic", "mixed" },
+      { "Auto", "Easy", "Normal", "Heroic", "Legendary", "Mythic", "Mixed" } },
 };
 
 static const port_setting_descriptor k_context_rows[PORT_CONTEXT_COUNT] = {
@@ -107,6 +134,7 @@ static const port_setting_descriptor k_context_rows[PORT_CONTEXT_COUNT] = {
     [PORT_CONTEXT_BACKFILL] = { PORT_SETTING_BOT_BACKFILL, "Bot Backfill",
       "Fill empty slots after a short search, wait 45 seconds for people first, or play with humans only.",
       { "normal", "delay", "off" }, { "Normal", "Delay 45s", "Humans Only" } },
+    // [PORT_CONTEXT_PLAYLIST]: no setting. Its values are playlists.ini's playlists (port_context_read).
 };
 
 // The volumes have no list: they step ten percent at a time (volume_step).
@@ -191,10 +219,10 @@ static const port_setting_descriptor k_kbm_rows[] = {
 };
 static const port_setting_descriptor k_privacy_rows[] = {
     { PORT_SETTING_BOT_TELEMETRY, "Bot Training Telemetry",
-      "Match Summary shares gameplay and bot stats linked by player hash for bot research. Off sends nothing. Full Recording (beta default) adds playback, route graphs, bot decisions, shot, input, timing, audio underrun and connection diagnostics.",
+      "Match Summary shares gameplay and bot stats linked by player hash. Full Recording adds playback, routes, bot decisions, shots, inputs, timing, audio and connection diagnostics. Defaults to Full on beta and dev, Off on stable.",
       { "off", "summary", "full" }, { "Off", "Match Summary", "Full Recording" } },
     { PORT_SETTING_DIAGNOSTICS, "Game Diagnostics",
-      "Numeric crashes, hardware, timing, network and gameplay events. Local stays on this PC. Share (beta default) sends reports online and can match a shared Full Recording. Restart to enable.",
+      "Numeric crash, hardware, timing, network and gameplay events. Local stays on this PC. Share sends reports online and can link to a Full Recording. Defaults to Share on beta and dev, Off on stable. Restart to enable.",
       { "off", "local", "share" }, { "Off", "Local", "Share" } },
 };
 
@@ -202,7 +230,7 @@ static const port_setting_descriptor k_privacy_rows[] = {
 static const port_settings_category k_categories[] = {
     [PORT_DISPLAY_CATEGORY] = { "Display", "Window mode, resolution, frame rate, brightness, subtitles and performance reports.", k_display_rows, ROW_COUNT(k_display_rows), 0 },
     { "Graphics", "Image quality, draw distance and split-screen detail.", k_graphics_rows, ROW_COUNT(k_graphics_rows), 0 },
-    { "Gameplay / HUD", "Field of view, crosshair position, extended colors and split-screen HUD margins.", k_gameplay_rows, ROW_COUNT(k_gameplay_rows), 0 },
+    { "Gameplay / HUD", "Field of view, crosshair position, extended colors, split-screen layout, HUD and text chat.", k_gameplay_rows, ROW_COUNT(k_gameplay_rows), 0 },
     { "Audio", "Stereo or 5.1 speakers, the volume of music, dialogue, sound effects, menus and voice chat, the microphone and bot voice commands.", k_audio_rows, ROW_COUNT(k_audio_rows), 0 },
     { "Network", "System Link, port forwarding, lobby friends, campaign netcode and modded maps.", k_network_rows, ROW_COUNT(k_network_rows), 0 },
     { "Privacy", "Choose what to record or share for bot training and game diagnostics.", k_privacy_rows, ROW_COUNT(k_privacy_rows), 0 },
@@ -653,17 +681,51 @@ PORT_MS_ABI int port_context_read(int option, port_settings_row *row)
     if ((unsigned)option >= PORT_CONTEXT_COUNT || !row)
         return 0;
     __builtin_memset(row, 0, sizeof(*row));
+    if (option == PORT_CONTEXT_PLAYLIST) {
+        // The playlist the Custom Games lobby plays, for this run only: Off, or one of playlists.ini's.
+        row->id = PORT_ROW_SETTING;
+        row->enabled = 1;
+        copy(row->text, sizeof(row->text), "Playlist");
+        row->arg = port_playlists_choice(row->detail, sizeof(row->detail));
+        if (!row->detail[0])
+            copy(row->detail, sizeof(row->detail), "Off");
+        return 1;
+    }
     setting_item(&k_context_rows[option], row, 1);
     return 1;
+}
+
+PORT_MS_ABI int port_context_offered(int option)
+{
+    if ((unsigned)option >= PORT_CONTEXT_COUNT)
+        return 0;
+    return option != PORT_CONTEXT_PLAYLIST || port_config_lobby_playlists();
 }
 
 PORT_MS_ABI int port_context_change(int option, int step)
 {
     if ((unsigned)option >= PORT_CONTEXT_COUNT || (step != 1 && step != -1))
         return 0;
+    if (option == PORT_CONTEXT_PLAYLIST) // (nothing to save; with Lobby Playlists turned off, nothing to choose)
+        return port_context_offered(option) && port_playlists_choose(step);
     if (!setting_step(&k_context_rows[option], step))
         return 0;
     port_config_save();
+    return 1;
+}
+
+PORT_MS_ABI int port_context_playlist_next(void)
+{
+    return port_context_offered(PORT_CONTEXT_PLAYLIST) && port_playlists_next();
+}
+
+PORT_MS_ABI int port_context_playlist_hint(char *text, unsigned int size)
+{
+    char name[PORT_PLAYLIST_NAME];
+    if (!text || !size || !port_context_offered(PORT_CONTEXT_PLAYLIST) || !port_playlists_choice(name, sizeof(name)))
+        return 0;
+    // As the game's own prompts do, for the input used last.
+    copy(text, size, port_input_last_source_is_kbm() ? "F2: Next Game" : "Left Stick Click: Next Game");
     return 1;
 }
 
@@ -678,7 +740,7 @@ PORT_MS_ABI int port_settings_row_count(int category)
         return 0;
     const port_settings_category *c = &k_categories[category];
     // the bindings themselves are Game Controls' keyboard map (start_menu_pc_settings.cpp), not rows
-    return c->row_count + (c->has_bindings ? 1 : 0) + (category == PORT_DISPLAY_CATEGORY ? 2 : 0);
+    return c->row_count + (c->has_bindings ? 1 : 0) + (category == PORT_DISPLAY_CATEGORY ? 4 : 0);
 }
 
 PORT_MS_ABI void port_settings_prepare(int category)
@@ -709,13 +771,22 @@ PORT_MS_ABI int port_settings_read(int category, int index, int focused, int slo
         return 1;
     }
     if (category == PORT_DISPLAY_CATEGORY) {
-        const int save = index != c->row_count;
-        row->id = save ? PORT_ROW_PERF_SAVE : PORT_ROW_PERF_COPY;
+        const int action = index - c->row_count;
+        const int save = action & 1;
         row->enabled = 1;
-        copy(row->text, sizeof(row->text), save ? "Save Performance Report" : "Copy Performance Summary");
-        copy(row->hint, sizeof(row->hint), save
-            ? "Save the last 30 seconds of timings, map ID, GPU and display settings to performance.txt in your game data folder. Replaces the previous report."
-            : "Copy recent timings, map ID, GPU and settings to paste into a bug report. Nothing is sent automatically.");
+        if (action < 2) {
+            row->id = save ? PORT_ROW_MATCH_SAVE : PORT_ROW_MATCH_COPY;
+            copy(row->text, sizeof(row->text), save ? "Save Last Match Report" : "Copy Last Match Summary");
+            copy(row->hint, sizeof(row->hint), save
+                ? "Save the last recorded multiplayer match and its CPU, GPU and frame timings to performance-match.txt. Replaces your previous export."
+                : "Copy a summary of your last recorded multiplayer match, including the worst frame and busiest CPU sample. Works after restarting the game.");
+        } else {
+            row->id = save ? PORT_ROW_PERF_SAVE : PORT_ROW_PERF_COPY;
+            copy(row->text, sizeof(row->text), save ? "Save Last 30 Seconds" : "Copy Last 30 Seconds");
+            copy(row->hint, sizeof(row->hint), save
+                ? "Save recent individual frames, including menus, to performance.txt in your game data folder. Replaces your previous frame report."
+                : "Copy a summary of the last 30 seconds, including menus. Nothing is sent automatically.");
+        }
         return 1;
     }
     if (c->has_bindings && index == c->row_count) {
@@ -767,6 +838,8 @@ PORT_MS_ABI void port_settings_reset_defaults(void)
     int changed = 0;
     // Moving these options out of the PC pages doesn't change reset coverage.
     for (int i = 0; i < PORT_CONTEXT_COUNT; ++i) {
+        if (!k_context_rows[i].label)
+            continue; // the Playlist row: no setting
         const int setting = k_context_rows[i].setting;
         if (!port_config_locked(setting))
             changed |= port_config_set(setting, port_config_default(setting)) > 0;
@@ -776,10 +849,9 @@ PORT_MS_ABI void port_settings_reset_defaults(void)
         for (int i = 0; i < k_categories[c].row_count; ++i) {
             const int setting = k_categories[c].rows[i].setting;
             if (setting < 0) continue; // game preferences have their own defaults
-            if (setting == PORT_SETTING_DIAGNOSTICS)
-                continue;
-            if (setting == PORT_SETTING_BOT_TELEMETRY && !port_config_bot_telemetry())
-                continue; // Resetting gameplay preferences must preserve a privacy opt-out.
+            if (setting == PORT_SETTING_DIAGNOSTICS || setting == PORT_SETTING_BOT_TELEMETRY ||
+                setting == PORT_SETTING_PERFORMANCE_PROFILING)
+                continue; // Preserve explicit choices, including Summary, Local and Off.
             if (!port_config_locked(setting) && port_config_set(setting, port_config_default(setting)) > 0) {
                 changed = 1;
                 if (setting == PORT_SETTING_MIC_DEVICE) xhv_voice_refresh();
