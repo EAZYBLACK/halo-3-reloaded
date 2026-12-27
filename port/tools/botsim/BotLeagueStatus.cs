@@ -17,7 +17,9 @@ internal sealed class LeagueMonitor
     internal const int Goal = 1250;
     internal readonly string Root;
     internal string State, Detail, Last;
-    internal int Saved;
+    internal int Saved, Forecast;
+    private double interval;
+    private DateTime lastFinish;
     private int day = -1;
     private DateTime lastScan, directoryStamp;
     private readonly JavaScriptSerializer json = new JavaScriptSerializer();
@@ -95,12 +97,21 @@ internal sealed class LeagueMonitor
             if (index > highest) { highest = index; latest = file; }
         }
         string last = "No matches saved today";
+        interval = 0;
         if (latest != null) {
             var result = json.Deserialize<Match>(Tail(latest));
             if (result == null || result.scores == null || result.scores.Length != 6 ||
                 result.id != Path.GetFileNameWithoutExtension(latest) || result.finishedAt <= 0)
                 throw new InvalidDataException("Invalid last result");
             last = result.MapName + "   \u00b7   " + Epoch.AddMilliseconds(result.finishedAt).ToLocalTime().ToString("HH:mm:ss");
+            lastFinish = Epoch.AddMilliseconds(result.finishedAt);
+            // The last 20 intervals include the between-game pause and load time.
+            int sample = Math.Min(20, highest);
+            if (sample >= 3 && highest + 1 == count) {
+                var older = json.Deserialize<Match>(Tail(Path.Combine(folder, prefix + (highest - sample) + ".json")));
+                if (older != null && older.finishedAt > 0)
+                    interval = (result.finishedAt - older.finishedAt) / (1000.0 * sample);
+            }
         }
         Saved = count;
         Last = last;
@@ -111,6 +122,15 @@ internal sealed class LeagueMonitor
 
     private void Set(string state, string detail) { State = state; Detail = detail; }
 
+    internal static int Project(int count, double seconds, DateTime last, DateTime now)
+    {
+        DateTime cutoff = now.Date.AddHours(23.75);
+        if (seconds <= 0 || last > now || now >= cutoff || count >= Goal ||
+            (now - last).TotalSeconds > Math.Max(180, 2 * seconds)) return 0;
+        double remaining = Math.Min((cutoff - last).TotalSeconds, (cutoff - now).TotalSeconds + seconds);
+        return count + (int)Math.Min(Goal - count, Math.Floor(remaining / seconds));
+    }
+
     internal void Refresh(DateTime now)
     {
         ReadResults(now);
@@ -119,6 +139,7 @@ internal sealed class LeagueMonitor
         bool active = File.Exists(marker);
         bool pending = File.Exists(Path.Combine(Root, "pending.json"));
         bool stop = File.Exists(Path.Combine(Root, "stop"));
+        Forecast = running && !stop ? Project(Saved, interval, lastFinish, now) : 0;
         if (!running) {
             if (active) Set("Interrupted", "The worker stopped during a match. Check the log.");
             else if (pending) Set("Stopped", "A completed match is still waiting to be saved.");
@@ -176,7 +197,9 @@ internal sealed class LeagueWindow : Form
     private readonly LeagueMonitor league;
     private readonly NotifyIcon tray = new NotifyIcon();
     private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
-    private readonly Label state, detail, saved, last, time;
+    private readonly Label state, detail, saved, last, time, coverage, projection;
+    private readonly BotStandings rankings;
+    private LeagueBoard board;
     private readonly Panel fill, track;
     private readonly Color light = Color.FromArgb(241, 247, 255), muted = Color.FromArgb(166, 187, 208);
     private readonly Color green = Color.FromArgb(77, 225, 173), blue = Color.FromArgb(105, 194, 255);
@@ -200,11 +223,12 @@ internal sealed class LeagueWindow : Form
         return label;
     }
 
-    private void Link(int x, int width, string label, Action action)
+    private void Link(int x, int width, string label, Action action, bool primary = false)
     {
         var button = new Button {
-            Text = label, Bounds = new Rectangle(Px(x), Px(221), Px(width), Px(32)),
-            FlatStyle = FlatStyle.Flat, ForeColor = light, BackColor = Color.FromArgb(36, 57, 78),
+            Text = label, Bounds = new Rectangle(Px(x), Px(266), Px(width), Px(32)),
+            FlatStyle = FlatStyle.Flat, ForeColor = primary ? BackColor : light,
+            BackColor = primary ? blue : Color.FromArgb(36, 57, 78),
             Font = new Font("Segoe UI", 9, FontStyle.Bold), Cursor = Cursors.Hand
         };
         button.FlatAppearance.BorderSize = 0;
@@ -227,6 +251,16 @@ internal sealed class LeagueWindow : Form
     }
 
     protected override bool ShowWithoutActivation { get { return true; } }
+    private void ShowBoard()
+    {
+        if (board == null || board.IsDisposed) {
+            board = new LeagueBoard(rankings, scale, currentIcon);
+            board.Show();
+        }
+        board.WindowState = FormWindowState.Normal;
+        board.Activate();
+    }
+
     private void RestorePanel()
     {
         Show();
@@ -237,9 +271,10 @@ internal sealed class LeagueWindow : Form
     private LeagueWindow(LeagueMonitor source, EventWaitHandle show)
     {
         league = source;
+        rankings = new BotStandings(source.Root);
         AutoScaleMode = AutoScaleMode.None;
         using (var g = CreateGraphics()) scale = g.DpiX / 96f;
-        ClientSize = new Size(Px(390), Px(271));
+        ClientSize = new Size(Px(390), Px(318));
         BackColor = Color.FromArgb(15, 28, 43);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
@@ -250,20 +285,26 @@ internal sealed class LeagueWindow : Form
         time = Caption(233, 12, 139, 22, 9, muted, false, "", true);
         state = Caption(16, 37, 358, 40, 21, green, true, "");
         detail = Caption(18, 78, 356, 23, 9.5f, light, false, "");
-        Caption(18, 115, 211, 23, 10, light, false, "Matches saved today");
-        saved = Caption(219, 115, 153, 23, 10, light, true, "", true);
+        Caption(18, 115, 211, 23, 10, light, false, "Bots with a match today");
+        coverage = Caption(219, 115, 153, 23, 10, light, true, "", true);
         track = new Panel { Bounds = new Rectangle(Px(21), Px(145), Px(348), Px(6)), BackColor = Color.FromArgb(48, 69, 91) };
         fill = new Panel { BackColor = blue, Height = track.Height };
         track.Controls.Add(fill);
         Controls.Add(track);
-        Caption(18, 158, 104, 22, 9, muted, false, "Last saved");
-        last = Caption(124, 158, 248, 22, 9, light, false, "", true);
-        Caption(18, 184, 356, 23, 9, muted, false, "Local ranks    \u00b7    New matches from 00:00 to 23:45 UTC");
-        Link(21, 167, "Open league folder", delegate { Open(false); });
-        Link(202, 167, "View log", delegate { Open(true); });
+        Caption(18, 159, 168, 22, 9, muted, false, "Matches saved today");
+        saved = Caption(186, 159, 186, 22, 9, light, true, "", true);
+        Caption(18, 182, 210, 22, 9, muted, false, "Projected total by 23:45 UTC");
+        projection = Caption(228, 182, 144, 22, 9, blue, true, "", true);
+        Caption(18, 205, 104, 22, 9, muted, false, "Last saved");
+        last = Caption(124, 205, 248, 22, 9, light, false, "", true);
+        Caption(18, 230, 356, 22, 9, muted, false, "Full day   \u00b7   1,250 matches   \u00b7   Resets at 00:00 UTC");
+        Link(21, 144, "Leaderboard", ShowBoard, true);
+        Link(175, 104, "Open folder", delegate { Open(false); });
+        Link(289, 80, "View log", delegate { Open(true); });
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Show status", null, delegate { RestorePanel(); });
+        menu.Items.Add("Leaderboard", null, delegate { ShowBoard(); });
         menu.Items.Add("Open league folder", null, delegate { Open(false); });
         menu.Items.Add("View log", null, delegate { Open(true); });
         menu.Items.Add(new ToolStripSeparator());
@@ -305,19 +346,25 @@ internal sealed class LeagueWindow : Form
     private void UpdateView()
     {
         league.Read();
+        rankings.Read(DateTime.UtcNow);
+        if (board != null && !board.IsDisposed) board.Reload(false);
         string s = league.State;
         bool stopped = s == "Stopped" || s == "Interrupted" || s == "Check worker";
         bool done = s == "Day complete" || s == "Day ended";
         bool game = s == "Playing" || s == "In progress" || s == "Loading";
-        string count = league.Saved.ToString("N0") + " / " + LeagueMonitor.Goal.ToString("N0");
+        string count = league.Saved.ToString("N0");
         time.Text = "Updated " + DateTime.Now.ToString("HH:mm:ss");
         state.Text = s;
         detail.Text = league.Detail;
         saved.Text = count;
+        projection.Text = league.Forecast > 0 ? "About " + league.Forecast.ToString("N0") :
+            done ? "Closed" : "\u2014";
+        coverage.Text = rankings.Unavailable ? "Updating" :
+            rankings.ActiveToday.ToString("N0") + " / " + BotStandings.Size.ToString("N0");
         last.Text = league.Last ?? "Checking results";
-        fill.Width = league.Saved == 0 ? 0 : Math.Max(1, track.Width * league.Saved / LeagueMonitor.Goal);
-        Text = s + "  |  Bot League  " + count;
-        string tip = "Bot League  \u00b7  " + s + "  \u00b7  " + count + " today";
+        fill.Width = rankings.ActiveToday == 0 ? 0 : Math.Max(1, track.Width * rankings.ActiveToday / BotStandings.Size);
+        Text = s + "  |  Bot League  " + count + " saved";
+        string tip = "Bot League  \u00b7  " + s + "  \u00b7  " + count + " matches today";
         if (tray.Text != tip) tray.Text = tip;
         if (s == previous) return;
         Color color = stopped ? red : done ? blue : game ? green : amber;
@@ -347,12 +394,13 @@ internal sealed class LeagueWindow : Form
         tray.Visible = false;
         tray.ContextMenuStrip.Dispose();
         tray.Dispose();
+        if (board != null && !board.IsDisposed) board.Close();
         if (currentIcon != null) currentIcon.Dispose();
         base.OnFormClosing(e);
     }
 
     [STAThread]
-    public static void Main()
+    public static void Main(string[] args)
     {
         SetProcessDPIAware();
         Application.EnableVisualStyles();
@@ -361,7 +409,10 @@ internal sealed class LeagueWindow : Form
         string name = @"Local\Halo3BotLeagueStatus-" + source.Root.ToUpperInvariant().GetHashCode();
         using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, name, out first)) {
             if (!first) { show.Set(); return; }
-            Application.Run(new LeagueWindow(source, show));
+            var panel = new LeagueWindow(source, show);
+            if (Array.IndexOf(args, "--leaderboard") >= 0)
+                panel.Shown += delegate { panel.ShowBoard(); };
+            Application.Run(panel);
         }
     }
 }

@@ -1,6 +1,7 @@
-// Compile with BotLeagueStatus.cs and /main:LeagueStatusTest. Never starts a game.
+// Use the status build inputs with /main:LeagueStatusTest. Never starts a game.
 using System;
 using System.IO;
+using System.Linq;
 
 internal static class LeagueStatusTest
 {
@@ -21,6 +22,7 @@ internal static class LeagueStatusTest
         string marker = Path.Combine(root, "interrupted.json"), pending = Path.Combine(root, "pending.json");
         string entry = "{\"id\":\"" + id + "\",\"map\":320}";
         try {
+            CheckBoard(root, now, id);
             Expect(monitor, now, "Stopped", 0);
             File.WriteAllText(marker, entry);
             Expect(monitor, now, "Interrupted", 0);
@@ -53,10 +55,44 @@ internal static class LeagueStatusTest
                 var live = new LeagueMonitor(args[0]);
                 live.Refresh(DateTime.UtcNow);
                 Console.WriteLine("{0} | {1} | {2} saved | {3}", live.State, live.Detail, live.Saved, live.Last);
+                var board = new BotStandings(args[0]);
+                board.Read(DateTime.UtcNow);
+                if (board.Unavailable || board.Rows.Sum(b => b.Today) != 6 * live.Saved)
+                    throw new Exception("Standings and saved matches differ");
+                Console.WriteLine("{0} ranked, {1} active today, projection {2}, leader {3}",
+                    board.Ranked, board.ActiveToday, live.Forecast, board.Rows[0].Name);
             }
             Console.WriteLine("Indicator tests passed");
         } finally {
             Directory.Delete(root, true);
         }
+    }
+
+    private static void CheckBoard(string root, DateTime now, string id)
+    {
+        if (BotStandings.Profile(150) != "0009B07000008096" || BotStandings.Profile(151) != "0009B07000008100" ||
+            BotStandings.Profile(1000) != "0009B07000008451") throw new Exception("Incorrect profile mapping");
+        var board = new BotStandings(root);
+        board.Read(now);
+        if (board.Rows.Count != 1000 || board.Ranked != 0) throw new Exception("Missing roster");
+        var standings = Directory.CreateDirectory(Path.Combine(root, "standings"));
+        string file = Path.Combine(standings.FullName, "stats.json");
+        string row = ":{\"11\":{\"2\":1,\"3\":1,\"4\":3},\"4294901769\":{\"63\":3},\"botLeagueBank\":[\"" + id + "\"]}";
+        File.WriteAllText(file, "{\"0009B07000008001\"" + row + ",\"0009B07000008100\"" + row +
+            ",\"0009B07000008451\"" + row.Replace("\"63\":3", "\"63\":2.89") + "}");
+        board.Read(now);
+        if (board.Unavailable || board.Ranked != 3 || board.ActiveToday != 3 ||
+            board.Rows[0].Rating != 25 || board.Rows[1].Rank != 1 || board.Rows[2].Rank != 3 ||
+            board.Select("DARKHORSE82", false, 0, false).Count != 1 ||
+            board.Select("D42", false, 0, false).Count == 0 ||
+            board.Select("", false, 4, false)[0].Rank != 3 ||
+            board.Select("", true, 0, false).Count != 1000) throw new Exception("Incorrect leaderboard");
+        board.Read(now.AddDays(1));
+        if (board.ActiveToday != 0 || board.Ranked != 3) throw new Exception("Bad standings at midnight");
+        DateTime start = now.Date.AddHours(20);
+        if (LeagueMonitor.Project(100, 60, start, start) != 325 ||
+            LeagueMonitor.Project(1249, 60, start, start) != 1250 ||
+            LeagueMonitor.Project(100, 60, start, start.AddHours(1)) != 0)
+            throw new Exception("Bad daily projection");
     }
 }

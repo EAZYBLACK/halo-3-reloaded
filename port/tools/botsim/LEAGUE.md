@@ -47,7 +47,8 @@ source directory in Windows PowerShell, use the .NET Framework compiler.
 ```powershell
 $folder = 'D:\BotLeague'
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-& $compiler /nologo /optimize+ /target:winexe /r:System.Web.Extensions.dll /out:"$folder\Bot League Status.exe" .\BotLeagueStatus.cs
+$roster = (Resolve-Path ..\..\sdk\online\mp_bots_personas.inl).Path
+& $compiler /nologo /optimize+ /target:winexe /r:System.Web.Extensions.dll "/resource:$roster,BotPersonas" /out:"$folder\Bot League Status.exe" .\BotLeagueStatus.cs .\BotLeagueBoard.cs
 if ($LASTEXITCODE -eq 0) { Start-Process -FilePath "$folder\Bot League Status.exe" }
 ```
 
@@ -56,6 +57,21 @@ Keep the worker's standard output in `league.log` and errors in
 Without that log the monitor shows **In progress** during a game. It checks
 the worker lock every two seconds and counts saved scoreboards for the UTC
 day. The elapsed time includes map loading. Save times use the PC's clock.
+
+The progress bar counts distinct bots with a match today. The first 167
+matches give all 1,000 bots a game. Matches continue after that milestone.
+The forecast uses up to 20 recent intervals between saved matches and the
+remaining time before 23:45 UTC. It only appears while the worker is active
+and results are recent. A partial first day can finish well below 1,250.
+
+Choose **Leaderboard** in the panel or tray menu. The board refreshes with
+the local standings. Search by gamertag or service tag, click a column to
+sort, or tick **Include unplayed bots** to see the full roster. The skill
+level, games, wins and win rate cover the local run since it started.
+**Today** counts games since midnight UTC. The board ranks by skill level,
+then estimated TrueSkill mean (scaled to a starting value of 25 and rounded
+to two decimals), then wins. Exact ties share a place. Sorting and filtering
+leave the rank column unchanged. Rebuild the indicator when the roster changes.
 
 Click the tray icon to reopen the window after closing it. Green means a
 match is in progress, amber means waiting or saving, and red means the worker
