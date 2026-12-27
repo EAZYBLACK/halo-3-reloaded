@@ -10,7 +10,8 @@
 //   - constant blocks: the frontend writes them into its upload ring (a CPU copy here: Direct3D 11 has no persistent
 //     mapping); each block is copied into its own dynamic constant buffer b0-b5 when the range bound changed;
 //   - upload buffers: the CPU copy plus a default-usage twin; the ranges a draw reads (vertex streams, indices, copy
-//     sources) go up with UpdateSubresource right before it, in order with the commands (the immediate context);
+//     sources) go up right before it: written in place (MAP_WRITE_NO_OVERWRITE: no GPU copy between two draws) where the
+//     driver maps shader resource buffers so (Direct3D 11.1), else with UpdateSubresource, in order with the commands;
 //   - readback buffers: the CPU copy plus a staging twin; gpu_buffer_invalidate maps it (and any staging textures
 //     copied for it) into the copy;
 //   - pipelines: shader objects made once per module (on any thread), state objects per pipeline (the runtime shares
@@ -261,6 +262,7 @@ struct s_buffer {
     uint32_t usage;           // e_gpu_buffer_usage
     uint32_t memory;          // e_gpu_memory_usage
     uint8_t *mapped;          // upload / readback: the CPU copy the frontend sees
+    uint32_t dynamic;         // upload: a dynamic buffer, written in place
     // upload: the ranges sent up since sync_serial's frame began (a few, to skip repeats)
     uint32_t sync_serial;
     uint32_t sync_count;
@@ -509,6 +511,7 @@ struct s_d3d11 {
     IDXGIFactory5 *factory;   // as IDXGIFactory1 (CreateSwapChain); factory2 / factory5 QueryInterface'd
     IDXGIFactory5 *factory2;
     IDXGIFactory5 *factory5;
+    uint32_t map_streams;     // dynamic shader resource buffers map without overwriting (Direct3D 11.1)
     uint32_t level10;         // the Direct3D 10 backend: feature level 10_1 or 10_0, shader model 4.0
     uint32_t feature_level;
     uint32_t debug;
@@ -843,6 +846,12 @@ s_buffer *buffer_make(s_d3d11 *d, uint32_t size, uint32_t usage, uint32_t memory
             if (!d->level10)
                 desc.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS;
         }
+        if (memory == k_gpu_memory_upload && desc.BindFlags != 0 && (usage & k_gpu_buffer_transfer_dst) == 0 &&
+            d->map_streams) {
+            desc.Usage = D3D11_USAGE_DYNAMIC;
+            desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+            buffer->dynamic = 1;
+        }
     }
     if (memory != k_gpu_memory_gpu) {
         buffer->mapped = (uint8_t *)calloc(1, allocated);
@@ -905,8 +914,21 @@ void sync_range(s_d3d11 *d, s_buffer *buffer, uint32_t begin, uint32_t end)
     for (uint32_t i = 0; i < buffer->sync_count; i++)
         if (buffer->sync_begin[i] == begin && end == buffer->sync_end[i])
             return;
-    const D3D11_BOX box = { begin, 0, 0, end, 1, 1 };
-    d->context->lpVtbl->UpdateSubresource(d->context, buffer->buffer, 0, &box, buffer->mapped + begin, 0, 0);
+    if (buffer->dynamic) {
+        // the frontend does not write over what a frame in flight reads, so the bytes can go straight in
+        D3D11_MAPPED_SUBRESOURCE mapped = {};
+        const HRESULT result =
+            d->context->lpVtbl->Map(d->context, buffer->buffer, 0, D3D11_MAP_WRITE_NO_OVERWRITE, 0, &mapped);
+        if (FAILED(result)) {
+            note_memory_failure(d, result);
+            return;
+        }
+        memcpy((uint8_t *)mapped.pData + begin, buffer->mapped + begin, end - begin);
+        d->context->lpVtbl->Unmap(d->context, buffer->buffer, 0);
+    } else {
+        const D3D11_BOX box = { begin, 0, 0, end, 1, 1 };
+        d->context->lpVtbl->UpdateSubresource(d->context, buffer->buffer, 0, &box, buffer->mapped + begin, 0, 0);
+    }
     const uint32_t slot = buffer->sync_count < 8u ? buffer->sync_count++ : (begin >> 4) & 7u;
     buffer->sync_begin[slot] = begin;
     buffer->sync_end[slot] = end;
@@ -5450,6 +5472,10 @@ gpu_result create_device(s_d3d11 *d, const s_gpu_backend_create_info *info)
         const uint32_t format = k_gpu_format_b4g4r4a4_unorm_pack16 + i;
         d->packed16_native[i] = (d->format_support[format] & D3D11_FORMAT_SUPPORT_SHADER_SAMPLE) != 0 ? 1u : 0u;
     }
+    D3D11_FEATURE_DATA_D3D11_OPTIONS options = {}; // (fails on a runtime older than Direct3D 11.1)
+    d->map_streams = SUCCEEDED(d->device->lpVtbl->CheckFeatureSupport(d->device, D3D11_FEATURE_D3D11_OPTIONS, &options,
+                                                                      sizeof(options))) &&
+                     options.MapNoOverwriteOnDynamicBufferSRV && environment_number("HALO3_D3D11_MAP_STREAMS", 1) != 0;
     d->depth_format = format_has_support(d, k_gpu_format_d32_sfloat_s8_uint, D3D11_FORMAT_SUPPORT_DEPTH_STENCIL)
                           ? (uint32_t)k_gpu_format_d32_sfloat_s8_uint
                           : (uint32_t)k_gpu_format_d24_unorm_s8_uint;
