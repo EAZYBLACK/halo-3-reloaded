@@ -131,6 +131,20 @@ uint32_t gpu_cmd_gather_depth(s_gpu_backend *gpu, s_gpu_image *source, s_gpu_ima
 }
 #endif
 
+#ifdef _WIN32
+void d3d11_gpu_memexport_ranges(s_gpu_backend *gpu, const uint32_t (*ranges)[4], uint32_t count);
+#endif
+
+void gpu_memexport_ranges(s_gpu_backend *gpu, const uint32_t (*ranges)[4], uint32_t count)
+{
+#ifdef _WIN32
+    if (gpu->caps.kind == k_gpu_backend_d3d10)
+        d3d11_gpu_memexport_ranges(gpu, ranges, count);
+#else
+    (void)gpu, (void)ranges, (void)count;
+#endif
+}
+
 // ---- selection ----
 
 uint32_t gpu_renderer_requested(void)

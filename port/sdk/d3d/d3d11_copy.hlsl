@@ -17,8 +17,12 @@
 // And for Direct3D 10 hardware (d3d11_backend.cpp level10), which has neither compute shaders nor writable buffers:
 //   FILL          the vertex shader of the helpers drawn as pixel shaders (d3d11_shaders.py), whose constants are b7;
 //   WORDS_LOAD    words of a buffer (from word source_rect.x, source_rect.y a row) into an R32_UINT target;
-//   WORDS_POINT   a point of that target: a word a memory exporting shader writes (dxbc.cpp XeExportPoint);
-//   WORDS_STORE   the target's words, four a vertex, for the stream output that writes them back.
+//   WORDS_POINT   a point of that target: a word a memory exporting shader writes;
+//   WORDS_SCATTER its vertex shader: word `id` of the records those shaders leave (dxbc.cpp XeExportRecords), for the
+//                 range source_rect.x, from word source_rect.y on, on a target source_rect.z by source_rect.w; options.x:
+//                 the records an invocation leaves;
+//   WORDS_STORE   the target's words from word source_rect.x on, source_rect.y a row, four a vertex, for the stream output
+//                 that writes them back.
 // The buffers it reads there are typed (SM4), not raw.
 // One vertex shader (vs_main) draws a triangle covering the viewport; the scissor keeps the destination rectangle.
 // The constants are b7 (b0-b6 stay the translated shaders'), the sources t0 / t1, the sampler s0.
@@ -123,10 +127,30 @@ uint ps_main(nointerpolation uint word : XEEXPORTWORD) : SV_Target0
 {
     return word;
 }
+#elif defined(WORDS_SCATTER)
+Buffer<uint> records : register(t0);
+struct s_word {
+    nointerpolation uint word : XEEXPORTWORD;
+    float4 position : SV_Position;
+};
+s_word words_main(uint id : SV_VertexID)
+{
+    const uint each = options.x * 4u, first = (id / each) * 60u, record = (id % each) >> 2u, word = id & 3u;
+    const uint key = records.Load(first + 48u + record);
+    const bool ours = key != 0xffffffffu && (key >> 30u) == (uint)source_rect.x && word < (1u << ((key >> 28u) & 3u));
+    const int at = (int)((key & 0x0fffffffu) + word) - source_rect.y;
+    const int row = (int)((uint)at / (uint)source_rect.z);
+    const float2 place = (float2(float(at - row * source_rect.z), float(row)) + 0.5f) * float2(2.0f, -2.0f);
+    s_word o;
+    o.word = records.Load(first + record * 4u + word);
+    o.position = float4(ours && at >= 0 ? float2(-1.0f, 1.0f) + place / float2(source_rect.zw) : (float2)-3.0f, 0.0f, 1.0f);
+    return o;
+}
 #elif defined(WORDS_STORE)
 uint4 words_main(uint id : SV_VertexID) : XEWORDS
 {
-    const int2 at = int2((id * 4u) % (uint)source_rect.y, (id * 4u) / (uint)source_rect.y);
+    const uint first = (uint)source_rect.x + id * 4u;
+    const int2 at = int2(first % (uint)source_rect.y, first / (uint)source_rect.y);
     return uint4(source_words.Load(int3(at, 0)), source_words.Load(int3(at.x + 1, at.y, 0)),
                  source_words.Load(int3(at.x + 2, at.y, 0)), source_words.Load(int3(at.x + 3, at.y, 0)));
 }

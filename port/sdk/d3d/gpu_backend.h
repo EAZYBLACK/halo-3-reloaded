@@ -880,6 +880,10 @@ gpu_result vulkan_gpu_backend_create(const struct s_gpu_backend_create_info *inf
 /* Fast path for a 4x EDRAM depth view. Returns 0 when the caller should use rectangle copies. */
 uint32_t gpu_cmd_gather_depth(s_gpu_backend *gpu, s_gpu_image *source, s_gpu_image *destination,
                              s_gpu_buffer *parameters, uint32_t offset, uint32_t width, uint32_t height);
+/* Direct3D 10 only (nothing on the others): the bytes the next gpu_cmd_dispatch, a memory export, may write or read
+ * in the buffers it exports to, `ranges[i]` = memexport entry, first byte, end byte (of the entry's buffer), 1 when written.
+ * Without it, or with more than 64, it may write any of its ranges and read all of them. */
+void gpu_memexport_ranges(s_gpu_backend *gpu, const uint32_t (*ranges)[4], uint32_t count);
 #endif
 gpu_result d3d12_gpu_backend_create(const struct s_gpu_backend_create_info *info, s_gpu_backend **out_backend);
 /* Whether Windows has d3d12.dll (d3d12_backend.cpp; Windows only). */

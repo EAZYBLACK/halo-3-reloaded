@@ -69,6 +69,10 @@ const uint32_t k_max_elements = 32;                                   // the ele
 const uint32_t k_exports = XE_D3D12_MEMEXPORT_BUFFERS;
 const uint32_t k_export_slot = 4;                                     // u4-u7: the memexport buffers
 const uint32_t k_patch_segments = 8;                                  // level10: a patch's edge (dxbc.cpp DX10_SEGMENTS)
+const uint32_t k_max_writes = 64;                                     // level10: the spans of words a dispatch writes
+const uint32_t k_writes_unknown = 0xffffffffu;
+const uint32_t k_records = 12;                                        // the stores of a draw (dxbc.cpp XeExportRecords)
+const uint32_t k_record_stride = 240;                                 // bytes an invocation: values, then keys
 const uint32_t k_export_width = 2048;                                 // level10: words a row of the export targets
 const uint32_t k_occlusion_records = 1024;                            // per frame: gpu_occlusion_begin's records
 const uint32_t k_occlusion_record_queries = 8;                        // renderings one record counts
@@ -323,6 +327,7 @@ struct s_shader {
     size_t size;
     uint32_t kind;            // e_shader_kind
     IUnknown *object;
+    ID3D11GeometryShader *recorder; // level10: the stream output of a memory exporting shader (export_points)
     IUnknown *untested;       // a pixel shader without its alpha test (untested_object)
     uint32_t failed;
     uint8_t texture_count, sampler_count;
@@ -331,7 +336,7 @@ struct s_shader {
     uint32_t streams;         // the views at t32 up it reads vertex elements through (0: fetches none)
     uint8_t elements[k_max_elements]; // the element (xe_vertex_fetch) per view
     uint32_t constants;       // the bytes of its float constants (b1, a pixel shader's b2) it reads at most
-    uint32_t exports;         // writes the memexport buffers (u4-u7); level10: the most words an invocation writes
+    uint32_t exports;         // writes the memexport buffers (u4-u7); level10: the stores of an invocation
 };
 
 enum e_layout_kind {
@@ -505,6 +510,19 @@ struct s_export_target {
     uint32_t rows;
 };
 
+struct s_word_span {
+    uint32_t first, end; // words of the exported buffer, multiples of four (a vertex of the stream output that stores them)
+};
+
+// level10: the memory exports whose records wait to be stored (export_points, store_exports)
+struct s_export_batch {
+    uint32_t invocations; // 0: none
+    uint32_t stores;      // the most of an invocation
+    s_buffer *exports[XE_D3D12_MEMEXPORT_BUFFERS];
+    s_word_span spans[XE_D3D12_MEMEXPORT_BUFFERS][256];
+    uint32_t span_count[XE_D3D12_MEMEXPORT_BUFFERS];
+};
+
 struct s_d3d11 {
     s_gpu_backend base; // first: the seam's s_gpu_backend * is this object
     uint32_t lost;      // the device is gone for good (gpu_device_lost; report_device_removed sets it)
@@ -610,6 +628,15 @@ struct s_d3d11 {
     uint32_t present_pending;
     gpu_checkpoint_describe_function describe;
     void *describe_context;
+    // level10: the memory exports' records (export_points), and the words the next dispatch reads and writes (entry,
+    // first, end, written; k_writes_unknown: any of its ranges)
+    ID3D11Buffer *records;
+    ID3D11ShaderResourceView *records_srv;
+    uint32_t records_size;
+    ID3D11VertexShader *scatter_vs;
+    uint32_t writes[k_max_writes][4];
+    uint32_t write_count;
+    s_export_batch batch;
     uint32_t block_seen[k_blocks]; // the bytes of each block compared for the range bound (upload_blocks)
 };
 
@@ -2153,8 +2180,14 @@ bool wait_query(s_d3d11 *d, ID3D11Query *query)
     }
 }
 
+void store_exports(s_d3d11 *d);
+
 bool recording(s_d3d11 *d, const char *caller)
 {
+    // (memory exports in a row are stored together: before any command but theirs)
+    if (d->batch.invocations != 0 && !starts_with(caller, "gpu_cmd_bind_") && !starts_with(caller, "gpu_cmd_dispatch") &&
+        !starts_with(caller, "gpu_cmd_xenos_bind_memory"))
+        store_exports(d);
     if (!d->recording) {
         log_text(d, "d3d11: %s outside gpu_frame_begin / gpu_frame_end", caller);
         return false;
@@ -2257,6 +2290,7 @@ gpu_result frame_end(s_d3d11 *d, uint32_t wait)
         return k_gpu_error;
     }
     s_frame &frame = d->frames[d->frame_index];
+    store_exports(d);
     if (d->rendering)
         end_rendering(d);
     occlusion_suspend(d);
@@ -2752,8 +2786,7 @@ bool prepare(s_d3d11 *d, uint32_t bind_point, const char *caller)
         if (object == 0)
             return false;
         if (d->level10) { // a vertex shader (export_points)
-            stage_set_shader(d, k_stage_vs, object);
-            stage_set_shader(d, k_stage_gs, 0);
+            stage_set_shader(d, k_stage_vs, object); // (the geometry stage is its caller's: a change waits)
             bind_textures(d, k_stage_vs, cs, textures, 0);
             if (cs->streams)
                 bind_streams(d, k_stage_vs, cs, b);
@@ -3410,83 +3443,244 @@ bool words_ready(s_d3d11 *d)
     return SUCCEEDED(result);
 }
 
-// level10: a memory export dispatch. The compute shader is a vertex shader here (dxbc.cpp): instance i of vertex v draws
-// the i-th word invocation v writes as a point of an R32_UINT target that holds the exported range, whose words then go
-// back into the buffer. All ranges are drawn before the first is written: the shader reads what it updates.
+// level10: the buffer of the records of `invocations`, the shader that scatters them, the exporting shader's stream output.
+bool records_ready(s_d3d11 *d, s_shader *shader, uint32_t invocations)
+{
+    HRESULT result = S_OK;
+    if (d->scatter_vs == 0)
+        result = d->device->lpVtbl->CreateVertexShader(d->device, k_d3d10_words_scatter_dxbc,
+                                                       sizeof(k_d3d10_words_scatter_dxbc), 0, &d->scatter_vs);
+    if (SUCCEEDED(result) && shader->recorder == 0) {
+        D3D11_SO_DECLARATION_ENTRY entries[k_records + k_records / 4u];
+        for (uint32_t i = 0; i < k_records + k_records / 4u; i++)
+            entries[i] = i < k_records ? D3D11_SO_DECLARATION_ENTRY{ 0, "XEEXPORTVALUE", i, 0, 4, 0 }
+                                       : D3D11_SO_DECLARATION_ENTRY{ 0, "XEEXPORTKEY", i - k_records, 0, 4, 0 };
+        const UINT stride = k_record_stride;
+        result = d->device->lpVtbl->CreateGeometryShaderWithStreamOutput(
+            d->device, shader->code, shader->size, entries, k_records + k_records / 4u, &stride, 1, 0, 0, &shader->recorder);
+    }
+    const uint32_t size = (invocations > 4096u ? invocations : 4096u) * k_record_stride;
+    if (SUCCEEDED(result) && invocations * k_record_stride > d->records_size) {
+        release(d->records_srv);
+        release(d->records);
+        d->records_size = 0;
+        D3D11_BUFFER_DESC desc = {};
+        desc.ByteWidth = align_up(size, 65536u);
+        desc.Usage = D3D11_USAGE_DEFAULT;
+        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_STREAM_OUTPUT;
+        result = d->device->lpVtbl->CreateBuffer(d->device, &desc, 0, &d->records);
+        if (SUCCEEDED(result)) {
+            D3D11_SHADER_RESOURCE_VIEW_DESC view = {};
+            view.Format = DXGI_FORMAT_R32_UINT;
+            view.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
+            view.Buffer.NumElements = desc.ByteWidth / 4u;
+            result = d->device->lpVtbl->CreateShaderResourceView(d->device, d->records, &view, &d->records_srv);
+        }
+        if (SUCCEEDED(result))
+            d->records_size = desc.ByteWidth;
+    }
+    if (FAILED(result)) {
+        note_memory_failure(d, result);
+        log_text(d, "d3d11: a memory export's records could not be made: %s %08x", hresult_text(result), (uint32_t)result);
+    }
+    return SUCCEEDED(result);
+}
+
+// level10: whether the next dispatch may read words the batch has not stored yet, or does not fit into it.
+bool batch_conflict(const s_d3d11 *d, s_buffer *const *exports, uint32_t invocations)
+{
+    const s_export_batch &batch = d->batch;
+    if (d->write_count > k_max_writes || (batch.invocations + invocations) * k_record_stride > d->records_size)
+        return true;
+    for (uint32_t e = 0; e < k_exports; e++)
+        if (batch.exports[e] != exports[e] || batch.span_count[e] + k_max_writes > sizeof(batch.spans[e]) / sizeof(batch.spans[e][0]))
+            return true;
+    for (uint32_t i = 0; i < d->write_count; i++) {
+        const uint32_t *w = d->writes[i];
+        for (uint32_t e = 0; e < k_exports; e++)
+            for (uint32_t k = 0; k < batch.span_count[e] && exports[e] == exports[w[0]]; k++)
+                if (w[1] < batch.spans[e][k].end && batch.spans[e][k].first < w[2])
+                    return true;
+    }
+    return false;
+}
+
+// level10: a memory export dispatch. The compute shader is a vertex shader here (dxbc.cpp), run once an invocation: the
+// stream output keeps its stores as records. store_exports puts them into the buffers, for all the dispatches in a row that
+// do not read what those before them write: waiting for each took the most of the particles' time.
 void export_points(s_d3d11 *d, uint32_t invocations)
 {
     s_bind_state &b = d->bind[k_gpu_bind_compute];
     if (!recording(d, "gpu_cmd_dispatch") || b.pipeline == 0)
         return;
-    const s_shader *shader = b.pipeline->stages[k_kind_compute];
+    s_shader *shader = b.pipeline->stages[k_kind_compute];
     const s_buffer *system = b.cb_buffer[XE_BINDING_SYSTEM];
     const uint32_t offset = b.cb_offset[XE_BINDING_SYSTEM];
     if (shader == 0 || shader->exports == 0 || system == 0 || system->mapped == 0 || offset > system->allocated ||
-        system->allocated - offset < k_block_size[XE_BINDING_SYSTEM] || !words_ready(d) ||
-        !pass_ready(d, k_pass_words_point))
+        system->allocated - offset < k_block_size[XE_BINDING_SYSTEM])
+        return;
+    const xe_system *values = (const xe_system *)(system->mapped + offset);
+    if (values->vertex[2] < invocations)
+        invocations = values->vertex[2]; // (the rest of the last group returns at once)
+    if (invocations == 0)
+        return;
+    s_export_batch &batch = d->batch;
+    if (batch.invocations != 0 && batch_conflict(d, b.exports, invocations))
+        store_exports(d);
+    if (!words_ready(d) || !records_ready(d, shader, invocations) || !pass_ready(d, k_pass_words_point))
         return;
     uint32_t ranges[k_exports][4];
-    memcpy(ranges, ((const xe_system *)(system->mapped + offset))->memexport, sizeof(ranges));
-    uint32_t begins[k_exports] = {}, words[k_exports] = {}; // whole vertices of the stream output: four words
-    ID3D11DeviceContext *c = d->context;
+    memcpy(ranges, values->memexport, sizeof(ranges));
+    s_word_span added[k_exports][k_max_writes];
+    uint32_t added_count[k_exports] = {};
+    bool any = false;
     for (uint32_t e = 0; e < k_exports; e++) {
         const s_buffer *buffer = b.exports[e];
         const uint32_t first = ranges[e][2] / 4u, count = ranges[e][1];
         if (buffer == 0 || buffer->memory != k_gpu_memory_gpu || buffer->srv == 0 || count == 0 ||
             first > buffer->allocated / 4u || count > buffer->allocated / 4u - first)
             continue;
-        begins[e] = first & ~3u;
-        const uint32_t size = align_up(first + count, 4u) - begins[e];
-        if (!export_target(d, d->export_targets[e], (size + k_export_width - 1u) / k_export_width))
+        if (d->write_count > k_max_writes)
+            added[e][added_count[e]++] = { first & ~3u, align_up(first + count, 4u) };
+        for (uint32_t i = 0; i < d->write_count && d->write_count <= k_max_writes; i++) {
+            const uint32_t *w = d->writes[i];
+            const uint32_t from = w[1] > first ? w[1] : first, to = w[2] < first + count ? w[2] : first + count;
+            if (w[3] != 0 && w[0] == e && from < to)
+                added[e][added_count[e]++] = { from & ~3u, align_up(to, 4u) };
+        }
+        any = any || added_count[e] != 0;
+    }
+    if (!any)
+        return;
+    ID3D11DeviceContext *c = d->context;
+    if (batch.invocations == 0)
+        unbind_targets(d);
+    if (!prepare(d, k_gpu_bind_compute, "gpu_cmd_dispatch"))
+        return;
+    stage_set_shader(d, k_stage_gs, shader->recorder);
+    if (batch.invocations == 0) { // the next ones append
+        stage_set_shader(d, k_stage_ps, 0);
+        const s_pass_constants constants = {}; // (from invocation 0 on)
+        pass_constants(d, constants);
+        pass_state(d, D3D11_PRIMITIVE_TOPOLOGY_POINTLIST, 0, 0, 0, { 0, 0, 1, 1 });
+        const UINT zero = 0;
+        c->lpVtbl->SOSetTargets(c, 1, &d->records, &zero);
+        batch.stores = 0;
+        for (uint32_t e = 0; e < k_exports; e++) {
+            batch.exports[e] = b.exports[e];
+            batch.span_count[e] = 0;
+        }
+    }
+    c->lpVtbl->Draw(c, invocations, 0);
+    batch.invocations += invocations;
+    const uint32_t stores = shader->exports < k_records ? shader->exports : k_records;
+    if (batch.stores < stores)
+        batch.stores = stores;
+    for (uint32_t e = 0; e < k_exports; e++)
+        for (uint32_t i = 0; i < added_count[e]; i++)
+            batch.spans[e][batch.span_count[e]++] = added[e][i];
+    if (d->write_count > k_max_writes)
+        store_exports(d);
+}
+
+// level10: the batch's records into the buffers: drawn as points of an R32_UINT target that holds the words that may change,
+// which a stream output writes back.
+void store_exports(s_d3d11 *d)
+{
+    s_export_batch &batch = d->batch;
+    const uint32_t invocations = batch.invocations;
+    if (invocations == 0)
+        return;
+    batch.invocations = 0;
+    ID3D11DeviceContext *c = d->context;
+    ID3D11Buffer *no_buffer = 0;
+    ID3D11ShaderResourceView *no_srv = 0;
+    const UINT zero = 0;
+    const int32_t width = (int32_t)k_export_width;
+    const D3D11_RECT nowhere = { 0, 0, 1, 1 };
+    c->lpVtbl->SOSetTargets(c, 1, &no_buffer, &zero);
+    uint32_t begins[k_exports] = {};
+    for (uint32_t e = 0; e < k_exports; e++) {
+        // in order, those close together joined
+        s_word_span *spans = batch.spans[e];
+        uint32_t n = 0;
+        for (uint32_t i = 1; i < batch.span_count[e]; i++) {
+            const s_word_span span = spans[i];
+            uint32_t at = i;
+            for (; at > 0 && spans[at - 1u].first > span.first; at--)
+                spans[at] = spans[at - 1u];
+            spans[at] = span;
+        }
+        for (uint32_t i = 0; i < batch.span_count[e]; i++) {
+            if (n != 0 && spans[i].first <= spans[n - 1u].end + 64u) {
+                if (spans[i].end > spans[n - 1u].end)
+                    spans[n - 1u].end = spans[i].end;
+            } else {
+                spans[n++] = spans[i];
+            }
+        }
+        batch.span_count[e] = n;
+        if (n == 0)
             continue;
-        words[e] = size;
+        begins[e] = spans[0].first;
+        const uint32_t size = spans[n - 1u].end - begins[e];
+        if (!export_target(d, d->export_targets[e], (size + k_export_width - 1u) / k_export_width)) {
+            batch.span_count[e] = 0;
+            continue;
+        }
         bind_pass_targets(d, d->export_targets[e].rtv, 0);
         s_pass_constants constants = {};
         constants.source_rect[0] = (int32_t)begins[e];
-        constants.source_rect[1] = (int32_t)k_export_width;
-        const D3D11_RECT rect = { 0, 0, (int32_t)k_export_width,
-                                  (int32_t)((size + k_export_width - 1u) / k_export_width) };
-        pass_draw(d, k_pass_words_load, 0, 0, 0, buffer->srv, 0, constants, rect);
+        constants.source_rect[1] = width;
+        for (uint32_t i = 0; i < n; i++) {
+            const int32_t from = (int32_t)(spans[i].first - begins[e]), to = (int32_t)(spans[i].end - begins[e]);
+            const int32_t top = from / width, bottom = (to - 1) / width + 1;
+            const bool one = bottom - top == 1; // else whole rows
+            const D3D11_RECT rect = { one ? from % width : 0, top, one ? (to - 1) % width + 1 : width, bottom };
+            pass_draw(d, k_pass_words_load, 0, 0, 0, batch.exports[e]->srv, 0, constants, rect);
+        }
     }
+    stage_set_shader(d, k_stage_vs, d->scatter_vs);
+    stage_set_shader(d, k_stage_gs, 0);
+    stage_set_shader(d, k_stage_ps, d->passes[k_pass_words_point]);
     for (uint32_t e = 0; e < k_exports; e++) {
-        if (words[e] == 0)
+        if (batch.span_count[e] == 0)
             continue;
         const s_export_target &target = d->export_targets[e];
         bind_pass_targets(d, target.rtv, 0);
-        if (!prepare(d, k_gpu_bind_compute, "gpu_cmd_dispatch"))
-            break;
-        stage_set_shader(d, k_stage_ps, d->passes[k_pass_words_point]);
+        c->lpVtbl->VSSetShaderResources(c, 0, 1, &d->records_srv);
         s_pass_constants constants = {};
         constants.source_rect[0] = (int32_t)e;
         constants.source_rect[1] = (int32_t)begins[e];
-        constants.source_rect[2] = (int32_t)k_export_width;
+        constants.source_rect[2] = width;
         constants.source_rect[3] = (int32_t)target.rows;
+        constants.options[0] = batch.stores;
         pass_constants(d, constants);
-        const D3D11_RECT rect = { 0, 0, (int32_t)k_export_width, (int32_t)target.rows };
+        const D3D11_RECT rect = { 0, 0, width, (int32_t)target.rows };
         pass_state(d, D3D11_PRIMITIVE_TOPOLOGY_POINTLIST, 0, 0, 0, rect);
-        c->lpVtbl->DrawInstanced(c, invocations, shader->exports, 0, 0);
+        c->lpVtbl->Draw(c, invocations * batch.stores * 4u, 0);
     }
+    c->lpVtbl->VSSetShaderResources(c, 0, 1, &no_srv);
     unbind_targets(d);
     stage_set_shader(d, k_stage_vs, d->words_vs);
     stage_set_shader(d, k_stage_gs, d->words_gs);
     stage_set_shader(d, k_stage_ps, 0);
     for (uint32_t e = 0; e < k_exports; e++) {
-        if (words[e] == 0)
+        if (batch.span_count[e] == 0)
             continue;
-        const s_export_target &target = d->export_targets[e];
-        const UINT at = begins[e] * 4u;
-        s_pass_constants constants = {};
-        constants.source_rect[1] = (int32_t)k_export_width;
-        pass_constants(d, constants);
-        const D3D11_RECT rect = { 0, 0, 1, 1 };
-        pass_state(d, D3D11_PRIMITIVE_TOPOLOGY_POINTLIST, 0, 0, 0, rect);
-        c->lpVtbl->SOSetTargets(c, 1, &b.exports[e]->buffer, &at);
-        c->lpVtbl->VSSetShaderResources(c, 0, 1, &target.srv);
-        c->lpVtbl->Draw(c, words[e] / 4u, 0);
+        c->lpVtbl->VSSetShaderResources(c, 0, 1, &d->export_targets[e].srv);
+        pass_state(d, D3D11_PRIMITIVE_TOPOLOGY_POINTLIST, 0, 0, 0, nowhere);
+        for (uint32_t i = 0; i < batch.span_count[e]; i++) {
+            const s_word_span &span = batch.spans[e][i];
+            const UINT at = span.first * 4u;
+            s_pass_constants constants = {};
+            constants.source_rect[0] = (int32_t)(span.first - begins[e]);
+            constants.source_rect[1] = width;
+            pass_constants(d, constants);
+            c->lpVtbl->SOSetTargets(c, 1, &batch.exports[e]->buffer, &at);
+            c->lpVtbl->Draw(c, (span.end - span.first) / 4u, 0);
+        }
     }
-    ID3D11Buffer *no_buffer = 0;
-    ID3D11ShaderResourceView *no_srv = 0;
-    const UINT zero = 0;
     c->lpVtbl->SOSetTargets(c, 1, &no_buffer, &zero);
     c->lpVtbl->VSSetShaderResources(c, 0, 1, &no_srv);
     forget_textures(d); // binding the buffers for writing unbound their views
@@ -3496,10 +3690,11 @@ void dispatch(s_d3d11 *d, uint32_t x, uint32_t y, uint32_t z)
 {
     if (d->rendering)
         end_rendering(d); // (a pass's images may be read or written here)
-    else
+    else if (!d->level10)
         unbind_targets(d);
     if (d->level10) {
         export_points(d, x * y * z * 64u); // (the shaders' group size)
+        d->write_count = k_writes_unknown;
         return;
     }
     if (prepare(d, k_gpu_bind_compute, "gpu_cmd_dispatch"))
@@ -4675,7 +4870,11 @@ s_gpu_buffer *op_buffer_create(s_gpu_backend *gpu, uint32_t size, uint32_t usage
     return (s_gpu_buffer *)buffer_make(self_of(gpu), size, usage, memory_usage);
 }
 
-void op_buffer_destroy(s_gpu_backend *gpu, s_gpu_buffer *buffer) { buffer_release(self_of(gpu), buffer_of(buffer)); }
+void op_buffer_destroy(s_gpu_backend *gpu, s_gpu_buffer *buffer)
+{
+    store_exports(self_of(gpu)); // (it may be one of the batch's)
+    buffer_release(self_of(gpu), buffer_of(buffer));
+}
 
 void op_buffer_retire(s_gpu_backend *gpu, s_gpu_buffer *buffer)
 {
@@ -4923,6 +5122,7 @@ void shader_free(s_shader *shader)
         return;
     release(shader->object);
     release(shader->untested);
+    release(shader->recorder);
     free(shader);
 }
 
@@ -5975,6 +6175,9 @@ void backend_destroy(s_d3d11 *d)
         release(d->helpers_10[i]);
     release(d->fill_vs);
     release(d->viewport_buffer);
+    release(d->records_srv);
+    release(d->records);
+    release(d->scatter_vs);
     release(d->words_vs);
     release(d->words_gs);
     for (s_export_target &target : d->export_targets) {
@@ -6018,6 +6221,7 @@ gpu_result backend_create(const s_gpu_backend_create_info *info, s_gpu_backend *
     s_d3d11 *d = (s_d3d11 *)calloc(1, sizeof(s_d3d11));
     if (d == 0)
         return k_gpu_out_of_memory;
+    d->write_count = k_writes_unknown;
     d->log = info->log != 0 ? info->log : default_log;
     d->log_context = info->log != 0 ? info->log_context : 0;
     d->base.ops = &k_ops;
@@ -6069,6 +6273,19 @@ gpu_result backend_create(const s_gpu_backend_create_info *info, s_gpu_backend *
 }
 
 } // namespace
+
+// (gpu_memexport_ranges)
+extern "C" void d3d11_gpu_memexport_ranges(s_gpu_backend *gpu, const uint32_t (*ranges)[4], uint32_t count)
+{
+    s_d3d11 *d = self_of(gpu);
+    d->write_count = count <= k_max_writes ? count : k_writes_unknown;
+    for (uint32_t i = 0; i < count && count <= k_max_writes; i++) {
+        d->writes[i][0] = ranges[i][0];
+        d->writes[i][1] = ranges[i][1] / 4u;
+        d->writes[i][2] = (ranges[i][2] + 3u) / 4u;
+        d->writes[i][3] = ranges[i][3];
+    }
+}
 
 #ifdef HALO3_64BIT
 // gpu_cmd_gather_depth: a 4x view of a depth surface filled in one pass (ten draws with the stencil). `parameters`: the

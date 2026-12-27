@@ -17972,7 +17972,32 @@ void xe_memexport_views_ranges(const s_shader_pack_xenos &cs, const s_shader_ent
     sync.count = 0;
     xe_memexport_sync_ranges(cs, (uint64_t)cs_entry->hash_hi << 32 | cs_entry->hash_lo, tagged_sys, tagged_fetch,
                              read_slots, sync);
-    vulkan_gpu_memexport_ranges(g_gpu, sync.ranges, sync.count);
+    if (g_gpu->caps.kind == k_gpu_backend_vulkan) {
+        vulkan_gpu_memexport_ranges(g_gpu, sync.ranges, sync.count);
+        return;
+    }
+    // Direct3D 10: the bytes written, and those read in the buffers the table has
+    uint32_t ranges[64][4], count = 0;
+    for (uint32_t i = 0; i < sync.count; i++) {
+        const auto &range = sync.ranges[i];
+        uint32_t entry = 0;
+        for (; entry < XE_D3D12_MEMEXPORT_BUFFERS; entry++) {
+            const auto &m = tagged_sys.memexport[entry];
+            const uint64_t base = (uint64_t)m[3] << 32 | m[2];
+            if (m[1] != 0 && (range.write ? range.base >= base && range.end <= base + (uint64_t)m[1] * 4u
+                                          : range.base >> 32 == m[3]))
+                break;
+        }
+        if (entry == XE_D3D12_MEMEXPORT_BUFFERS && !range.write)
+            continue; // of a buffer it does not export to
+        if (entry == XE_D3D12_MEMEXPORT_BUFFERS || count == 64u)
+            return; // not one entry's: all of the ranges
+        ranges[count][0] = entry;
+        ranges[count][1] = (uint32_t)range.base;
+        ranges[count][2] = (uint32_t)range.end;
+        ranges[count++][3] = range.write;
+    }
+    gpu_memexport_ranges(g_gpu, ranges, count);
 }
 
 // A memexport vertex shader's compute pipeline (one per module: the same module makes the same pipeline). With the
@@ -18078,7 +18103,7 @@ void xenos_memexport_draw(s_draw_geometry draw, uint64_t dirty_mask, const s_sha
         xe_memexport_sync_ranges(cs, (uint64_t)cs_entry->hash_hi << 32 | cs_entry->hash_lo, sys, *vf_ptr, read_slots, sync);
         gpu_fp_dispatch_memexport(g_vk, (count + 63u) / 64u, sync.ranges, sync.count);
     } else {
-        if (g_gpu->caps.kind == k_gpu_backend_vulkan)
+        if (g_gpu->caps.kind == k_gpu_backend_vulkan || g_gpu->caps.kind == k_gpu_backend_d3d10)
             xe_memexport_views_ranges(cs, cs_entry, sys, *vf_ptr, export_slots & live->rows[k_xe_block_vertex_fetch].bits[0],
                                       stream_views);
         gpu_cmd_dispatch(g_gpu, (count + 63u) / 64u, 1, 1);

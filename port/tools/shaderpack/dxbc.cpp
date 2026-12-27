@@ -146,9 +146,9 @@ static Str until_byte(Str s, char c) {
 //     the 28 interface locations. No retail shader uses more than 12 at once, so the rare ones share (dx10_register);
 //   - a tessellation evaluation shader is a vertex shader whose instance p draws patch p as a grid of DX10_SEGMENTS
 //     segments an edge;
-//   - a memory exporting compute shader is a vertex shader too: instance i of vertex v draws the i-th word invocation v
-//     writes to one range as a point of an integer render target. The name of its cbuffer b7, XeExport<n>, tells the
-//     device the most words an invocation writes;
+//   - a memory exporting compute shader is a vertex shader too: vertex v is invocation v, whose stores (12 at
+//     most) are its outputs, for the stream output: four words each, then their addresses. The name of its cbuffer b7,
+//     XeExport<n>, tells the device how many an invocation makes;
 //   - pixel shaders lose hlsl.cpp's test for the Xenos rule 0 * anything = 0 after each multiplication (dx10_light): with
 //     it the heaviest need 50 registers, which crashes the compiler of old drivers (Intel GMA 4500: from 43 on);
 //   - viewports are whole pixels: the vertex shader moves the picture to the exact one (cbuffer b8: scale, offset).
@@ -193,35 +193,35 @@ static const char DX10_GRID[] =
     "\treturn float3(float(XE_SEGMENTS - row), float(row - column), float(column)) / float(XE_SEGMENTS);\n"
     "}\n";
 
-// (without branches: fxc copies it into every place that exports)
+// (a record: a store's words and its key: the first word's address, 0-2 for 1, 2 or 4 words at bit 28, the range's entry at
+// bit 30; ~0: no store. Each place that stores has its own (export_places). The arrays' index has a part only the
+// device knows (0), so they are in memory: as registers they would be live through the whole program.)
+static const int DX10_EXPORTS = 12;
+
 static const char DX10_EXPORT[] =
-    "static int xe_export_count = 0;\n"
-    "static int xe_export_instance = 0;\n"
-    "static uint xe_export_word = 0u;\n"
-    "static uint xe_export_address = 0xFFFFFFFFu;\n"
-    "void xe_export_point(uint entry, uint address, uint value) {\n"
-    "\tbool ours = int(entry) == xe_export_target.x;\n"
-    "\tbool hit = ours && (xe_export_count == xe_export_instance);\n"
-    "\txe_export_word = hit ? value : xe_export_word;\n"
-    "\txe_export_address = hit ? address : xe_export_address;\n"
-    "\txe_export_count += ours ? 1 : 0;\n"
+    "static uint4 xe_export_values[12] = {(uint4)0u, (uint4)0u, (uint4)0u, (uint4)0u, (uint4)0u, (uint4)0u,\n"
+    "\t(uint4)0u, (uint4)0u, (uint4)0u, (uint4)0u, (uint4)0u, (uint4)0u};\n"
+    "static uint xe_export_keys[12] = {0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu,\n"
+    "\t0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};\n"
+    "static uint4 xe_export_value = 0u;\n"
+    "static uint xe_export_key = 0xFFFFFFFFu;\n"
+    "void xe_export_record(uint entry, uint address, uint count, uint4 value) {\n"
+    "\txe_export_value = value;\n"
+    "\txe_export_key = ((address >> 2u) & 0x0FFFFFFFu) | ((count >> 1u) << 28u) | (entry << 30u);\n"
     "}\n";
 
 static const char DX10_EXPORT_MAIN[] =
-    "struct XeExportPoint {\n"
-    "\tnointerpolation uint word : XEEXPORTWORD;\n"
-    "\tfloat4 position : SV_Position;\n"
+    "struct XeExportRecords {\n"
+    "\tuint4 values[12] : XEEXPORTVALUE;\n"
+    "\tuint4 keys[3] : XEEXPORTKEY;\n"
     "};\n"
-    "XeExportPoint main(uint xe_vertex_id : SV_VertexID, uint xe_instance_id : SV_InstanceID) {\n"
-    "\txe_export_instance = int(xe_instance_id);\n"
-    "\txe_main(uint3(xe_vertex_id, 0u, 0u));\n"
-    "\tint i = int(xe_export_address >> 2u) - xe_export_target.y;\n"
-    "\tint row = int(uint(i) / uint(xe_export_target.z));\n"
-    "\tfloat2 at = (float2(float(i - (row * xe_export_target.z)), float(row)) + 0.5) * float2(2.0, -2.0);\n"
-    "\tat = float2(-1.0, 1.0) + (at / float2(xe_export_target.zw));\n"
-    "\tXeExportPoint o;\n"
-    "\to.word = xe_export_word;\n"
-    "\to.position = float4(xe_export_address == 0xFFFFFFFFu ? (float2)-3.0 : at, 0.0, 1.0);\n"
+    "XeExportRecords main(uint xe_vertex_id : SV_VertexID) {\n"
+    "\txe_main(uint3(uint(xe_export_target.x) + xe_vertex_id, 0u, 0u));\n"
+    "\tXeExportRecords o;\n"
+    "\to.values = xe_export_values;\n"
+    "\to.keys[0] = uint4(xe_export_keys[0], xe_export_keys[1], xe_export_keys[2], xe_export_keys[3]);\n"
+    "\to.keys[1] = uint4(xe_export_keys[4], xe_export_keys[5], xe_export_keys[6], xe_export_keys[7]);\n"
+    "\to.keys[2] = uint4(xe_export_keys[8], xe_export_keys[9], xe_export_keys[10], xe_export_keys[11]);\n"
     "\treturn o;\n"
     "}\n";
 
@@ -242,7 +242,7 @@ static int dx10_register(int location) {
 
 struct Dx10_State {
     u32 locations; // that the module names
-    int exports;   // the places that export (up to four words each)
+    int exports;   // the stores of an invocation (up to four words each)
     bool exporter; // a compute shader
     int positions; // the places that take the viewport
     Str zero;      // dx10_light: the last multiplication's test
@@ -324,13 +324,17 @@ static bool dx10_line(Dx10_State *st, Str *text, Str *err) {
         line = S("void xe_main(uint3 xe_global_id) {");
     } else if (str_has_prefix(body, "RWByteAddressBuffer xe_memexport_buffers[4]")) {
         // (a pixel shader's exports are left out)
-        line = st->exporter ? S(DX10_EXPORT) : S("void xe_export_point(uint entry, uint address, uint value) {}");
+        line = st->exporter ? S(DX10_EXPORT) : S("void xe_export_record(uint entry, uint address, uint count, uint4 value) {}");
     }
-    // xe_memexport_write's four buffers: the entry picks the target
-    if (str_eq(body, "[branch] if (entry == 0u) xe_memexport_buffers[0].Store(address, value);")) {
-        line = S("\txe_export_point(entry, address, value);");
+    // xe_memexport_store's words: one record (xe_memexport_write is left without a body)
+    if (str_eq(body, "xe_memexport_write(entry, alo + (off << 2u), words.x);")) {
+        line = S("\t\txe_export_record(entry, alo + (off << 2u), elem, words);");
+    } else if (str_contains(line, "xe_memexport_write(") && !str_has_prefix(body, "void ")) {
+        if (str_has_prefix(body, "if (") && str_contains(body, "u < elem) xe_memexport_write(")) return false;
+        *err = S("a memory export of another form");
+        return true;
     } else if (str_contains(line, "xe_memexport_buffers[")) {
-        if (str_has_prefix(body, "else ") && str_has_suffix(body, "].Store(address, value);")) return false;
+        if (str_has_suffix(body, "].Store(address, value);")) return false;
         *err = S("a memory export of another form");
         return true;
     }
@@ -385,6 +389,63 @@ static void note_size(Map<Str, isize> *words, Map<Str, isize> *sizes, Str body) 
     else if (str_eq(rest, " >> 13u) & 0x1FFFu) + 1u);")) sizes->set(name, *fetch << 1 | 1);
 }
 
+// The places of a memory exporting program that store: for each `xe_memexport_store(` line after the function, the record it
+// keeps, or -1 when it never stores (the translator writes one wherever the program may export; those after another without
+// new data in between find an empty mask). Read from the text in its order, which is the order it runs in from the first
+// place that fills the mask on: checked (no loop around it, no jump back), and err otherwise.
+static void export_places(Slice<Str> lines, Array<int> *places, Str *err) {
+    struct Block {
+        bool loop, body; // body: the function's, a case's or a `do {` ... `} while (false);`'s
+    };
+    Array<Block> blocks = {};
+    bool program = false, filled = false, full = false, escaped = false;
+    int count = 0;
+    isize base = 0; // the blocks around the straight code
+    for (isize i = 0; i < lines.len && err->n == 0; i++) {
+        Str body = str_trim_space(lines[i]);
+        if (!program) {
+            program = str_has_prefix(body, "void main(uint3 xe_global_id");
+            if (!program) continue;
+        }
+        const bool fills = str_has_prefix(body, "xe_em_mask = xe_em_mask | ");
+        if (fills) {
+            isize inner = 0;
+            for (isize b = 0; b < blocks.len; b++) {
+                if (blocks[b].body) inner = b + 1;
+            }
+            for (isize b = 0; b < blocks.len; b++)
+                if (blocks[b].loop) *err = S("a memory export in a loop");
+            if (!filled) base = inner;
+            filled = full = true;
+        } else if (str_has_prefix(body, "xe_em_mask = ") && !str_eq(body, "xe_em_mask = 0u;")) {
+            *err = S("a memory export of another form");
+        } else if (str_eq(body, "xe_em_mask = 0u;")) {
+            if (blocks.len == base + 1 && !escaped) full = false; // (in the `if (mask != 0u) {` of the straight code)
+        } else if (str_contains(body, "xe_memexport_store(")) {
+            places->push(full ? count++ : -1);
+        }
+        if (filled) {
+            if (str_has_prefix(body, "case ") || str_has_prefix(body, "continue") || str_has_prefix(body, "for (") ||
+                (str_contains(body, "while (") && !str_eq(body, "} while (false);")) ||
+                (str_has_prefix(body, "xe_pc = ") && !str_has_prefix(body, "xe_pc = -1;")))
+                *err = S("a memory export before a jump");
+            if (full && str_contains(body, "break;")) escaped = true;
+        }
+        // `} else {` closes and opens
+        const bool closes = str_has_prefix(body, "}"), opens = str_has_suffix(body, "{");
+        if (closes && blocks.len > 0) blocks.len -= 1;
+        if (blocks.len < base) base = blocks.len;
+        if (opens) {
+            // (the loop around `switch (xe_pc)` runs the program's blocks: jumps are looked at above)
+            const bool switches = i + 1 < lines.len && str_eq(str_trim_space(lines[i + 1]), "switch (xe_pc) {");
+            const bool loop = str_contains(body, "while (") || str_has_prefix(body, "for ("), once = str_eq(body, "do {");
+            blocks.push(Block{loop && !switches, blocks.len == 0 || once || str_has_prefix(body, "case ") || str_eq(body, "default: {")});
+        }
+    }
+    if (count > DX10_EXPORTS) *err = S("more memory exports than a vertex has outputs for");
+    blocks.free_all();
+}
+
 // The Direct3D 12 module text in shader model 5.0 or 4.0 form (see the top); err when it cannot be (more textures or samplers
 // than the device binds). `flips`: negations as sign flips (always in 5.0; in 4.0 pixel shaders when fxc fails without).
 bool dxbc_module(Str text, Str profile, bool dx10, bool flips, Str *out, Str *err) {
@@ -403,13 +464,27 @@ bool dxbc_module(Str text, Str profile, bool dx10, bool flips, Str *out, Str *er
     bool ok = true;
     Dx10_State st = {};
     st.exporter = str_has_prefix(profile, "cs_");
-    if (dx10)
-        for (Str line : lines)
-            if (str_contains(line, "xe_memexport_store(")) st.exports += 1;
-    if (st.exports > 0) st.exports -= 1; // (the function itself)
+    Array<int> places = {}; // the record each xe_memexport_store( keeps
+    isize place = 0;
+    bool program = false;
+    if (dx10 && st.exporter) export_places(Slice<Str>{lines.data, lines.len}, &places, err);
+    if (err->n > 0) return false;
+    for (int p : places)
+        if (p >= st.exports) st.exports = p + 1;
     for (Str line : lines) {
         Str trimmed = str_trim_space(line);
         if (str_has_prefix(line, "#define XE_ROOT_SIGNATURE") || str_eq(trimmed, "[RootSignature(XE_ROOT_SIGNATURE)]")) continue;
+        if (dx10 && st.exporter) {
+            program = program || str_has_prefix(trimmed, "void main(uint3 xe_global_id");
+            if (program && str_contains(line, "xe_memexport_store(")) {
+                const int p = places[place++];
+                if (p < 0) continue;
+                const isize store = str_index(line, "xe_memexport_store(");
+                line = tfmt("%s{ %s xe_export_values[uint(xe_export_target.y) + %du] = xe_export_value; "
+                            "xe_export_keys[uint(xe_export_target.y) + %du] = xe_export_key; }", str_to(line, store),
+                            str_from(line, store), p, p);
+            }
+        }
         if (dx10 && !dx10_line(&st, &line, err)) continue;
         if (dx10 && str_has_prefix(profile, "ps_")) line = dx10_light(&st, line);
         if (err->n > 0) {
@@ -625,8 +700,8 @@ bool dxbc_module(Str text, Str profile, bool dx10, bool flips, Str *out, Str *er
             sb_fmt(&sb, "#define XE_SEGMENTS %d\n", DX10_SEGMENTS);
             sb.str(DX10_GRID);
         }
-        // the entry drawn, its first word, the target's width and height
-        if (st.exporter) sb_fmt(&sb, "cbuffer XeExport%d : register(b7) {\n\tint4 xe_export_target;\n};\n", st.exports * 4);
+        // x: the first invocation of the draw, y: 0 (fxc leaves out a buffer that is not read, and its name with it)
+        if (st.exporter) sb_fmt(&sb, "cbuffer XeExport%d : register(b7) {\n\tint4 xe_export_target;\n};\n", st.exports);
     }
     for (isize i = 0; i < res.len; i++) {
         sb.str(res[i]);
