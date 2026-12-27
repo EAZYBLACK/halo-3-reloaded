@@ -81,8 +81,10 @@ Without that log the monitor shows **In progress** during a game. It checks
 the worker lock every two seconds and counts saved scoreboards for the UTC
 day. The elapsed time includes map loading. Save times use the PC's clock.
 
-The progress bar counts distinct bots with a match today. The first 167
-matches give all 1,000 bots a game. Matches continue after that milestone.
+The progress bar counts saved matches towards the daily limit of 1,250.
+The separate bot count reaches **All 1,000** after the first 167 matches.
+The worker stops starting matches at 23:45 UTC even if the bar is only
+partly filled. It finishes any game in progress and resumes at 00:00 UTC.
 The forecast uses up to 20 recent intervals between saved matches and the
 remaining time before 23:45 UTC. It only appears while the worker is active
 and results are recent. A partial first day can finish well below 1,250.

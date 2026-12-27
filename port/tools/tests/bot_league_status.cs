@@ -100,6 +100,12 @@ internal static class LeagueStatusTest
             board.Rows[0].CareerExp != 115 || board.Rows[0].Games != 35 || board.Rows[0].Wins != 21 ||
             server.Skill != 12 || server.CareerExp != 114 || server.Games != 34 || server.Wins != 20 || server.Today != 0)
             throw new Exception("Server and combined standings differ from their respective records");
+        if (LeagueMonitor.ProgressWidth(0, 348) != 0 ||
+            LeagueMonitor.ProgressWidth(1, 348) != 1 ||
+            LeagueMonitor.ProgressWidth(187, 348) != 52 ||
+            LeagueMonitor.ProgressWidth(1249, 348) != 347 ||
+            LeagueMonitor.ProgressWidth(1250, 348) != 348)
+            throw new Exception("Progress bar must track the daily match count");
         DateTime start = now.Date.AddHours(20);
         if (LeagueMonitor.Project(100, 60, start, start) != 325 ||
             LeagueMonitor.Project(1249, 60, start, start) != 1250 ||

@@ -122,6 +122,13 @@ internal sealed class LeagueMonitor
 
     private void Set(string state, string detail) { State = state; Detail = detail; }
 
+    internal static int ProgressWidth(int saved, int width)
+    {
+        if (saved <= 0) return 0;
+        if (saved >= Goal) return width;
+        return Math.Max(1, width * saved / Goal);
+    }
+
     internal static int Project(int count, double seconds, DateTime last, DateTime now)
     {
         DateTime cutoff = now.Date.AddHours(23.75);
@@ -285,19 +292,19 @@ internal sealed class LeagueWindow : Form
         time = Caption(233, 12, 139, 22, 9, muted, false, "", true);
         state = Caption(16, 37, 358, 40, 21, green, true, "");
         detail = Caption(18, 78, 356, 23, 9.5f, light, false, "");
-        Caption(18, 115, 211, 23, 10, light, false, "Bots with a match today");
-        coverage = Caption(219, 115, 153, 23, 10, light, true, "", true);
+        Caption(18, 115, 201, 23, 10, light, false, "Matches saved today");
+        saved = Caption(219, 115, 153, 23, 10, light, true, "", true);
         track = new Panel { Bounds = new Rectangle(Px(21), Px(145), Px(348), Px(6)), BackColor = Color.FromArgb(48, 69, 91) };
         fill = new Panel { BackColor = blue, Height = track.Height };
         track.Controls.Add(fill);
         Controls.Add(track);
-        Caption(18, 159, 168, 22, 9, muted, false, "Matches saved today");
-        saved = Caption(186, 159, 186, 22, 9, light, true, "", true);
+        Caption(18, 159, 210, 22, 9, muted, false, "Bots in today's matches");
+        coverage = Caption(228, 159, 144, 22, 9, light, true, "", true);
         Caption(18, 182, 210, 22, 9, muted, false, "Projected total by 23:45 UTC");
         projection = Caption(228, 182, 144, 22, 9, blue, true, "", true);
         Caption(18, 205, 104, 22, 9, muted, false, "Last saved");
         last = Caption(124, 205, 248, 22, 9, light, false, "", true);
-        Caption(18, 230, 356, 22, 9, muted, false, "Full day   \u00b7   1,250 matches   \u00b7   Resets at 00:00 UTC");
+        Caption(18, 230, 356, 22, 9, muted, false, "No new matches after 23:45 UTC   \u00b7   Resumes 00:00 UTC");
         Link(21, 144, "Leaderboard", ShowBoard, true);
         Link(175, 104, "Open folder", delegate { Open(false); });
         Link(289, 80, "View log", delegate { Open(true); });
@@ -356,13 +363,13 @@ internal sealed class LeagueWindow : Form
         time.Text = "Updated " + DateTime.Now.ToString("HH:mm:ss");
         state.Text = s;
         detail.Text = league.Detail;
-        saved.Text = count;
+        saved.Text = count + " / " + LeagueMonitor.Goal.ToString("N0");
         projection.Text = league.Forecast > 0 ? "About " + league.Forecast.ToString("N0") :
             done ? "Closed" : "\u2014";
         coverage.Text = rankings.Unavailable ? "Updating" :
-            rankings.ActiveToday.ToString("N0") + " / " + BotStandings.Size.ToString("N0");
+            (rankings.ActiveToday == BotStandings.Size ? "All " : "") + rankings.ActiveToday.ToString("N0");
         last.Text = league.Last ?? "Checking results";
-        fill.Width = rankings.ActiveToday == 0 ? 0 : Math.Max(1, track.Width * rankings.ActiveToday / BotStandings.Size);
+        fill.Width = LeagueMonitor.ProgressWidth(league.Saved, track.Width);
         Text = s + "  |  Bot League  " + count + " saved";
         string tip = "Bot League  \u00b7  " + s + "  \u00b7  " + count + " matches today";
         if (tray.Text != tip) tray.Text = tip;
