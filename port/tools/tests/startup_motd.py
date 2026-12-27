@@ -16,7 +16,8 @@ def main():
     guide = (SDK / "xam/guide.c").read_text(encoding="utf-8")
     # Compile the same bounded JSON reader, player registration and menu hook as the client.
     parts = [
-        section(live, "static unsigned int str_len(", "static int hex_nibble("),
+        '#include "live_wire.h"',
+        section(live, "static unsigned int str_len(", "static int parse_hex_bytes("),
         section(live, "static u32 load_u32_le(", "// ---- global Live state"),
         section(live, "static const char *account_json_string(", "\n}") + "\n}",
         section(live, "static int same_text_ci(", "\n}") + "\n}",
