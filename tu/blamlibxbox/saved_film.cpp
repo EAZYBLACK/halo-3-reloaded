@@ -238,7 +238,7 @@ extern "C" __attribute__((sysv_abi)) int dlclose(void *);
 static bool saved_film_compress_snapshot(c_game_state_compressor &state, const void *data,
                                         long data_size, void **output, unsigned long *output_size)
 {
-    if (data_size != k_game_state_file_size || state.compressed_size <= k_saved_film_snapshot_prefix_size)
+    if (data_size != k_game_state_file_size || state.m_compressed_game_state_buffer_size <= k_saved_film_snapshot_prefix_size)
         return false;
 
     const int rtld_now = 2;
@@ -250,8 +250,8 @@ static bool saved_film_compress_snapshot(c_game_state_compressor &state, const v
     typedef int (__attribute__((sysv_abi)) *compress2_proc)(
         unsigned char *, unsigned long long *, const unsigned char *, unsigned long long, int);
     compress2_proc compress = reinterpret_cast<compress2_proc>(dlsym(library, "compress2"));
-    unsigned char *buffer = reinterpret_cast<unsigned char *>(state.compressed_buffer);
-    unsigned long long compressed_size = state.compressed_size - k_saved_film_snapshot_prefix_size;
+    unsigned char *buffer = reinterpret_cast<unsigned char *>(state.m_compressed_game_state_buffer);
+    unsigned long long compressed_size = state.m_compressed_game_state_buffer_size - k_saved_film_snapshot_prefix_size;
     bool result = compress &&
         compress(buffer + k_saved_film_snapshot_prefix_size, &compressed_size,
                  static_cast<const unsigned char *>(data), data_size, 1) == 0;
