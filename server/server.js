@@ -288,11 +288,12 @@ try {
 }
 
 // Halo 3 Online's bots (port/sdk/online/mp_bots.cpp): each of the game's bot profiles has one xuid of its own,
-// 0009B070000080xx (xx = profile number, from 01), and its own statistics here like a player's, so it has a rank of its
+// 0009B07000008001..8096 and 8100..8451, and its own statistics here like a player's, so it has a rank of its
 // own. Bots have no account: their numbers are taken only from the machine that hosted the match, which runs them.
 // (Games before bot profiles gave bots other 0009B070 xuids, one per lobby slot: not kept.)
-const BOT_XUID = /^0009B070000080(?!00)[0-9A-F]{2}$/;
-const isBotXuid = (xuid) => BOT_XUID.test(xuid);
+// Preserve the old 80xx namespace. Profile 151 starts at 8100 so it cannot inherit an old record.
+const isBotXuid = (xuid) => /^0009B07000008[0-4][0-9A-F]{2}$/.test(xuid) &&
+    xuid > '0009B07000008000' && xuid <= '0009B07000008451';
 
 let statsTimer = null;
 function writeStatsFiles() {
@@ -2134,7 +2135,7 @@ function keepRatings(view, players) {
     saveStats();
     log('skill', (view >>> 16 === 0xFFFF ? 'ranked' : 'social') + ' view ' + view.toString(16).toUpperCase() + ':',
         players.sort((a, b) => b.place - a.place).map((pl) =>
-            (accounts.has(pl.xuid) ? JSON.stringify(accounts.get(pl.xuid).gamertag) : 'bot ' + pl.xuid.slice(-2)) +
+            (accounts.has(pl.xuid) ? JSON.stringify(accounts.get(pl.xuid).gamertag) : 'bot ' + pl.xuid.slice(-4)) +
             ' ' + pl.mu.toFixed(2) + '>' + pl.newMu.toFixed(2) + '/' + pl.newSigma.toFixed(2) + ' w' + pl.weight +
             (pl.left ? ' left' : '') + (pl.idle ? ' idle' : '')).join(', '));
 }

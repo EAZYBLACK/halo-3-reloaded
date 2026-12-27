@@ -18,7 +18,7 @@ bool s_bot_self::take()
         ? (unit_datum *)object_try_and_get_unsafe_and_verify_type(me->unit_index, _object_mask_unit)
         : 0;
     // Who this bot is (mp_bots_character.inl): by its name, or by its seat for a stand-in.
-    bot_char_ensure((int)player_absolute_index, port_is_virtual_bot_player_id(&me->player_identifier)
-        ? (long)me->player_identifier.data[4] : 1000 + player_absolute_index, now_tick);
+    const int persona = bot_player_persona(me->player_identifier);
+    bot_char_ensure((int)player_absolute_index, persona >= 0 ? persona : 1000 + player_absolute_index, now_tick);
     return true;
 }

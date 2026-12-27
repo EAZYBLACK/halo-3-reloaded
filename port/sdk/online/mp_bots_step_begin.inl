@@ -138,8 +138,8 @@ bool s_bot_now::begin()
         brain.last_shield = my_unit->object.shield_vitality;
         brain.last_body = my_unit->object.body_vitality;
         // Each bot keeps its own taste for taking and holding positions (0.25 roamer .. 0.9 position player).
-        long style_seed = port_is_virtual_bot_player_id(&me->player_identifier)
-            ? (long)me->player_identifier.data[4] : player_absolute_index;
+        const int persona = bot_player_persona(me->player_identifier);
+        long style_seed = persona >= 0 ? persona : player_absolute_index;
         brain.positional = 0.25f + 0.65f * (float)((style_seed * 37 + 11) % 100) / 100.0f;
         brain.lone = (float)((style_seed * 53 + 29) % 100) / 100.0f;
         if (!bot_ab_off(player_absolute_index, k_bot_ab_character)) {

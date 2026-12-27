@@ -25,21 +25,15 @@ extern unsigned long k_online_leaderboard_id_map[]; // online_statistics_xenon.c
 
 namespace {
 
-// A bot profile's xuid: 0009B070000080xx, xx the persona's number from 01. Bit 15 keeps it apart from the xuids bots
-// had before profiles (the lobby slot and persona in the low 14 bits), which the server ignores.
-static const unsigned __int64 k_bot_profile_xuid_flag = 0x8000ULL;
-
+// A profile keeps its identity across hosts, seasons and roster expansions.
 static unsigned __int64 bot_profile_xuid(int persona_index)
 {
-    return k_bot_xuid_base | k_bot_profile_xuid_flag | (unsigned __int64)((persona_index + 1) & 0xFF);
+    return k_bot_xuid_base | bot_profile_suffix((unsigned int)persona_index + 1);
 }
 
 static int bot_profile_persona_of(unsigned __int64 xuid)
 {
-    if ((xuid & ~0xFFULL) != (k_bot_xuid_base | k_bot_profile_xuid_flag))
-        return -1;
-    const int index = (int)(xuid & 0xFF) - 1;
-    return index >= 0 && index < k_bot_persona_count ? index : -1;
+    return (xuid & k_bot_xuid_mask) == k_bot_xuid_base ? bot_profile_index((unsigned int)xuid & 0xffff) : -1;
 }
 
 // The playlist this machine's matchmaking lobby is in (0xFFFF: none) and the Live view its skill is kept in (0: none):
@@ -126,14 +120,8 @@ static void bot_profile_fill_statistics(s_player_configuration_from_client *cfg)
     }
 }
 
-// The persona for a new bot in this lobby. In a playlist, Xbox Live's matchmaking only ever put players together whose
-// ratings were near each other's, so a bot comes from the personas whose rating (mu) is nearest the mean of the
-// lobby's people's: picked at random among the nearest k_bot_pick_pool. Among millions of players Live hardly ever
-// brought the same opponent back, and the game cuts how much a match counts when it does (the playlist's repeated
-// opponents settings: from the 3rd time among the last 64 opponents in ranked ones). With 150 bots that would happen
-// all the time, so a bot this machine's people have met that often lately is not picked while others are left.
-// Anywhere else (a custom game, offline, nobody's rating known yet) any persona not in the lobby, as before.
-static const int k_bot_pick_pool = 40;
+// Vary opponents without drawing from the entire range of nearby ratings.
+static const int k_bot_pick_pool = 12;
 
 // How many of a local player's last opponents in this playlist were this bot, as the game counts them
 // (multiplayer_game_hopper_client_compute_repeated_play_adjustment_weight): its own record of them, per controller.
@@ -180,13 +168,14 @@ static bool bot_profile_met_too_often(const c_network_session_membership *member
     return false;
 }
 
-// Each persona's distance from the people's rating (target) into distance[], -1 for one that cannot be picked: in the
-// lobby already, or (skip_met) met too often lately. Gives how many can be picked.
-static int bot_profile_measure_personas(const c_network_session_membership *membership, double target, bool skip_met,
+// Prefer similar ability and uncertainty. A fresh profile at mu 3, sigma 1
+// should not crowd out established opponents with means near 3.
+static int bot_profile_measure_personas(const c_network_session_membership *membership,
+    float target, float uncertainty, bool skip_met,
     float *distance)
 {
     int count = 0;
-    for (int idx = 0; idx < k_bot_persona_count && idx < 256; idx++) {
+    for (int idx = 0; idx < k_bot_persona_count; idx++) {
         wchar_t candidate[16];
         format_bot_gamertag(candidate, k_bot_personas[idx].name);
         bool used = false;
@@ -198,7 +187,7 @@ static int bot_profile_measure_personas(const c_network_session_membership *memb
             used = bot_profile_met_too_often(membership, bot_profile_xuid(idx));
         float mu, sigma;
         bot_profile_rating(bot_profile_xuid(idx), &mu, &sigma);
-        distance[idx] = used ? -1.0f : (float)fabs(mu - target);
+        distance[idx] = used ? -1.0f : (float)(fabs(mu - target) + fabs(sigma - uncertainty));
         if (!used)
             count++;
     }
@@ -211,48 +200,52 @@ static int bot_profile_pick_persona(const c_network_session_membership *membersh
     if (rating_view == 0)
         return pick_unused_persona(membership);
     const unsigned short playlist = network_leaderboard_globals.playlist;
-    double target = 0;
-    int people = 0;
+    // Take turns matching individual humans. A lobby with a beginner and a
+    // veteran needs opponents for both. Leave parties intact for the team picker.
+    float means[16], deviations[16];
+    int people = 0, bots = 0;
     for (long p = membership->get_first_player(); p != -1; p = membership->get_next_player(p)) {
         const s_network_session_player *pl = membership->get_player(p);
-        if (!pl || (pl->configuration.client.xuid & k_bot_xuid_mask) == k_bot_xuid_base)
-            continue; // a bot
+        if (!pl)
+            continue;
+        if ((pl->configuration.client.xuid & k_bot_xuid_mask) == k_bot_xuid_base) {
+            ++bots;
+            continue;
+        }
         const s_queried_player_hopper_statistics &h = pl->configuration.client.hopper_statistics;
-        target += h.valid && h.hopper_identifier == playlist ? h.mu : 3.0; // as the game itself takes a player's
-        people++;
+        const bool rated = h.valid && h.hopper_identifier == playlist && h.sigma > 0;
+        means[people] = rated ? h.mu : 3.0f;
+        deviations[people++] = rated ? h.sigma : 1.0f;
     }
-    if (people == 0)
+    if (!people)
         return pick_unused_persona(membership);
-    target /= people;
-
-    // each persona not in the lobby, by how far its rating is from the people's: leaving out those met too often
-    // lately, unless that leaves too few to choose from
-    static float distance[256];
-    int count = bot_profile_measure_personas(membership, target, true, distance);
-    if (count < k_bot_pick_pool)
-        count = bot_profile_measure_personas(membership, target, false, distance);
+    const int target = bots % people;
+    static float distance[k_bot_persona_count];
+    int count = bot_profile_measure_personas(membership, means[target], deviations[target], true, distance);
+    if (count == 0)
+        count = bot_profile_measure_personas(membership, means[target], deviations[target], false, distance);
     if (count == 0)
         return pick_unused_persona(membership);
     // the k_bot_pick_pool-th nearest distance: every persona at most that far is in the pool (ties all in)
     float limit = 0;
     for (int round = 0, taken = 0; taken < k_bot_pick_pool && taken < count; round++) {
         float next = -1;
-        for (int idx = 0; idx < k_bot_persona_count && idx < 256; idx++)
+        for (int idx = 0; idx < k_bot_persona_count; idx++)
             if (distance[idx] >= 0 && (round == 0 ? true : distance[idx] > limit) && (next < 0 || distance[idx] < next))
                 next = distance[idx];
         if (next < 0)
             break;
         limit = next;
-        for (int idx = 0; idx < k_bot_persona_count && idx < 256; idx++)
+        for (int idx = 0; idx < k_bot_persona_count; idx++)
             if (distance[idx] == next)
                 taken++;
     }
     int pool = 0;
-    for (int idx = 0; idx < k_bot_persona_count && idx < 256; idx++)
+    for (int idx = 0; idx < k_bot_persona_count; idx++)
         if (distance[idx] >= 0 && distance[idx] <= limit)
             pool++;
     int pick = (int)(bot_rand() % (unsigned int)pool);
-    for (int idx = 0; idx < k_bot_persona_count && idx < 256; idx++)
+    for (int idx = 0; idx < k_bot_persona_count; idx++)
         if (distance[idx] >= 0 && distance[idx] <= limit && pick-- == 0)
             return idx;
     return pick_unused_persona(membership);
@@ -311,17 +304,20 @@ static void bot_profiles_session_update(c_network_session *session)
     unsigned short playlist;
     const unsigned int view = bot_profile_playlist_view(&playlist);
     const unsigned int rating_view = bot_profile_rating_view();
-    // In a playlist, every bot's rating there is wanted before any is picked for the lobby (bot_profile_pick_persona):
-    // asked once, then again only when old (port_bot_profiles_request leaves out bots asked about lately).
-    if (session->m_session_class == _network_session_class_xbox_live && view != 0 && rating_view != 0) {
-        unsigned long long all[16];
-        unsigned int n = 0;
-        for (int p = 0; p < k_bot_persona_count; p++) {
-            all[n++] = bot_profile_xuid(p);
-            if (n == 16 || p == k_bot_persona_count - 1) {
-                port_bot_profiles_request(all, n, view, rating_view);
-                n = 0;
+    // Stagger the background scan, leaving space for lobby traffic. The
+    // stride visits all 1,000 profiles without queuing all 63 requests at once.
+    if (session->m_session_class == _network_session_class_xbox_live && view && rating_view) {
+        static unsigned long last_ms;
+        static int cursor;
+        const unsigned long now = bot_time_ms();
+        if (!last_ms || now - last_ms >= 900) {
+            last_ms = now;
+            unsigned long long batch[32];
+            for (int i = 0; i < 32; ++i) {
+                batch[i] = bot_profile_xuid(cursor);
+                cursor = (cursor + 137) % k_bot_persona_count;
             }
+            port_bot_profiles_request(batch, 32, view, rating_view);
         }
     }
     unsigned long long xuids[16];
