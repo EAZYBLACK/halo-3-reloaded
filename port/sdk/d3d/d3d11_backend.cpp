@@ -63,8 +63,9 @@ const uint32_t k_slot_pass = 7;                                       // b7: the
 const uint32_t k_slot_viewport = 8;                                   // b8: level10: the exact viewport
 const uint32_t k_max_textures = 32;                                   // a module's texture slots (dxbc.cpp)
 const uint32_t k_max_samplers = 16;
-const uint32_t k_stream_slot = 32;                                    // t32-t47: the vertex streams
+const uint32_t k_stream_slot = 32;                                    // t32-t63: the vertex elements' streams
 const uint32_t k_streams = XE_D3D12_VERTEX_STREAMS;
+const uint32_t k_max_elements = 32;                                   // the elements a vertex shader fetches
 const uint32_t k_exports = XE_D3D12_MEMEXPORT_BUFFERS;
 const uint32_t k_export_slot = 4;                                     // u4-u7: the memexport buffers
 const uint32_t k_patch_segments = 8;                                  // level10: a patch's edge (dxbc.cpp DX10_SEGMENTS)
@@ -326,7 +327,8 @@ struct s_shader {
     uint8_t texture_count, sampler_count;
     uint16_t textures[k_max_textures]; // the group's image slot (0-127) per t slot
     uint16_t samplers[k_max_samplers]; // the group's sampler slot (128-319) per s slot
-    uint32_t streams;         // reads the vertex streams (t32-t47)
+    uint32_t streams;         // the views at t32 up it reads vertex elements through (0: fetches none)
+    uint8_t elements[k_max_elements]; // the element (xe_vertex_fetch) per view
     uint32_t exports;         // writes the memexport buffers (u4-u7); level10: the most words an invocation writes
 };
 
@@ -423,7 +425,8 @@ struct s_stage_binding {
     ID3D11ShaderResourceView *srvs[k_max_textures];
     ID3D11SamplerState *samplers[k_max_samplers];
     uint32_t streams_valid;
-    ID3D11ShaderResourceView *streams[XE_D3D12_VERTEX_STREAMS];
+    uint32_t stream_count;
+    ID3D11ShaderResourceView *streams[k_max_elements];
 };
 
 // What the frontend bound for one bind point (graphics, compute).
@@ -1517,8 +1520,14 @@ bool shader_reflect(s_d3d11 *d, s_shader *shader)
         if (!terminated)
             continue;
         if ((type == 7 /* D3D_SIT_BYTEADDRESS */ || type == 2 /* D3D_SIT_TEXTURE: typed */) &&
-            starts_with(name, "xe_vertex_stream")) {
-            shader->streams = 1;
+            starts_with(name, "xe_vertex_element")) {
+            const char *end;
+            const uint32_t element = parse_number(name + 17, &end), view = point - k_stream_slot;
+            if (point >= k_stream_slot && view < k_max_elements && element < 32u) {
+                shader->elements[view] = (uint8_t)element;
+                if (shader->streams < view + 1u)
+                    shader->streams = view + 1u;
+            }
             continue;
         }
         if (type == 8 /* D3D_SIT_UAV_RWBYTEADDRESS */) {
@@ -2323,8 +2332,9 @@ void bind_textures(s_d3d11 *d, uint32_t stage, const s_shader *shader, const s_g
     }
 }
 
-// The vertex streams t32-t47 of a stage, their upload-memory bytes (the ranges the fetch constants give) sent first.
-void bind_streams(s_d3d11 *d, uint32_t stage, const s_bind_state &b)
+// The vertex elements t32 up of a stage, each the stream its fetch constant names (the shader has no choice to make), and
+// the streams' upload-memory bytes (the ranges the fetch constants give) sent first.
+void bind_streams(s_d3d11 *d, uint32_t stage, const s_shader *shader, const s_bind_state &b)
 {
     s_stage_binding &s = d->stages[stage];
     const xe_vertex_fetch *vf = vertex_fetch_block(b);
@@ -2368,9 +2378,14 @@ void bind_streams(s_d3d11 *d, uint32_t stage, const s_bind_state &b)
             }
         }
     }
-    if (!s.streams_valid || memcmp(s.streams, srvs, sizeof(srvs)) != 0) {
-        stage_set_srvs(d, stage, k_stream_slot, k_streams, srvs);
-        memcpy(s.streams, srvs, sizeof(srvs));
+    const uint32_t count = shader->streams;
+    ID3D11ShaderResourceView *views[k_max_elements];
+    for (uint32_t i = 0; i < count; i++)
+        views[i] = srvs[vf != 0 ? vf->element[shader->elements[i]].stream & (k_streams - 1u) : 0u];
+    if (!s.streams_valid || s.stream_count < count || memcmp(s.streams, views, count * sizeof(views[0])) != 0) {
+        stage_set_srvs(d, stage, k_stream_slot, count, views);
+        memcpy(s.streams, views, count * sizeof(views[0]));
+        s.stream_count = s.streams_valid && s.stream_count > count ? s.stream_count : count;
         s.streams_valid = 1;
     }
 }
@@ -2467,14 +2482,14 @@ bool prepare(s_d3d11 *d, uint32_t bind_point, const char *caller)
             stage_set_shader(d, k_stage_gs, 0);
             bind_textures(d, k_stage_vs, cs, textures, 0);
             if (cs->streams)
-                bind_streams(d, k_stage_vs, b);
+                bind_streams(d, k_stage_vs, cs, b);
             return true;
         }
         stage_set_shader(d, k_stage_cs, object);
         bind_exports(d, true, cs->exports ? b.exports : 0);
         bind_textures(d, k_stage_cs, cs, textures, 2);
         if (cs->streams)
-            bind_streams(d, k_stage_cs, b);
+            bind_streams(d, k_stage_cs, cs, b);
         return true;
     }
     // a buffer a dispatch wrote stays bound for writing until unbound: a draw may read it (streams)
@@ -2494,7 +2509,7 @@ bool prepare(s_d3d11 *d, uint32_t bind_point, const char *caller)
     bind_textures(d, domain ? k_stage_ds : k_stage_vs, vertex, textures, 0);
     bind_textures(d, k_stage_ps, ps, textures, 1);
     if (vertex->streams)
-        bind_streams(d, domain ? k_stage_ds : k_stage_vs, b);
+        bind_streams(d, domain ? k_stage_ds : k_stage_vs, vertex, b);
     ID3D11DeviceContext *c = d->context;
     if (!d->state_valid || d->topology_set != pipeline->topology) {
         c->lpVtbl->IASetPrimitiveTopology(c, pipeline->topology);

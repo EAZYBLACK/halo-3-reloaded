@@ -8,7 +8,7 @@
 //     32 v + fetch);
 //   - Direct3D 11 views cannot swizzle: every fetch result goes through xe_swizzle(value, slot) with the slot's
 //     swizzle from cbuffer XeSwizzle b6 (the device's, per stage: e_gpu_swizzle bytes, 0x06050403 the identity);
-//   - the vertex streams t32-t47 (xe_stream_load: shader model 5.0 indexes resource arrays by literals only), the
+//   - a view per vertex element fetched from t32 up (shader model 5.0 indexes resource arrays by literals only), the
 //     memexport buffers u4-u7 (above the four render targets a pixel shader may write), the constant blocks b0-b5;
 //   - fxc's limits: a negation statement as a sign flip (fxc folds `-x` into a select's source as a negate modifier,
 //     which shader model 5.0 does not allow there: an internal compiler error), the dispatcher's `continue` out of a
@@ -18,6 +18,7 @@
 #include "shaderpack.h"
 
 static const int DXBC_STREAM_BASE = 32;
+static const int DXBC_MAX_ELEMENTS = 32; // t32-t63
 static const int DXBC_MAX_TEXTURES = 32; // XeSwizzle's slots
 static const int DXBC_MAX_SAMPLERS = 16;
 
@@ -90,6 +91,8 @@ static Str until_byte(Str s, char c) {
 //   - a memory exporting compute shader is a vertex shader too: instance i of vertex v draws the i-th word invocation v
 //     writes to one range as a point of an integer render target. The name of its cbuffer b7, XeExport<n>, tells the
 //     device the most words an invocation writes;
+//   - pixel shaders lose hlsl.cpp's test for the Xenos rule 0 * anything = 0 after each multiplication (dx10_light): with
+//     it the heaviest need 50 registers, which crashes the compiler of old drivers (Intel GMA 4500: from 43 on);
 //   - viewports are whole pixels: the vertex shader moves the picture to the exact one (cbuffer b8: scale, offset).
 // The device's side: port/sdk/d3d/d3d11_backend.cpp (level10).
 static const int DX10_REGISTERS = 12;
@@ -184,7 +187,35 @@ struct Dx10_State {
     int exports;   // the places that export (up to four words each)
     bool exporter; // a compute shader
     int positions; // the places that take the viewport
+    Str zero;      // dx10_light: the last multiplication's test
 };
+
+// A line of a pixel shader without the multiplication's zero test. It matters for 0 * infinity alone (NaN instead of
+// 0), so what makes infinities from ordinary numbers stops at the largest float.
+static Str dx10_light(Dx10_State *st, Str line) {
+    Str body = str_trim_space(line);
+    const isize eq = str_index(body, " = ");
+    if (eq < 0 || !str_has_suffix(body, ";")) return line;
+    Str left = str_to(body, eq), value = str_sub(body, eq + 3, body.n - 1);
+    if (str_has_prefix(left, "bool") && str_has_prefix(value, "or(") && str_has_suffix(value, " == 0.0)")) {
+        st->zero = str_from(left, str_index_byte(left, ' ') + 1);
+        return line; // (unused now)
+    }
+    if (!str_has_prefix(left, "float")) return line;
+    if (st->zero.n > 0 && str_has_prefix(value, "select(") && str_has_prefix(str_from(value, 7), st->zero)) {
+        Str rest = str_from(value, 7 + st->zero.n);
+        const isize k = str_index(rest, ")0.0), ");
+        if (str_has_prefix(rest, ", ((float") && k == 10 && str_has_suffix(rest, ")"))
+            return tfmt("\t%s = %s;", left, str_sub(rest, k + 7, rest.n - 1));
+        return line;
+    }
+    const isize scalar = str_index(value, " == 0.0)) ? 0.0 : ");
+    if (scalar >= 0 && str_has_prefix(value, "((") && str_contains(value, " == 0.0) || ("))
+        return tfmt("\t%s = %s;", left, str_from(value, scalar + (isize)strlen(" == 0.0)) ? 0.0 : ")));
+    if (str_has_prefix(left, "float t") && (str_has_prefix(value, "rsqrt(") || str_has_prefix(value, "1.0 / ") || str_has_prefix(value, "log2(")))
+        return tfmt("\t%s = clamp(%s, -3.402823e38, 3.402823e38);", left, value);
+    return line;
+}
 
 // One line of the shader model 5.0 text in 4.0 form; false for a line left out.
 static bool dx10_line(Dx10_State *st, Str *text, Str *err) {
@@ -266,6 +297,9 @@ bool dxbc_module(Str text, Str profile, bool dx10, Str *out, Str *err) {
     Array<Str> res = {};
     res.reserve(lines.len + 64);
     Map<Str, isize> tex = {};
+    Map<Str, Str> element_temps = {}; // a temporary with an element, or its stream: the element's number
+    Map<Str, isize> elements = {};    // the elements fetched, in the order of their views
+    isize stream_line = -1;
     int nsmp = 0;
     bool ok = true;
     Dx10_State st = {};
@@ -278,6 +312,7 @@ bool dxbc_module(Str text, Str profile, bool dx10, Str *out, Str *err) {
         Str trimmed = str_trim_space(line);
         if (str_has_prefix(line, "#define XE_ROOT_SIGNATURE") || str_eq(trimmed, "[RootSignature(XE_ROOT_SIGNATURE)]")) continue;
         if (dx10 && !dx10_line(&st, &line, err)) continue;
+        if (dx10 && str_has_prefix(profile, "ps_")) line = dx10_light(&st, line);
         if (err->n > 0) {
             ok = false;
             break;
@@ -309,29 +344,44 @@ bool dxbc_module(Str text, Str profile, bool dx10, Str *out, Str *err) {
             line = tfmt("SamplerState %s : register(s%d);", name, nsmp);
             nsmp += 1;
         } else if (str_eq(line, "ByteAddressBuffer xe_vertex_streams[16] : register(t0, space2);")) {
-            Buf sb = {};
-            for (int s = 0; s < 16; s++) sb_fmt(&sb, "%s xe_vertex_stream%d : register(t%d);\n", dx10 ? "Buffer<uint>" : "ByteAddressBuffer", s, DXBC_STREAM_BASE + s);
-            sb.str("uint xe_stream_load(uint s, uint a) {\n\t[branch] switch (s) {\n");
-            for (int s = 0; s < 15; s++) sb_fmt(&sb, "\tcase %du: return xe_vertex_stream%d.Load(%s);\n", s, s, dx10 ? "a >> 2u" : "a");
-            sb_fmt(&sb, "\tdefault: return xe_vertex_stream15.Load(%s);\n\t}\n}", dx10 ? "a >> 2u" : "a");
-            line = str_temp_clone(sb.view());
-            sb.b.free_all();
+            // one view per vertex element the module fetches, declared here once they are known (below): the device binds
+            // the element's stream there. Choosing among the 16 streams in the shader took 15 branches per word read.
+            stream_line = res.len;
+            line = S("");
         } else if (str_eq(line, "RWByteAddressBuffer xe_memexport_buffers[4] : register(u0, space2);")) {
             line = S("RWByteAddressBuffer xe_memexport_buffers[4] : register(u4);");
         }
-        // vertex stream loads: xe_vertex_streams[X].Load( -> xe_stream_load(X,
+        // `uint4 tE = xe_element[K];` and `uint tS = tE.x & 15u;`: stream tS is element K's
+        {
+            Str t = str_trim_space(line);
+            isize e = str_index(t, " = xe_element[");
+            if (e > 0 && str_has_prefix(t, "uint4 t") && str_has_suffix(t, "];")) {
+                isize from = e + (isize)strlen(" = xe_element[");
+                element_temps.set(str_sub(t, (isize)strlen("uint4 "), e), str_sub(t, from, t.n - 2));
+            } else if (str_has_prefix(t, "uint t") && str_has_suffix(t, ".x & 15u;")) {
+                isize eq = str_index(t, " = ");
+                if (eq > 0)
+                    if (Str *element = element_temps.find(str_sub(t, eq + 3, t.n - (isize)strlen(".x & 15u;"))))
+                        element_temps.set(str_sub(t, (isize)strlen("uint "), eq), *element);
+            }
+        }
+        // vertex stream loads: xe_vertex_streams[tS].Load(a) -> xe_vertex_elementK.Load(a)
         for (;;) {
             isize k = str_index(line, "xe_vertex_streams[");
             if (k < 0) break;
             isize start = k + (isize)strlen("xe_vertex_streams[");
             isize close = str_index_byte(str_from(line, start), ']');
-            if (close < 0 || !str_has_prefix(str_from(line, start + close), "].Load(")) {
+            Str *element = close < 0 ? nullptr : element_temps.find(str_sub(line, start, start + close));
+            Str rest = close < 0 ? Str{} : str_from(line, start + close);
+            if (element == nullptr || !str_has_prefix(rest, "].Load(") || !str_has_suffix(rest, ");")) {
                 *err = S("a vertex stream access of another form");
                 ok = false;
                 break;
             }
-            line = tfmt("%sxe_stream_load(%s, %s", str_to(line, k), str_sub(line, start, start + close),
-                        str_from(line, start + close + (isize)strlen("].Load(")));
+            if (elements.find(*element) == nullptr) elements.set(*element, elements.len());
+            Str address = str_sub(rest, (isize)strlen("].Load("), rest.n - 2);
+            line = tfmt(dx10 ? "%sxe_vertex_element%s.Load((%s) >> 2u);" : "%sxe_vertex_element%s.Load(%s);", str_to(line, k),
+                        *element, address);
         }
         if (!ok) break;
         Str ind = indent_of(line);
@@ -379,8 +429,23 @@ bool dxbc_module(Str text, Str profile, bool dx10, Str *out, Str *err) {
         }
         res.push(line);
     }
+    if (ok && elements.len() > DXBC_MAX_ELEMENTS) {
+        *err = afmt("more than %d vertex elements", DXBC_MAX_ELEMENTS);
+        ok = false;
+    }
+    if (ok && elements.len() > 0 && stream_line >= 0) {
+        Buf sb = {};
+        for (int e = 0; e < 32; e++)
+            if (isize *view = elements.find(tfmt("%d", e)))
+                sb_fmt(&sb, "%s xe_vertex_element%d : register(t%d);\n", dx10 ? "Buffer<uint>" : "ByteAddressBuffer", e,
+                       DXBC_STREAM_BASE + (int)*view);
+        res[stream_line] = str_temp_clone(sb.view());
+        sb.b.free_all();
+    }
     lines.free_all();
     tex.free_all();
+    element_temps.free_all();
+    elements.free_all();
     if (ok && dx10 && (str_has_prefix(profile, "vs_") || str_has_prefix(profile, "ds_")) && st.positions != 1 &&
         str_contains(text, "XeInterface main(")) {
         *err = S("a position written in another form");
