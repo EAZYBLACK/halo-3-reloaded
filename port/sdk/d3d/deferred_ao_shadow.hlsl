@@ -68,6 +68,74 @@ PsOut plain(float v)
     return o;
 }
 
+struct AoTaps
+{
+    int2 base_half, px, half_lo, half_hi;
+    float view_dist;
+    float2 slope;
+    float inv_tolerance;
+};
+
+bool outside(int2 tap, AoTaps t)
+{
+    return tap.x < t.half_lo.x || tap.x > t.half_hi.x || tap.y < t.half_lo.y || tap.y > t.half_hi.y;
+}
+
+// How far a tap at `offset` host pixels with view distance `z` lies from this pixel's plane, in tolerances.
+float plane_error(float z, float2 offset, AoTaps t)
+{
+    return abs(z - (t.view_dist + dot(t.slope, offset))) * t.inv_tolerance;
+}
+
+// x: the taps' weighted visibility, y: their weight, exp(-distance^2 / 18) * exp(-error^2). A tap pass 1 marked as not
+// valid (the sky) holds a view distance beyond every surface: its weight is 0 by itself.
+float2 weighted_taps(AoTaps t, bool at_edge)
+{
+    float2 sums = 0.0f;
+    [unroll]
+    for (int ty = -2; ty <= 2; ++ty)
+    {
+        [unroll]
+        for (int tx = -2; tx <= 2; ++tx)
+        {
+            const int2 tap = t.base_half + int2(tx, ty);
+            if (at_edge && outside(tap, t))
+                continue;
+            const float4 s = ao_raw.Load(int3(tap, 0));
+            // half-resolution texel `tap` was traced at host pixel 2 * tap
+            const float2 offset = float2(tap * 2 - t.px);
+            const float error = plane_error(s.z, offset, t);
+            const float w = exp2(-1.44269504f * (error * error + dot(offset, offset) * (1.0f / 18.0f)));
+            sums += float2(s.x, 1.0f) * w;
+        }
+    }
+    return sums;
+}
+
+// No tap on this pixel's surface (a thin object): the one closest to it in depth, if it is close at all.
+float nearest_tap(AoTaps t)
+{
+    float nearest = 1.0f;
+    float nearest_error = 1e30f;
+    [loop]
+    for (int i = 0; i < 25; ++i)
+    {
+        const int2 tap = t.base_half + int2(i % 5 - 2, i / 5 - 2);
+        if (outside(tap, t))
+            continue;
+        const float4 s = ao_raw.Load(int3(tap, 0));
+        if (s.w < 0.5f)
+            continue;
+        const float error = plane_error(s.z, float2(tap * 2 - t.px), t);
+        if (error < nearest_error)
+        {
+            nearest_error = error;
+            nearest = s.x;
+        }
+    }
+    return (nearest_error < 8.0f) ? nearest : 1.0f;
+}
+
 [RootSignature(AO_SHADOW_ROOT_SIGNATURE)]
 PsOut ps_main(float4 sv_pos : SV_Position)
 {
@@ -96,37 +164,21 @@ PsOut ps_main(float4 sv_pos : SV_Position)
     const int2 half_lo = (lo + 1) / 2;
     const int2 half_hi = min(hi / 2, int2((int)target_bounds.z - 1, (int)target_bounds.w - 1));
     const int2 base_half = px / 2;
+    const AoTaps taps = { base_half, px, half_lo, half_hi, view_dist, slope, inv_tolerance };
 
-    float sum = 0.0f;
-    float weight_sum = 0.0f;
-    float nearest = 1.0f;
-    float nearest_error = 1e30f;
-    [unroll]
-    for (int ty = -2; ty <= 2; ++ty)
-    {
-        [unroll]
-        for (int tx = -2; tx <= 2; ++tx)
-        {
-            const int2 tap = base_half + int2(tx, ty);
-            if (tap.x < half_lo.x || tap.x > half_hi.x || tap.y < half_lo.y || tap.y > half_hi.y)
-                continue;
-            const float4 s = ao_raw.Load(int3(tap, 0));
-            if (s.w < 0.5f)
-                continue;
-            // half-resolution texel `tap` was traced at host pixel 2 * tap
-            const float2 offset = float2(tap * 2 - px);
-            const float error = abs(s.z - (view_dist + dot(slope, offset))) * inv_tolerance;
-            const float w = exp(-dot(offset, offset) * (1.0f / 18.0f)) * exp(-error * error);
-            sum += s.x * w;
-            weight_sum += w;
-            if (error < nearest_error)
-            {
-                nearest_error = error;
-                nearest = s.x;
-            }
-        }
-    }
-    // no tap on this pixel's surface (a thin object): take the one closest to it in depth, if it is close at all
-    const float visibility = (weight_sum > 1e-3f) ? (sum / weight_sum) : ((nearest_error < 8.0f) ? nearest : 1.0f);
+    // away from the window's edges every tap is inside it: no test per tap
+    float2 sums;
+    [branch]
+    if (all(base_half - 2 >= half_lo) && all(base_half + 2 <= half_hi))
+        sums = weighted_taps(taps, false);
+    else
+        sums = weighted_taps(taps, true);
+
+    float visibility;
+    [branch]
+    if (sums.y > 1e-3f)
+        visibility = sums.x / sums.y;
+    else
+        visibility = nearest_tap(taps);
     return plain(lerp(1.0f, saturate(visibility), near_fade));
 }
