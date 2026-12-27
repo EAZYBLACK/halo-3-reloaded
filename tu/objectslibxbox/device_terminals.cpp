@@ -212,8 +212,8 @@ void terminal_seek_to_zero(long terminal_index, float transition_time)
 #if defined(PORT_MACOS_ARM64)
     // Windows packs the converted dwords with PACKSSDW before the conditional
     // word negation. A two-lane short store alone would truncate the dwords.
-    long wide_turns_x = (long)(terminal->velocity.i * transition_time * 0.75f);
-    long wide_turns_y = (long)(terminal->velocity.j * transition_time * 0.75f);
+    long wide_turns_x = (long)(terminal->scroll_velocity.i * transition_time * 0.75f);
+    long wide_turns_y = (long)(terminal->scroll_velocity.j * transition_time * 0.75f);
     short turns_x = (short)PIN(wide_turns_x, -32768L, 32767L);
     short turns_y = (short)PIN(wide_turns_y, -32768L, 32767L);
 #else
