@@ -8,6 +8,7 @@
 #include "../kernel/storage.h"
 #include "../kernel/storage_host.h"
 #include "../runtime/port_config.h"
+#include "../runtime/port_runtime.h"
 #include "../runtime/diagnostics.h"
 #include "../xam/guide_ingame.h"
 #include "../xam/xam_ui.h"
@@ -524,6 +525,7 @@ enum { LIVE_AUTO_DISABLED, LIVE_AUTO_CONFIGURED, LIVE_AUTO_LEGACY };
 typedef struct {
     int enabled;
     int signed_in;
+    int playing_elsewhere;
     u64 xuid;
     char profile[PORT_PROFILE_GAMERTAG_MAX + 1];
     char gamertag[32];
@@ -2070,9 +2072,10 @@ static void account_error(int status, const char *response, port_live_auth_resul
     }
     port_live_auth_status code = PORT_LIVE_AUTH_SERVER_ERROR;
     const char *fallback = "The Live server could not sign you in.";
-    if (status == 409 || (status == 400 && (contains_ci(detail, "taken") || contains_ci(error, "taken")))) {
+    if ((status == 409 && (!error[0] || contains_ci(error, "taken") || contains_ci(detail, "taken"))) ||
+        (status == 400 && (contains_ci(detail, "taken") || contains_ci(error, "taken")))) {
         code = PORT_LIVE_AUTH_GAMERTAG_TAKEN;
-        fallback = "That gamertag is already taken on Halo 3 Online. Choose another name.";
+        fallback = "This profile already exists. Choose Recover Profile in the Guide.";
     } else if (status == 400 &&
                (contains_ci(detail, "1-15") || contains_ci(error, "1-15") || contains_ci(detail, "invalid") ||
                 contains_ci(error, "invalid") || contains_ci(detail, "required") || contains_ci(error, "required"))) {
@@ -2109,16 +2112,17 @@ static int valid_account_token(const char *token)
     return 1;
 }
 
-// The launcher's player is the profile and the name an automatic sign-in may ask for. A profile that already has a saved
-// account signs in to that one whatever its online name (the player chose it in the Guide, or it was renamed since), as
-// the Guide does; signin.json (note_signin) tells the launcher which. No new account is taken under another name.
+static int snapshot_account_locked(unsigned int user_index, live_account *account);
+#include "live_link.inl"
+
+// A named profile is the player. Only an existing, verified sign-in can carry an older name through a rename.
 static int selected_player_matches(const char *selected, const char *profile, const char *name)
 {
-    return !selected || !*selected || (same_text_ci(selected, profile) && same_text_ci(selected, name));
+    return same_text_ci(profile, name) && (!selected || !*selected || same_text_ci(selected, profile));
 }
 
 static void sign_in_account(const char *path, const char *profile, const char *requested, int scoped,
-    const char *selected,
+    const char *selected, u64 expected_xuid,
     live_account *account, port_live_auth_result *result)
 {
     live_host_lock();
@@ -2132,12 +2136,28 @@ static void sign_in_account(const char *path, const char *profile, const char *r
         auth_detail(result, PORT_LIVE_AUTH_STORAGE_ERROR, "The Live account file path is invalid.");
         return;
     }
-    if (!selected_player_matches(selected, profile, requested)) {
-        auth_detail(result, PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT, "Select the same player in Halo Reloaded and Halo 3.");
+    const int matches = selected_player_matches(selected, profile, requested);
+    // Closing the game after the first device approved must not strand a linked sign-in.
+    if (matches && !expected_xuid && scoped && g_live.use_tls)
+        finish_pending_link(path, requested, 0);
+    int resumed = read_account(path, account);
+    // A failed read is not evidence of a new player. Never register over a damaged or inaccessible sign-in.
+    if (!resumed && port_host_entry_kind(path) != PORT_HOST_MISSING) {
+        auth_detail(result, PORT_LIVE_AUTH_STORAGE_ERROR, "Cannot read the saved sign-in. Check the data folder or restore your backup.");
+        return;
+    }
+    // An old configured controller can already have this exact player saved under Player 2, etc.
+    // Only resume that credential. A different name can never start registration on this profile.
+    if (!matches && !(scoped && resumed && selected_player_matches(selected, profile, profile) &&
+                      same_text_ci(requested, account->gamertag))) {
+        auth_detail(result, PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT, "Select the profile you want to sign in to.");
         return;
     }
     const char *name = requested;
-    int resumed = read_account(path, account);
+    if (expected_xuid && (!resumed || account->xuid != expected_xuid)) {
+        auth_detail(result, PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT, "The recovered profile changed. Recover it again.");
+        return;
+    }
     if (!resumed && scoped && same_text_ci(g_live.server_origin, LIVE_SECURE_ORIGIN)) {
         // Per-profile filenames also included the old HTTP origin in their hash.
         char old_path[LIVE_ACCOUNT_PATH_MAX];
@@ -2145,9 +2165,8 @@ static void sign_in_account(const char *path, const char *profile, const char *r
         resumed = read_account(old_path, account);
     }
     if (resumed) {
-        if (!same_text_ci(requested, account->gamertag) && (!scoped || !same_text_ci(requested, profile))) {
-            auth_detail(result, PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT,
-                "This profile already has a saved Live account. Use its gamertag or choose another profile.");
+        if (!scoped && !same_text_ci(requested, account->gamertag)) {
+            auth_detail(result, PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT, "This sign-in belongs to another profile.");
             return;
         }
         // Resuming with the saved name prevents the account endpoint from treating sign-in as a rename.
@@ -2171,16 +2190,11 @@ static void sign_in_account(const char *path, const char *profile, const char *r
         }
         // The other game's copy (accounts shared with the other game, above), or with none yet, its own account file
         // (the other game's account files, above).
-        const char *other = scoped && !same_text_ci(profile, requested) ? profile : 0;
         if (!account->token[0] && (read_shared_account(requested, account) ||
-                (other && read_shared_account(other, account)) || find_account_elsewhere(requested, other, account)))
+                find_account_elsewhere(requested, 0, account)))
             name = account->gamertag;
     }
 
-    if (account->token[0] && !valid_account_token(account->token)) {
-        auth_detail(result, PORT_LIVE_AUTH_TOKEN_REJECTED, "The saved Live token is invalid.");
-        return;
-    }
     if (str_len(name) >= sizeof(account->gamertag)) {
         auth_detail(result, PORT_LIVE_AUTH_INVALID_GAMERTAG, "Gamertags use 1 to 15 letters, digits or spaces.");
         return;
@@ -2192,9 +2206,20 @@ static void sign_in_account(const char *path, const char *profile, const char *r
     sb_json_str(&b, name);
     sb_str(&b, "}");
 
-    // Send a bearer only for a matching origin. A rejected saved token must leave both account files intact.
-    char resp[1024];
-    const int status = live_http_request_auth("POST", "/xlive/v1/accounts", body, account->token, resp, sizeof(resp));
+    // An older install can still have a revoked key after the launcher or the other game linked this device.
+    // Only retry an explicit rejection, with a different key for the same account on this server. Never fall
+    // back to creating an account or change either file until the server confirms the original XUID.
+    char resp[1024] = { 0 };
+    const int invalid = account->token[0] && !valid_account_token(account->token);
+    int status = invalid ? 401 : live_http_request_auth("POST", "/xlive/v1/accounts", body, account->token, resp, sizeof(resp));
+    if (status == 401 && scoped && account->xuid) {
+        live_account shared;
+        if (read_shared_account(name, &shared) && shared.xuid == account->xuid && valid_account_token(shared.token) &&
+            __builtin_strcmp(shared.token, account->token) != 0) {
+            __builtin_memcpy(account->token, shared.token, sizeof(account->token));
+            status = live_http_request_auth("POST", "/xlive/v1/accounts", body, account->token, resp, sizeof(resp));
+        }
+    }
     if (status != 200 && status != 201) {
         account_error(status, resp, result);
         return;
@@ -2212,7 +2237,13 @@ static void sign_in_account(const char *path, const char *profile, const char *r
     }
     if (!account->token[0] && !selected_player_matches(selected, profile, reply.gamertag)) {
         auth_detail(result, PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT,
-            "Online player differs from the launcher selection. Check your profile before signing in.");
+            "Select the profile you want to sign in to.");
+        return;
+    }
+    if (!confirm_profile_owner(profile, &reply, result)) {
+        // A new sign-in is issued just once. Keep its shared backup if this game's data folder was unavailable.
+        if (status == 201 && !account->token[0] && result->status == PORT_LIVE_AUTH_STORAGE_ERROR)
+            save_shared_account(&reply, name);
         return;
     }
     const int renamed = !same_text_ci(name, reply.gamertag);
@@ -2224,7 +2255,7 @@ static void sign_in_account(const char *path, const char *profile, const char *r
     if (renamed) {
         sb_str(&detail, " (");
         sb_str(&detail, name);
-        sb_str(&detail, " was taken)");
+        sb_str(&detail, " was the previous name)");
     }
     sb_char(&detail, '.');
     char asked[sizeof(account->gamertag)]; // `name` may be the saved account's, which the reply replaces
@@ -2355,6 +2386,34 @@ static void handle_server_notice(const char *resp)
         guide_toast_post(GUIDE_TOAST_NOTICE, title, text, "", hint);
 }
 
+// A valid key can still be waiting for the account's other game to close. Heartbeats retry automatically.
+// Tell the player once per conflict, without kicking the other device out of its lobby or match.
+static void registration_notice(u64 xuid, const char *token, int status, const char *reply)
+{
+    char error[32];
+    const int busy = status == 409 && account_json_string(reply, "error", error, sizeof(error)) &&
+        same_text_ci(error, "other_machine");
+    if (!token || !*token || (!busy && status != 200))
+        return;
+    int changed = 0;
+    live_host_lock();
+    for (unsigned u = 0; u < 4; u++) {
+        live_user *user = &g_live.users[u];
+        if (user->signed_in && user->xuid == xuid && !__builtin_strcmp(user->token, token)) {
+            changed |= user->playing_elsewhere != busy;
+            user->playing_elsewhere = busy;
+        }
+    }
+    live_host_unlock();
+    if (changed && guide_ingame_wanted()) {
+        if (busy)
+            guide_toast_post(GUIDE_TOAST_NOTICE, "Account in use", "Close Halo 3 on the other device.",
+                "", "This device will retry.");
+        else
+            guide_toast_post(GUIDE_TOAST_NOTICE, "Halo 3 Online", "You can play on this device now.", "", "");
+    }
+}
+
 static int register_player_for(u64 xuid, const char *gamertag, const char *token, int new_instance)
 {
     u8 xnaddr[PORT_LAN_XNADDR_SIZE];
@@ -2431,6 +2490,7 @@ static int register_player_for(u64 xuid, const char *gamertag, const char *token
     char *resp = startup ? startup : small;
     int status = live_http_request_auth("POST", "/xlive/v1/players", body, token, resp, startup ? MOTD_RESPONSE_CAP : sizeof(small));
     const int registered = status >= 200 && status < 300;
+    registration_notice(xuid, token, status, resp);
     if (receipt && registered)
         __atomic_store_n(&g_motd_ack, MOTD_ACK_NONE, __ATOMIC_RELEASE);
     if (startup)
@@ -2686,9 +2746,19 @@ static void register_soon(void)
 
 static PORT_MS_ABI void title_servers_refresh_job(const void *data);
 
+// A second controller can be a guest, but must never publish another copy of this profile.
+static int profile_in_use_locked(unsigned int user_index, u64 xuid)
+{
+    for (unsigned u = 0; u < 4; u++)
+        if (u != user_index && g_live.users[u].signed_in && g_live.users[u].xuid == xuid)
+            return 1;
+    return 0;
+}
+
 static void publish_account_locked(unsigned int user_index, const char *profile, const live_account *account)
 {
     live_user *user = &g_live.users[user_index];
+    user->playing_elsewhere = 0;
     __atomic_store_n(&user->xuid, account->xuid, __ATOMIC_RELEASE);
     {
         unsigned int n = str_len(profile);
@@ -2718,12 +2788,12 @@ static void save_authenticated_account(const char *path, const live_account *acc
         auth_detail(result, PORT_LIVE_AUTH_STORAGE_ERROR, "Could not save the Live account in the data directory.");
 }
 
-int port_live_prepare_profile(const char *profile, port_live_account *account, port_live_auth_result *result)
+int port_live_prepare_profile(const char *profile, u64 expected_xuid, port_live_account *account, port_live_auth_result *result)
 {
     char path[LIVE_ACCOUNT_PATH_MAX];
     profile_account_path(profile, path);
     __builtin_memset(account, 0, sizeof(*account));
-    sign_in_account(path, profile, profile, 1, 0, account, result);
+    sign_in_account(path, profile, profile, 1, 0, expected_xuid, account, result);
     save_authenticated_account(path, account, result);
     return account_auth_ok(result->status);
 }
@@ -2732,11 +2802,11 @@ const char *port_live_failure_notice(const port_live_auth_result *result)
 {
     switch (result->status) {
     case PORT_LIVE_AUTH_GAMERTAG_TAKEN:
-        return "That gamertag is already taken. Choose another name.";
+        return "This profile already exists. Choose Recover Profile in the Guide.";
     case PORT_LIVE_AUTH_INVALID_GAMERTAG:
         return "Enter a Halo 3 Online gamertag with 1 to 15 letters, digits or spaces.";
     case PORT_LIVE_AUTH_TOKEN_REJECTED:
-        return "The saved Live token was rejected. Retry or choose another profile.";
+        return "This sign-in was rejected. Choose Recover Profile in the Guide.";
     case PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT:
     case PORT_LIVE_AUTH_UPGRADE_REQUIRED:
         return result->detail;
@@ -2845,7 +2915,7 @@ PORT_MS_ABI int port_live_signin_notice(unsigned short *out, unsigned int capaci
                 account_auth_ok(last.status))
                 continue;
             text = last.status == PORT_LIVE_AUTH_GAMERTAG_TAKEN
-                ? "Your gamertag is taken on Halo 3 Online. Open the Guide and sign in to choose another."
+                ? "Your gamertag already exists. Open the Guide and choose Recover Profile."
                 : port_live_failure_notice(&last);
         }
         unsigned int n = 0;
@@ -2881,7 +2951,7 @@ static int authenticate_user(unsigned int user_index, u32 generation, const char
     }
     live_account account = { 0 };
     port_live_auth_result result = { 0 };
-    sign_in_account(path, profile, requested, !account_path, selected, &account, &result);
+    sign_in_account(path, profile, requested, !account_path, selected, 0, &account, &result);
 
     live_host_lock();
     if (user->generation != generation) {
@@ -2898,6 +2968,8 @@ static int authenticate_user(unsigned int user_index, u32 generation, const char
         live_host_unlock();
         return -1;
     }
+    if (account_auth_ok(result.status) && profile_in_use_locked(user_index, account.xuid))
+        auth_detail(&result, PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT, "This profile is already signed in on another controller.");
     user->auth = result;
     __atomic_store_n(&user->connecting, 0, __ATOMIC_RELEASE);
     const int ok = account_auth_ok(result.status);
@@ -3797,8 +3869,13 @@ void port_live_finish_signin(unsigned int user_index)
 int port_live_activate_profile(unsigned int user_index, u32 generation, const char *profile,
     const port_live_account *account, const port_live_auth_result *result)
 {
+    port_profile_user_info selected;
+    if (!port_profile_user(user_index, &selected) || selected.kind != PORT_SIGNIN_PROFILE ||
+        !same_text_ci(selected.name, profile) || !account_auth_ok(result->status))
+        return 0;
     live_host_lock();
-    const int current = user_index < 4 && g_live.users[user_index].generation == generation;
+    const int current = user_index < 4 && g_live.users[user_index].generation == generation &&
+        !profile_in_use_locked(user_index, account->xuid);
     if (current) {
         g_live.users[user_index].auth = *result;
         publish_account_locked(user_index, profile, account);
@@ -4027,7 +4104,6 @@ typedef struct {
     unsigned int user_index;
     u32 generation;
     char profile[PORT_PROFILE_GAMERTAG_MAX + 1];
-    char gamertag[32];
     void (*done)(unsigned int user_index, u32 generation, void *context);
     void *context;
 } live_connect_job;
@@ -4035,11 +4111,11 @@ typedef struct {
 static PORT_MS_ABI void live_connect_job_run(const void *data)
 {
     const live_connect_job *job = (const live_connect_job *)data;
-    const int ok = authenticate_user(job->user_index, job->generation, job->profile, job->gamertag, 0, 0) == 0;
+    const int ok = authenticate_user(job->user_index, job->generation, job->profile, job->profile, 0, 0) == 0;
     if (!ok && job->user_index == 0) {
         const char *selected = launcher_player();
         live_host_lock();
-        retry_guide_profile(&g_live.users[0], job->generation, job->profile, job->gamertag,
+        retry_guide_profile(&g_live.users[0], job->generation, job->profile, job->profile,
             selected, lan_host_microseconds());
         live_host_unlock();
     }
@@ -4049,20 +4125,20 @@ static PORT_MS_ABI void live_connect_job_run(const void *data)
         port_live_finish_signin(job->user_index);
 }
 
-int port_live_connect_user_async(unsigned int user_index, const char *profile, const char *gamertag,
+int port_live_connect_user_async(unsigned int user_index, const char *profile,
     u32 generation, void (*done)(unsigned int user_index, u32 generation, void *context), void *context)
 {
     live_connect_job job = { 0 };
+    port_profile_user_info selected;
     if (!profile || !*profile || str_len(profile) >= sizeof(job.profile) ||
-        str_len(gamertag) >= sizeof(job.gamertag) || !begin_connect(user_index, &generation))
+        !port_profile_user(user_index, &selected) || selected.kind != PORT_SIGNIN_PROFILE ||
+        !same_text_ci(selected.name, profile) || !begin_connect(user_index, &generation))
         return -1;
     job.user_index = user_index;
     job.generation = generation;
     sbuf s;
     sb_init(&s, job.profile, sizeof(job.profile));
     sb_str(&s, profile);
-    sb_init(&s, job.gamertag, sizeof(job.gamertag));
-    sb_str(&s, gamertag && *gamertag ? gamertag : profile);
     job.done = done;
     job.context = context;
     port_live_post(live_connect_job_run, &job, (unsigned int)sizeof(job));

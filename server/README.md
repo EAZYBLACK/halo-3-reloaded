@@ -79,9 +79,11 @@ An applied change saves the original beside `careers.json`, then replaces the fi
 after applying. Verify the totals with another audit. Run `node test/repair-careers.js` for offline repair tests
 and `node test/smoke.js` for uploads and service records.
 
-## One account on several machines
+## One profile on several machines
 
-A player links another machine from the launcher. Each machine has a sign-in of its own, and the server keeps only
+Each Halo 3 Online account represents one profile. Its XUID identifies the player across devices and gamertag changes.
+The Guide uses **Get Profile Code** and **Recover Profile** to sign in on another machine. A launcher can use the
+same protocol. Each machine has a sign-in of its own, and the server keeps only
 their hashes, in `DATA_DIR/accounts.json`: the first machine's in `tokenHash`, the others in `devices`, oldest first.
 A server from before linking reads the same file and still knows the first machine.
 
@@ -97,6 +99,11 @@ Signed-in calls carry `Authorization: Bearer <sign-in>`. Bodies and replies are 
 
 - A code lasts five minutes, works once, and is lost when the server restarts. Ten wrong codes an hour are allowed
   from each address.
+- In the Guide, the signed-in device starts a link. The new device enters the code and displays the six-digit
+  number. The player types that number on the signed-in device to approve. The new device checks the XUID
+  and gamertag with the devices endpoint before opening the matching profile. A pending sign-in is private too.
+  The game's `live_profile.<server>.<xuid>.txt` records the original local profile name used to locate saves.
+  It carries no credentials. Existing saves stay under their original local ID.
 - An account has at most ten machines, counting the first (409 `too_many_machines` when approving), and at most
   twenty approvals an hour (429 `slow_down`). Removing is never limited.
 - A machine can remove any machine linked after it. For the rest, stop the server and use

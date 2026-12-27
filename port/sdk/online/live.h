@@ -4,7 +4,7 @@
 //
 // Activated when HALO3_LIVE_SERVER is set (e.g. "http://127.0.0.1:4000" or "http://slopboxlive.com").
 // Optional environment variables:
-//   HALO3_GAMERTAG     - desired gamertag (default: the signed-in local profile's name)
+//   HALO3_GAMERTAG     - profile to sign in (also used when HALO3_PROFILE_NAME is absent)
 //   HALO3_LIVE_ACCOUNT - legacy account JSON to migrate (default live_account.json under HALO3_DATA)
 //   HALO3_LIVE_LOG     - set to 1 for verbose Live HTTP/session logging to stderr
 #ifndef PORT_ONLINE_LIVE_H
@@ -131,6 +131,11 @@ typedef struct port_live_auth_result {
     char detail[128];
 } port_live_auth_result;
 
+// Recover the original spelling of a known profile before computing its case-sensitive offline save ID.
+void port_live_profile_spelling(char name[16]);
+// Older builds could store a configured player's progress under the default controller name.
+int port_live_saved_profile_matches(const char *profile, const char *gamertag);
+
 // During Guide creation, authenticate and persist the account before committing the local catalog.
 typedef struct {
     unsigned long long xuid;
@@ -138,7 +143,18 @@ typedef struct {
     char token[129]; // 128 token bytes plus NUL
 } port_live_account;
 
-int port_live_prepare_profile(const char *profile, port_live_account *account, port_live_auth_result *result);
+int port_live_prepare_profile(const char *profile, unsigned long long expected_xuid,
+    port_live_account *account, port_live_auth_result *result);
+
+// Device linking runs on the Guide worker. Only the short codes and public account identity reach the Guide.
+typedef struct {
+    unsigned int user, generation;
+    char profile[16], name[16], code[7], number[7];
+    unsigned long long xuid;
+} port_live_link;
+
+enum { PORT_LINK_START = 1, PORT_LINK_JOIN, PORT_LINK_APPROVE, PORT_LINK_FINISH };
+const char *port_live_link_device(int action, port_live_link *link); // null on success
 // Attach an authenticated account to the freshly selected profile. A stale slot generation rejects it.
 int port_live_activate_profile(unsigned int user_index, unsigned int generation, const char *profile,
     const port_live_account *account, const port_live_auth_result *result);
@@ -156,9 +172,9 @@ PORT_MS_ABI int port_live_signin_notice(unsigned short *out, unsigned int capaci
 
 // Returns 0 on success, -1 on failure. A null account path uses the profile's account file.
 int port_live_connect_user(unsigned int user_index, const char *gamertag, const char *account_path);
-// Binds the result to `profile` (the local name), which can differ from the requested Live gamertag.
+// The Guide signs in the selected profile. It cannot supply a second gamertag.
 // The caller supplies the slot's generation when the profile was selected. A stale request is rejected.
-int port_live_connect_user_async(unsigned int user_index, const char *profile, const char *gamertag,
+int port_live_connect_user_async(unsigned int user_index, const char *profile,
     unsigned int generation, void (*done)(unsigned int user_index, unsigned int generation, void *context), void *context);
 
 // Track user contexts/properties (XUserSetContext* / XUserSetProperty*) to attach to hosted sessions.

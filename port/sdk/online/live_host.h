@@ -20,6 +20,8 @@ enum {
 };
 
 int live_host_startup(void);
+// Hash a new device's sign-in locally. Returns 1 on success.
+int live_host_sha256(const void *data, unsigned int size, unsigned char digest[32]);
 int live_host_resolve(const char *host, unsigned int *ipv4_out);
 
 int live_host_tcp_open(int nonblocking, live_host_socket *sock_out);

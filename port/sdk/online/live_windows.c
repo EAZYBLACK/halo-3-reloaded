@@ -337,6 +337,8 @@ static struct {
 #define TLS_MEMBER(lib, type, name, params) type (__stdcall *name) params;
     SCHANNEL_FUNCTIONS(TLS_MEMBER)
 #undef TLS_MEMBER
+    int (__stdcall *hash)(const unsigned short *, unsigned long, void *, const void *, unsigned long,
+                          unsigned char *, unsigned long *);
 } g_tls;
 
 static int schannel_load(void)
@@ -352,12 +354,19 @@ static int schannel_load(void)
 #define TLS_LOAD(lib, type, name, params) if (!(g_tls.name = host_GetProcAddress(lib, #name))) goto done;
             SCHANNEL_FUNCTIONS(TLS_LOAD)
 #undef TLS_LOAD
+            g_tls.hash = host_GetProcAddress(crypt, "CryptHashCertificate2");
             loaded = 1;
         }
     }
 done:
     host_ReleaseSRWLockExclusive(&lock);
     return loaded > 0;
+}
+
+int live_host_sha256(const void *data, unsigned int size, unsigned char digest[32])
+{
+    unsigned long length = 32;
+    return schannel_load() && g_tls.hash && g_tls.hash(L"SHA256", 0, 0, data, size, digest, &length) && length == 32;
 }
 
 enum {

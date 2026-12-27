@@ -158,7 +158,7 @@ What's in the data folder:
 | `setup.log` | Log of the launcher's setup (disc copy, unpacking, shader build). Replaced on each setup. |
 | `import.log` | Log of **Import saves** (beta launcher only). |
 | `profiles\` | Your game profiles: settings, controls, achievements, campaign progress. |
-| `live_account.<gamertag>.<code>.json` | Your Halo 3 Online sign-in. **This file is your online account.** Older builds may also have `live_account.json`. |
+| `live_account.<gamertag>.<code>.json` | This device's private Halo 3 Online sign-in. Older builds may also have `live_account.json`. |
 | `launcher.ini` | Launcher choices: gamertag, skip screen, disc path, Release or Beta. |
 | `disc\` | The game copied from your disc. |
 | `dlc\odst_mythic\` | The extra maps. |
@@ -419,22 +419,22 @@ Defaults are listed first. The `halo3.ini` key is given in brackets.
 
 - **How to sign in:**
   1. Open the **Guide** (Home key or the controller's Guide button).
-  2. Choose **Sign in to Halo 3 Online**.
-  3. Pick a gamertag. Your account is made the first time.
+  2. Select your profile and choose **Sign in to Halo 3 Online**. The profile name is your gamertag.
+  3. On a new device, use **Recover Profile** if available. Use **Create Profile** only for a new player.
 - **Then:** go to **Matchmaking** and pick a playlist, just like on Xbox Live.
 - **There is no password and no email.**
   - The server gives your PC a secret sign-in key once, and the game saves it in `live_account.<gamertag>.<code>.json` in the data folder.
-  - **That file is the account.**
-  - There is no password reset. Nobody can recover the account if that file is lost and no backup exists.
-- **Back it up.** Players should back up the `profiles` folder and all `live_account*.json` files before reinstalling, moving PCs or deleting the data folder.
-- **The online account is tied to the game profile it was made with.** Making a new profile with the same name does not give you the account back.
+  - Each linked device has its own key. Never ask a player to send a sign-in file or code.
+  - There is no password reset. Players need a device that can still sign in or a backup of a valid sign-in.
+- **Back it up.** Before reinstalling, moving PCs or deleting the data folder, privately back up the `profiles` folder, `live_account*.json` files and any `live_profile.*.txt` files.
+- **Your online profile is your account.** One profile can be used on several devices. Each device needs its own sign-in. Typing a gamertag alone does not prove ownership.
 - **Gamertag rules:**
   - 1 to 15 letters, numbers or single spaces, starting with a letter.
   - Offensive names are refused.
   - Names are unique, and upper and lower case count as the same name.
 - **Players cannot rename their own account.**
-  - Making a new gamertag with **Change** in the launcher makes a new profile and a new account with fresh stats.
-  - If an account was renamed by the server owner, the game says "Connected as <new> (<old> was taken)."
+  - Creating a new profile starts a different player with fresh stats.
+  - If the server owner renamed a profile, it keeps its online ID and existing progress.
 - **Halo 3 and ODST share sign-ins** (v0.20.0 and later). Sign in once in either game and the same gamertag works in the other on the same PC, even with the portable downloads. Start the game you made your gamertag in once after updating.
 - **Offline:** you can create a profile with **Offline Only** and play campaign, split-screen, System Link and custom games without an account.
 
@@ -703,23 +703,27 @@ First steps that fix a lot:
 ### Online and accounts
 
 **"That gamertag is taken. If it's yours, start the game you made it in once on this PC, then try again."** In game this can also read "That gamertag is already taken. Choose another name."
-- Cause: someone already has that name, or it is your name but this game, profile or PC doesn't have your sign-in file (`live_account.*.json`). There is no password, so the file is the only proof.
+- Someone already has that name, or it's yours and this game, profile or PC doesn't have your sign-in file (`live_account.*.json`). A device that can still sign in can approve a new one on builds with linking.
 - Fix if it's your name **on the same PC with ODST Reloaded or another copy**:
   1. Update both games (Halo 3 Reloaded v0.20.0+ shares sign-ins).
   2. Start the game you made the gamertag in once, and sign in there.
   3. Then try again in the other game.
-- Fix if it's your name **on a new PC or a fresh install**:
+- **On a second device**, check whether the Guide has **Recover Profile**. On builds with this option, the code identifies the profile. Skip **Create Profile**.
+  1. On the first device, sign in and choose **Guide → Get Profile Code**.
+  2. On the new device, choose **Guide → Recover Profile**. Enter the first device's code within five minutes. Check the gamertag shown.
+  3. Type the six-digit number from the new device into the first device and approve. Choose **Sign in to this profile** on the new device. Never share either code.
+  4. If the account is still in use, close the game on the first device. The new one retries automatically.
+- A local profile transfer alone does not grant online access. **On older builds or when restoring a backup**:
   1. On the old PC, open the data folder: paste `%LOCALAPPDATA%\halo3` into File Explorer's address bar (Local, not Roaming). For the zip, it's the `data` folder next to `Halo3.exe`.
-  2. Copy the `profiles` folder and all the `live_account*.json` files.
-  3. Put them in the same place on the new PC or copy, with the game closed.
-  4. Start the game, pick the same profile and gamertag, and sign in.
+  2. Copy the `profiles` folder, all `live_account*.json` files and any `live_profile.*.txt` files.
+  3. With the game closed, back up the destination first. Restore the files to the same place on the new PC or copy. Keep any existing sign-ins safe.
+  4. Start the game, pick your original profile and sign in.
 - **Don't make a new lookalike account to get around it.** It will have separate stats and friends.
-- If the old files are truly lost, the account can't be recovered by the player. Say a dev will take a look.
+- If no device can sign in and all backups are lost, the gamertag alone cannot recover the account. Say a dev will take a look.
 - **Ended up on a different name after an update** (e.g. their name with spaces was taken, so they made one without): their old sign-in was lost, so the game made a second account and the old name is still on the first one. Look both names up. A dev can move the name to the account they play on now: say a dev will take a look and tell them not to make any more accounts meanwhile.
 
-**"This profile already has a saved Live account. Use its gamertag or choose another profile."**
-- Cause: this game profile is already linked to a different online gamertag.
-- Fix: sign in with that profile's own gamertag, or create or choose another profile for a different name.
+**"This profile is already here."**
+- Select the profile named in the message. Older builds allowed a separate online name, and the profile may have been renamed. Its saves stay in their original location.
 
 **"Enter a Halo 3 Online gamertag with 1 to 15 letters, digits or spaces."** (or "Gamertags are 1-15 letters, digits or spaces.")
 - Cause: the name breaks the rules, or it was refused as offensive. The game shows the same message for both.
@@ -733,8 +737,9 @@ First steps that fix a lot:
 - Cause: the saved sign-in file doesn't match an account, or is damaged.
 - Fix:
   1. Retry once.
-  2. If you have a backup of your `live_account*.json` files, put it back with the game closed.
-  3. Otherwise ask in the Discord; a dev will take a look. Don't delete files you might need.
+  2. If another device can sign in, use **Recover Profile** when available.
+  3. If you have a backup of your `live_account*.json` files, restore it with the game closed after backing up the current files.
+  4. Otherwise ask in Discord. Don't delete files you might need.
 
 **"Could not reach Halo 3 Online. Check your connection and try again."** (or "Could not reach the Halo 3 Online server.")
 - Cause: no internet, a firewall blocking the game, or the server restarting or down.

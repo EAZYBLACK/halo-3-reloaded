@@ -19,6 +19,7 @@ def main():
         section(live, "static unsigned int str_len(", "static int hex_nibble("),
         section(live, "static u32 load_u32_le(", "// ---- global Live state"),
         section(live, "static const char *account_json_string(", "\n}") + "\n}",
+        section(live, "static int same_text_ci(", "\n}") + "\n}",
         section(live, '#include "live_startup_motd.inl"', "static int register_player("),
         section(guide, "PORT_MS_ABI void port_guide_startup_motd_update(", "\n}") + "\n}",
     ]
@@ -31,7 +32,7 @@ def main():
                         "-Wno-unused-function", "-I", tmp, "-I", SDK / "online", test, "-o", exe],
                        cwd=tmp, check=True)
         for case in ("show", "early-exit", "cancel", "window", "automatic", "legacy", "expiry", "invalid",
-                     "text", "other-dialog"):
+                     "text", "other-dialog", "other-device"):
             subprocess.run([exe, case], cwd=tmp, check=True, timeout=5)
     print("Startup MOTD tests passed")
 

@@ -11,7 +11,9 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 typedef unsigned long long u64;
+typedef struct { int signed_in, playing_elsewhere; u64 xuid; char token[16]; } live_user;
 static struct {
+    live_user users[4];
     char activity[PORT_LIVE_ACTIVITY_MAX], look[PORT_LIVE_LOOK_MAX], last_notice_id[64];
     int activity_seconds;
 } g_live;
@@ -104,7 +106,20 @@ int main(int argc, char **argv)
     assert(!opens);
     reply = "{}";
     assert(register_player_for(99, "Guest", NULL, 1) == 0 && !asked);
-    if (!strcmp(scenario, "early-exit")) {
+    if (!strcmp(scenario, "other-device")) {
+        g_live.users[0] = (live_user){1, 0, 42, "token"};
+        status = 409;
+        player(0, "{\"error\":\"different_conflict\"}");
+        assert(!alerts);
+        player(0, "{\"error\":\"other_machine\"}");
+        player(0, "{\"error\":\"other_machine\"}");
+        assert(alerts == 1 && g_live.users[0].playing_elsewhere);
+        status = 200;
+        assert(!register_player_for(42, "Tester", "old-token", 0) && alerts == 1);
+        player(0, "{}");
+        assert(alerts == 2 && !g_live.users[0].playing_elsewhere);
+        return 0;
+    } else if (!strcmp(scenario, "early-exit")) {
         assert(motd_begin() && !motd_begin());
         port_guide_startup_motd_update(0);
         char pending[sizeof(popup)];
