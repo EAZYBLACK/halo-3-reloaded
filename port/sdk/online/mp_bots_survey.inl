@@ -1087,7 +1087,7 @@ static bool sv_step(long now_tick)
     if (++g_sv.window_ticks >= 30) {
         long rays = g_static_rays - g_sv.window_rays;
         double ms = t0 - g_sv.window_ms;
-        if (rays > 5000 && ms > 0.0) {
+        if (rays > 5000 && ms > 0.0 && bot_sim_seed() == 0) { // (a seeded simulation does as much on any machine)
             g_sv.us_per_ray = (float)(ms * 1000.0 / (double)rays);
             long fit = (long)(5000.0f / (g_sv.us_per_ray > 0.05f ? g_sv.us_per_ray : 0.05f));
             g_sv.ray_budget = fit < 800 ? 800 : (fit > 20000 ? 20000 : fit);

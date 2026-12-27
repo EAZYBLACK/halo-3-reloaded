@@ -236,3 +236,25 @@ This walks a bot from one spot to another on every installed level and reports h
 By default the spots are spread over each level. Use `--trips` for a folder of map<id>_*.trips files with a line per trip (from x y z, to x y z, and the seconds a person took if known). Use `--surveys` for a folder of other map files, for example new ones before they are shipped. `--joined 0` and `1` leave the ground joining out or in. trips.csv has a row per trip with the leg it failed on. Set BOT_TRIP_TRACE to a trip's number to print every step of it, or BOT_TRIP_PICTURE to x,y,z to draw the floor map against the level there.
 
 Shipped maps are made again with navbake.py after a change to the survey. Compare the old and new ones here before shipping them.
+
+## The same match again
+
+A match of bots only can be played again exactly: `HALO3_BOT_SIM_SEED` sets the dice of the game and of the bots, and
+the bots start from the map that ships with the game. Nothing else in a match is left to chance.
+
+    python port/tools/botsim/repeat.py --exe OLD.exe --other NEW.exe --map 340 --engine ctf --seed 3
+
+plays one match in both builds side by side, without a window, and compares them tick by tick: the game's dice, every
+player's body, what the bots pressed, and the bots' dice.
+
+- **A change that must not alter how bots play** (moving code about, a faster way to the same answer): no tick may
+  differ, on several maps and game types. The first tick that does says where to look.
+- **A change that should**: the two matches part at the first different decision and have nothing to do with each other
+  after that. Compare results over many matches instead, with the new way on half of the players:
+
+      python port/tools/botsim/seeds.py --exe NEW.exe --ab BIT --seeds 8
+
+  It adds up kills, deaths, falls and time spent stuck, and says whether the difference is more than luck.
+
+Leave out `--other` to check that a build repeats itself. Do that first after adding anything that reads a clock, a
+file or an address: those are the ways a match stops repeating.

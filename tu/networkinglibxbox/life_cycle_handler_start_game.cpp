@@ -47,6 +47,9 @@
 #include "networking/session/network_session_membership_api.h"
 #include "math/random_math.h"
 #include "networking/session/network_session_parameters_generic_set.h"
+#if !defined(_XBOX) || defined(__clang__)
+extern "C" unsigned long port_bot_sim_match_seed(unsigned long rolled);
+#endif
 
 bool c_peer_request_parameter::set(const s_peer_request *value)
 {
@@ -317,6 +320,9 @@ void c_life_cycle_state_handler_start_game::set_unique_game_parameters()
             transport_secure_random(8, (unsigned char *)&parameter_value.game_instance);
             parameters->game_instance.set(&parameter_value.game_instance);
             parameter_value.random_seed = generate_random_seed();
+#if !defined(_XBOX) || defined(__clang__)
+            parameter_value.random_seed = port_bot_sim_match_seed(parameter_value.random_seed); // (only simulations change it)
+#endif
             // match: 0x3f9c70: the unsigned-long random-seed setter shares this campaign-difficulty COMDAT.
             ((c_generic_network_session_parameter<e_campaign_difficulty_level> *)&parameters->random_seed)
                 ->set((const e_campaign_difficulty_level *)&parameter_value.random_seed);
