@@ -121,6 +121,39 @@ struct Modules {
     }
 };
 
+// `float4 tN = select(tM, xe_pwl_gamma_to_linear(tR), tR);` after `bool4 tM = (uint4(tK, ...` -> the same choice inside a
+// branch on tK, the fetch constant's gamma mask: most textures have none, and the whole draw takes one side.
+Str dxil_degamma(Str text) {
+    static const char CALL[] = ", xe_pwl_gamma_to_linear(";
+    const isize fn = str_index(text, "float4 xe_pwl_gamma_to_linear(float4 gamma) {");
+    if (fn < 0) return text;
+    const isize fn_end = fn + str_index(str_from(text, fn), "\n}\n") + 3;
+    Buf out = {};
+    out.str(str_to(text, fn_end));
+    out.str("\nfloat4 xe_degamma(float4 v, uint mask) {\n\tfloat4 r = v;\n\t[branch] if (mask != 0u) {\n"
+            "\t\tr = select((mask & uint4(1u, 2u, 4u, 8u)) != 0u, xe_pwl_gamma_to_linear(v), v);\n\t}\n\treturn r;\n}\n");
+    Str rest = str_from(text, fn_end), mask = {};
+    while (rest.n > 0) {
+        isize end = str_index(rest, "\n");
+        end = end < 0 ? rest.n : end + 1;
+        Str line = str_to(rest, end);
+        rest = str_from(rest, end);
+        const isize m = str_index(line, " = (uint4(t"), call = str_index(line, CALL), sel = str_index(line, " = select(");
+        if (m > 0) {
+            Str at = str_from(line, m + 10);
+            mask = str_to(at, str_index(at, ","));
+        }
+        if (call > 0 && sel > 0 && mask.n > 0) {
+            Str value = str_from(line, call + (isize)strlen(CALL));
+            out.str(str_to(line, sel));
+            sb_fmt(&out, " = xe_degamma(%s, %s);\n", str_to(value, str_index(value, ")")), mask);
+        } else {
+            out.str(line);
+        }
+    }
+    return Str{(const char *)out.b.data, out.b.len};
+}
+
 void dxil_compile_module(Dxil_Compile_Pool *pool, isize i) {
     Dxil_Module *m = &pool->modules[i];
     if (pool->dxbc) {
@@ -131,6 +164,7 @@ void dxil_compile_module(Dxil_Compile_Pool *pool, isize i) {
         glsl_compile_module(pool, i);
         return;
     }
+    m->text = dxil_degamma(m->text);
     // the cache key: DXC's version, the flags, the profile, the entry point and the source, NUL-separated
     Buf key_text = {};
     key_text.str(pool->dxc_version);
