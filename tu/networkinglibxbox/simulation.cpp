@@ -175,7 +175,6 @@ bool simulation_in_progress(void)
 
 
 #if !defined(_XBOX) || defined(__clang__)
-#include "main/port_profile.h"
 extern "C" bool port_is_virtual_bot_player_id(const void *player_identifier);
 extern "C" bool port_is_virtual_bot_machine_id(const void *machine_identifier);
 extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *out_player_action);
@@ -203,11 +202,7 @@ extern "C" void simulation_build_player_and_actor_update(c_simulation_world *wor
             bool sim_driven = !bot_driven && world->is_authority() && port_bot_sim_enabled();
             if (bot_driven || sim_driven)
             {
-                port_profile_probe bot = {};
-                port_profile_step(&bot, pp_bots);
-                const bool generated = port_bot_ai_generate_action(player_index, &update->actions[player_index]);
-                port_profile_step(&bot, pp_none);
-                if (generated)
+                if (port_bot_ai_generate_action(player_index, &update->actions[player_index]))
                     update->player_valid_mask |= 1 << player_index;
                 else if (sim_driven && world->m_players[player_index].generate_action(&update->actions[player_index], &action_flags))
                 {

@@ -225,22 +225,36 @@ static __forceinline s_particle_location_data_array *particle_system_location_da
     return (s_particle_location_data_array *)g_particle_location_data_array;
 }
 
+#if !defined(_XBOX) || defined(__clang__)
+// Older particle system headers call the live particle count m_count.
+template<class System>
+static auto profile_particle_count(const System *system, int) -> decltype(system->m_particle_count)
+{
+    return system->m_particle_count;
+}
+template<class System>
+static unsigned short profile_particle_count(const System *system, ...)
+{
+    return system->m_count;
+}
+#endif
+
 static __forceinline bool particle_system_test_long_flag(unsigned long flags, long bit)
 {
     return (_rotl(flags, 32 - bit) & 1) != 0;
 }
 void c_particle_system::frame_advance_all(float dt)
 {
-#if !defined(_XBOX) || defined(__clang__)
-    // The render thread owns the particle systems, including GPU emitters.
-    int particles = 0;
-#endif
     float render_delta = g_player_render_tuning.delta;
     if (!(render_delta >= 0.001f))
         render_delta = 0.001f;
     g_particle_inv_render_delta = 1.0f / render_delta;
     c_data_iterator<c_particle_system> iterator;
     iterator.begin((s_data_array *)g_particle_system_data_array);
+#if !defined(_XBOX) || defined(__clang__)
+    // The render thread owns the particle systems, including GPU emitters.
+    int particles = 0;
+#endif
     while (iterator.next()) {
         c_particle_system *system = iterator.get_datum();
         bool keep = true;
@@ -261,10 +275,10 @@ void c_particle_system::frame_advance_all(float dt)
             ::datum_delete((s_data_array *)g_particle_system_data_array, index);
             keep = false;
         }
-        if (keep) {
 #if !defined(_XBOX) || defined(__clang__)
-            particles += system->m_count;
+        if (keep) particles += profile_particle_count(system, 0);
 #endif
+        if (keep) {
             if ((short)system->m_count > 0 && particle_system_test_long_flag(particle->flags2, 12))
                 c_render_globals::set_depth_fade_active(true);
             if ((short)system->m_count > 0 && particle_system_test_long_flag(particle->flags2, 13))
