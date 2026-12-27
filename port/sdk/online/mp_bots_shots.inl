@@ -409,6 +409,7 @@ struct s_bot_hand_count {
     float fired[k_bot_hand_classes];   // its recent shots with that class, older ones counting for less
     float landed[k_bot_hand_classes];  // ... and those of them that landed on an enemy
     unsigned long seen_fired, seen_landed; // the shot counter's totals already taken in
+    int difficulty;                    // the Bot Difficulty the count was kept under (bot_difficulty_of; 0 Auto)
 };
 static s_bot_hand_count g_bot_hand_counts[16];
 
@@ -422,6 +423,15 @@ static float bot_hand_count(int skill_tier, long abs, int hand_class, const s_bo
         return 1.0f;
     s_bot_hand_count &count = g_bot_hand_counts[abs];
     float *usual = g_bot_hand_usual[skill_tier & 3];
+    // (A count kept under another Bot Difficulty starts again from its tier's usual hand, so neither carries into
+    // the other: a chosen difficulty's hand never reaches Auto's count, nor through it Auto's usual hand, in this
+    // game or a later one, matchmaking included. Left on Auto, a count never starts again here.)
+    const int difficulty = bot_difficulty_of(abs);
+    if (count.difficulty != difficulty) {
+        for (int c = 0; c < k_bot_hand_classes; c++)
+            count.loose[c] = count.fired[c] = count.landed[c] = 0.0f;
+        count.difficulty = difficulty;
+    }
     for (int c = 0; c < k_bot_hand_classes; c++)
         if (count.loose[c] <= 0.0f)
             count.loose[c] = usual[c];
@@ -455,7 +465,7 @@ static float bot_hand_count(int skill_tier, long abs, int hand_class, const s_bo
         count.loose[hand_class] = clampf(count.loose[hand_class] * (1.0f + 0.15f * over),
             k_bot_hand_loose_min, k_bot_hand_loose_max);
         // (Only Auto bots teach their tier where to start: a chosen difficulty's hand is not the tier's own.)
-        if (bot_difficulty_of(abs) == _bot_difficulty_auto)
+        if (difficulty == _bot_difficulty_auto)
             usual[hand_class] += (count.loose[hand_class] - usual[hand_class]) * 0.01f;
     }
     return count.loose[hand_class];

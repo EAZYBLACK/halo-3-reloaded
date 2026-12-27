@@ -20,10 +20,11 @@
 //        and live player trails. Links are one-way and tested with collision rays for walls at body width and for
 //        the floor height along the line (so a ledge can be dropped off but not walked up), then followed by BFS.
 //      - Baked-in per-bot skill profiles: four tiers close together, all at experienced-player level (tightening
-//        further in Ranked playlists). In Custom Games you host, Start Menu > Settings > Gameplay / HUD >
-//        Bot Difficulty can instead set every bot to Easy, Normal, Heroic or Legendary, or Mixed (each bot draws
-//        one for the match); Auto, the default, keeps the baked-in tiers, and matchmaking always does. Aim is
-//        human rather than perfect: a reaction time before responding to a new enemy, and tracking from a slightly old read of the target
+//        further in Ranked playlists). In Custom Games you host, Bot Difficulty (Edit Game Options, or Start Menu >
+//        Settings > Gameplay / HUD) can instead set every bot to Easy, Normal, Heroic, Legendary or Mythic, or
+//        Mixed (each bot draws one of Easy to Legendary for the match); Auto, the default, keeps the baked-in
+//        tiers, and matchmaking always does. Aim is human rather than perfect: a reaction time before responding
+//        to a new enemy, and tracking from a slightly old read of the target
 //        so strafe reversals cause misses. Plus weapon-aware shot leading, shield-break headshot shift,
 //        burst discipline, combat strafing/crouch-strafing/jump-shots, melee finishers, sword/hammer lunges, smart
 //        grenades, equipment use, reloads, weapon swaps, weapon pickups, teammate support, and full objective play
@@ -1261,7 +1262,7 @@ struct s_bot_brain {
     long last_unit_index;
     long last_tick;
     int skill_tier; // 0..3
-    int difficulty; // Bot Difficulty in Custom Games you host: 0 auto (its own tier), 1 easy .. 4 legendary
+    int difficulty; // Bot Difficulty in Custom Games you host: 0 auto (its own tier), 1 easy .. 5 mythic
 
     // Smooth steady look state (no rapid sinusoidal wobble)
     float yaw;
@@ -5175,38 +5176,43 @@ static int resolve_bot_skill_tier(long player_abs_index, const s_player_identifi
     return tier;
 }
 
-// ---- Bot Difficulty (Start Menu > Settings > Gameplay / HUD, port_config_bot_difficulty) ----
+// ---- Bot Difficulty (Edit Game Options, or Settings > Gameplay / HUD: port_config_bot_difficulty) ----
 // Auto keeps each bot's baked-in tier above. The others apply only to Custom Games this PC hosts (never to
 // matchmaking, where other players expect the usual bots) and set how well every bot plays:
 //   Easy       the Casual tier, slowed further: slower aim and reactions, a wider hand, fewer shots landed
 //   Normal     the Solid tier as it is
 //   Heroic     the Ace tier as it is (the best of the baked-in tiers)
 //   Legendary  the Ace tier, sharpened past it: quicker aim and reactions, a steadier hand, more shots landed
-//   Mixed      each bot draws one of the four for the match, so a lobby has some of each
+//   Mythic     the Ace tier, sharpened further than Legendary, for players who want to be punished
+//   Mixed      each bot draws one of Easy to Legendary for the match, so a lobby has some of each (never Mythic)
 // Everything here only changes how the bot aims and how quickly it answers: it still plays through its inputs.
 // (0 is Auto, so a brain that has not been through a tick yet, all zeros, keeps its own tier.)
 enum { _bot_difficulty_auto = 0, _bot_difficulty_easy, _bot_difficulty_normal, _bot_difficulty_heroic,
-       _bot_difficulty_legendary, k_bot_difficulties };
-static const int k_bot_difficulty_tier[k_bot_difficulties] = { 0, 0, 1, 3, 3 }; // (Auto: resolve_bot_skill_tier)
+       _bot_difficulty_legendary, _bot_difficulty_mythic, k_bot_difficulties };
+// (The setting's last choice, after the levels: Mixed.)
+enum { _bot_difficulty_setting_mixed = k_bot_difficulties };
+static const int k_bot_difficulty_tier[k_bot_difficulties] = { 0, 0, 1, 3, 3, 3 }; // (Auto: resolve_bot_skill_tier)
 // Added to its tier's share of shots landed (k_bot_hand cap): the hand loosens or steadies to hold it.
-static const float k_bot_difficulty_cap_shift[k_bot_difficulties] = { 0.0f, -0.14f, -0.02f, 0.02f, 0.10f };
-// How loose its hand is against what its count says (bot_hand_count), and how long its reactions take.
-static const float k_bot_difficulty_hand_scale[k_bot_difficulties] = { 1.0f, 1.45f, 1.0f, 1.0f, 0.85f };
-static const float k_bot_difficulty_react_scale[k_bot_difficulties] = { 1.0f, 1.6f, 1.0f, 1.0f, 0.8f };
-// Drawn again for each match (bots_shared_tick), so Mixed bots do not keep the same level from game to game.
-static unsigned int g_bot_mixed_seed = 0x6D1E2B57u;
+static const float k_bot_difficulty_cap_shift[k_bot_difficulties] = { 0.0f, -0.14f, -0.02f, 0.02f, 0.10f, 0.18f };
+// How wide its aim wanders against its tier's: on foot the hand, against what its count says (bot_hand_count),
+// and in a vehicle the slow drift that stands in for the hand there (aim_jitter, bot_difficulty_bend).
+static const float k_bot_difficulty_hand_scale[k_bot_difficulties] = { 1.0f, 1.45f, 1.0f, 1.0f, 0.85f, 0.7f };
+// How long its reactions take against its tier's.
+static const float k_bot_difficulty_react_scale[k_bot_difficulties] = { 1.0f, 1.6f, 1.0f, 1.0f, 0.8f, 0.7f };
 
 static int resolve_bot_difficulty(long player_abs_index, const s_player_identifier &pid)
 {
     if (network_life_cycle_in_matchmaking())
         return _bot_difficulty_auto;
-    const int setting = port_config_bot_difficulty(); // 0 auto, 1 easy .. 4 legendary, 5 mixed
-    if (setting >= _bot_difficulty_easy && setting <= _bot_difficulty_legendary)
+    const int setting = port_config_bot_difficulty(); // 0 auto, 1 easy .. 5 mythic, 6 mixed
+    if (setting >= _bot_difficulty_easy && setting <= _bot_difficulty_mythic)
         return setting;
-    if (setting != 5)
+    if (setting != _bot_difficulty_setting_mixed)
         return _bot_difficulty_auto;
-    // Mixed: the same draw for this bot all match long (its identifier, its slot and the match's seed).
-    unsigned int h = 2166136261u ^ g_bot_mixed_seed;
+    // Mixed: the same draw for this bot all match long (its identifier, its slot and the match's random seed, which
+    // the game rolls for each match: a new draw every match, without taking a number from the bots' own dice, so
+    // Auto bots go on drawing theirs exactly as before).
+    unsigned int h = 2166136261u ^ (unsigned int)game_globals->options.random_seed;
     for (int i = 0; i < 8; i++) {
         h ^= pid.data[i];
         h *= 16777619u;
@@ -5218,16 +5224,28 @@ static int resolve_bot_difficulty(long player_abs_index, const s_player_identifi
     return _bot_difficulty_easy + (int)(h % 4u);
 }
 
-// Easy and Legendary move a tier's aim past where any baked-in tier goes; Normal and Heroic leave it alone.
+// How old its read of a moving target is, in ticks (track_delay_ticks, and on foot the hand's own track_delay):
+// longer on Easy, shorter on Legendary and shorter again on Mythic, never under 2.
+static int bot_difficulty_track_delay(int difficulty, int ticks)
+{
+    if (difficulty == _bot_difficulty_easy)
+        return ticks + 3;
+    const int quicker = difficulty == _bot_difficulty_legendary ? 1 : difficulty == _bot_difficulty_mythic ? 2 : 0;
+    if (quicker == 0 || ticks <= 2)
+        return ticks;
+    return ticks - quicker < 2 ? 2 : ticks - quicker;
+}
+
+// Easy, Legendary and Mythic move a tier's aim past where any baked-in tier goes; Normal and Heroic leave it alone.
 static void bot_difficulty_bend(s_bot_skill_profile &s, int difficulty)
 {
+    if (difficulty <= _bot_difficulty_auto || difficulty >= k_bot_difficulties)
+        return;
     if (difficulty == _bot_difficulty_easy) {
         s.aim_gain *= 0.65f;
         s.aim_turn_rate *= 0.75f;
-        s.aim_jitter *= 2.0f;
         s.lead_accuracy *= 0.7f;
         s.reaction_ticks += 5;
-        s.track_delay_ticks += 3;
         s.strafe_chance *= 0.6f;
         s.crouch_strafe_chance *= 0.4f;
         s.jump_combat_chance *= 0.4f;
@@ -5237,12 +5255,19 @@ static void bot_difficulty_bend(s_bot_skill_profile &s, int difficulty)
     } else if (difficulty == _bot_difficulty_legendary) {
         s.aim_gain *= 1.2f;
         s.aim_turn_rate *= 1.15f;
-        s.aim_jitter *= 0.7f;
         if (s.reaction_ticks > 4)
             s.reaction_ticks--;
-        if (s.track_delay_ticks > 2)
-            s.track_delay_ticks--;
+    } else if (difficulty == _bot_difficulty_mythic) {
+        s.aim_gain *= 1.35f;
+        s.aim_turn_rate *= 1.3f;
+        if (s.reaction_ticks > 3)
+            s.reaction_ticks = s.reaction_ticks - 2 < 3 ? 3 : s.reaction_ticks - 2;
+        s.headshot_skill = clampf(s.headshot_skill * 1.05f, 0.0f, 1.0f);
     }
+    // The wander and the read of a moving target, the same as on foot (mp_bots_step_aim.inl): this is what reaches
+    // the aim in a vehicle, and on foot with the hand turned off.
+    s.aim_jitter *= k_bot_difficulty_hand_scale[difficulty];
+    s.track_delay_ticks = bot_difficulty_track_delay(difficulty, s.track_delay_ticks);
 }
 
 static int bot_difficulty_of(long abs)
@@ -8391,8 +8416,6 @@ static void bots_shared_tick(long now_tick, s_data_array *players)
     if (bot_sim_seed() != 0)
         sim_seed_tick(now_tick, restarted || g_shared_tick < 0, players);
     g_shared_tick = now_tick;
-    if (restarted)
-        g_bot_mixed_seed = bot_rand(); // a new match: Mixed bots draw their levels again
     nav_ensure_built(now_tick);
     places_tick(now_tick);
     obj_update_roster(now_tick, players);

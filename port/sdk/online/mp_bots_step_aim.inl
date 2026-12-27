@@ -156,7 +156,9 @@ void s_bot_now::aim()
         // Aim from a slightly old sighting of the target, carried forward along the way it was moving then. On a
         // target moving steadily that lands exactly on them. When they reverse a strafe or jump, the bot keeps
         // aiming where they would have been until its read catches up, and misses for that moment.
-        int delay = (hand_on ? hand.track_delay : skill.track_delay_ticks) + bot_reflex_lag_ticks(player_absolute_index);
+        // (Bot Difficulty makes the read older on Easy and newer on Legendary and Mythic, with the hand as without it.)
+        int delay = (hand_on ? bot_difficulty_track_delay(bot_difficulty_of(player_absolute_index), hand.track_delay)
+                             : skill.track_delay_ticks) + bot_reflex_lag_ticks(player_absolute_index);
         if (delay > brain.track_count - 1)
             delay = brain.track_count - 1;
         if (delay < 0)

@@ -79,7 +79,8 @@ static const char *const k_shadow_qualities[] = { "original", "soft", 0 };
 static const char *const k_ambient_occlusions[] = { "off", "medium", "high", 0 };
 static const char *const k_reflections[] = { "original", "512", "1024", 0 };
 static const char *const k_bot_backfill_modes[] = { "normal", "delay", "off", 0 };
-static const char *const k_bot_difficulties[] = { "auto", "easy", "normal", "heroic", "legendary", "mixed", 0 };
+static const char *const k_bot_difficulties[] = { "auto", "easy", "normal", "heroic", "legendary", "mythic", "mixed",
+                                                  0 };
 static const char *const k_diagnostic_modes[] = { "auto", "off", "local", "share", 0 };
 static const char *const k_bot_telemetry_modes[] = { "auto", "off", "summary", "full", 0 };
 static const char *const k_kbm_presets[] = { "modern", "classic", 0 }; // port_kbm_preset's order
@@ -205,7 +206,8 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
       "number of built-in bots to add to your Custom Games lobby when hosting (0 to 15)" },
     { k_section_network, "bot_difficulty", "HALO3_BOT_DIFFICULTY", k_kind_choice, 1, 0, 0, k_bot_difficulties, "auto",
       "how well the bots in Custom Games you host play: auto (each bot's own level, as before), easy, normal, heroic,\n"
-      "legendary, or mixed (each bot draws one of easy to legendary for the match). Matchmaking bots always use auto" },
+      "legendary, mythic, or mixed (each bot draws one of easy to legendary for the match). Matchmaking bots always\n"
+      "use auto" },
     { k_section_network, "diagnostics", "HALO3_DIAGNOSTICS", k_kind_choice, 1, 0, 0, k_diagnostic_modes, "auto",
       "diagnostics: auto (default: share on beta builds, off on stable builds), off, local, or share numeric stability,\n"
       "performance and gameplay data (restart to enable)" },
@@ -1988,6 +1990,19 @@ PORT_MS_ABI int port_config_bot_difficulty(void)
         if (same(value, k_bot_difficulties[i]))
             return i;
     return 0;
+}
+
+PORT_MS_ABI int port_config_bot_difficulty_locked(void)
+{
+    return port_config_locked(PORT_SETTING_BOT_DIFFICULTY);
+}
+
+PORT_MS_ABI void port_config_set_bot_difficulty(int level)
+{
+    if (level < 0 || level >= (int)(sizeof(k_bot_difficulties) / sizeof(k_bot_difficulties[0])) - 1)
+        return;
+    if (port_config_set(PORT_SETTING_BOT_DIFFICULTY, k_bot_difficulties[level]) > 0)
+        port_config_save();
 }
 
 PORT_MS_ABI int port_config_diagnostics(void)
