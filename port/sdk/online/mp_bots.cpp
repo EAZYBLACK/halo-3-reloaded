@@ -338,14 +338,14 @@ static void make_virtual_bot_address(unsigned char bot_slot, s_transport_secure_
     out->ab_online[6] = g_bot_generation;
 }
 
-static void make_virtual_bot_player_id(unsigned char bot_slot, int persona_index, s_player_identifier *out)
+static void make_virtual_bot_player_id(unsigned char bot_slot, unsigned char persona_index, s_player_identifier *out)
 {
     out->data[0] = k_bot_pid_magic[0];
     out->data[1] = k_bot_pid_magic[1];
     out->data[2] = k_bot_pid_magic[2];
     out->data[3] = k_bot_pid_magic[3];
-    out->data[4] = (unsigned char)persona_index;
-    out->data[5] = (unsigned char)(persona_index >> 8);
+    out->data[4] = persona_index;
+    out->data[5] = 0;
     out->data[6] = bot_slot;
     out->data[7] = g_bot_generation;
 }
@@ -632,8 +632,10 @@ static const int *bot_league_lineup()
 
 static int bot_player_persona(const s_player_identifier &pid)
 {
-    if (port_is_virtual_bot_player_id(&pid))
-        return (unsigned char)pid.data[4] | ((unsigned char)pid.data[5] << 8);
+    if (port_is_virtual_bot_player_id(&pid)) {
+        const unsigned char *bytes = reinterpret_cast<const unsigned char *>(&pid);
+        return bytes[4] | (bytes[5] << 8);
+    }
     const int *lineup = bot_league_lineup();
     return lineup ? lineup[0] : -1;
 }
@@ -703,7 +705,9 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
     const s_bot_persona &persona = k_bot_personas[persona_idx];
 
     s_player_identifier pid;
-    make_virtual_bot_player_id(bot_slot, persona_idx, &pid);
+    make_virtual_bot_player_id(bot_slot, (unsigned char)persona_idx, &pid);
+    // The reserved byte next to the persona now holds its high bits.
+    reinterpret_cast<unsigned char *>(&pid)[5] = (unsigned char)(persona_idx >> 8);
 
     unsigned __int64 xuid = bot_profile_xuid(persona_idx); // the same in every match: its statistics follow it
     bool is_online = (session->m_session_class == _network_session_class_xbox_live);
@@ -5179,10 +5183,15 @@ static int resolve_bot_skill_tier(long player_abs_index, const s_player_identifi
 {
     // Baked-in per-bot skill from its persona (0=Casual, 1=Solid, 2=Competitive, 3=Ace).
     // (In an all-bot simulation this machine's own player is played by a bot too, and has none.)
-    int persona_idx = bot_player_persona(pid);
+    int persona_idx = port_is_virtual_bot_player_id(&pid) ? (int)pid.data[4] : -1;
     int tier = (persona_idx >= 0 && persona_idx < k_bot_persona_count)
         ? (int)k_bot_personas[persona_idx].skill_tier
         : (int)((player_abs_index + 1) & 3);
+
+    // A larger roster also uses the reserved byte, and the league host has its own profile.
+    const int full_index = bot_player_persona(pid);
+    if (full_index != persona_idx && full_index >= 0 && full_index < k_bot_persona_count)
+        tier = k_bot_personas[full_index].skill_tier;
 
     // Ranked playlists naturally raise the skill floor so bots stay competitive.
     const c_hopper_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
@@ -5329,8 +5338,7 @@ static long g_obj_tick = -1;
 // 0.25 (a roamer) .. 0.9 (a position player): each bot's own taste, the same all match.
 static float bot_style_positional(const player_datum *pl, int abs)
 {
-    const int persona = bot_player_persona(pl->player_identifier);
-    long seed = persona >= 0 ? persona : abs;
+    long seed = port_is_virtual_bot_player_id(&pl->player_identifier) ? (long)pl->player_identifier.data[4] : (long)abs;
     // (Its patience, for a bot that has its character: mp_bots_character.inl.)
     if (g_char[abs & 15].set && !bot_ab_off(abs, k_bot_ab_character)) {
         s_bot_temper t;

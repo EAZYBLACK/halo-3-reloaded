@@ -200,30 +200,30 @@ static int bot_profile_pick_persona(const c_network_session_membership *membersh
     if (rating_view == 0)
         return pick_unused_persona(membership);
     const unsigned short playlist = network_leaderboard_globals.playlist;
-    // Take turns matching individual humans. A lobby with a beginner and a
-    // veteran needs opponents for both. Leave parties intact for the team picker.
+    double target = 0;
+    int people = 0;
     float means[16], deviations[16];
-    int people = 0, bots = 0;
     for (long p = membership->get_first_player(); p != -1; p = membership->get_next_player(p)) {
         const s_network_session_player *pl = membership->get_player(p);
-        if (!pl)
-            continue;
-        if ((pl->configuration.client.xuid & k_bot_xuid_mask) == k_bot_xuid_base) {
-            ++bots;
-            continue;
-        }
+        if (!pl || (pl->configuration.client.xuid & k_bot_xuid_mask) == k_bot_xuid_base)
+            continue; // a bot
         const s_queried_player_hopper_statistics &h = pl->configuration.client.hopper_statistics;
+        target += h.valid && h.hopper_identifier == playlist ? h.mu : 3.0; // as the game itself takes a player's
         const bool rated = h.valid && h.hopper_identifier == playlist && h.sigma > 0;
         means[people] = rated ? h.mu : 3.0f;
-        deviations[people++] = rated ? h.sigma : 1.0f;
+        deviations[people++] = rated ? h.sigma : 0.0f;
     }
     if (!people)
         return pick_unused_persona(membership);
-    const int target = bots % people;
+    // Take turns matching individual people. Use the lobby mean for a
+    // player with no rating for this playlist yet.
+    const int seat = (membership->get_player_count() - people) % people;
+    const float mean = deviations[seat] > 0 ? means[seat] : (float)(target / people);
+    const float sigma = deviations[seat] > 0 ? deviations[seat] : 1.0f;
     static float distance[k_bot_persona_count];
-    int count = bot_profile_measure_personas(membership, means[target], deviations[target], true, distance);
+    int count = bot_profile_measure_personas(membership, mean, sigma, true, distance);
     if (count == 0)
-        count = bot_profile_measure_personas(membership, means[target], deviations[target], false, distance);
+        count = bot_profile_measure_personas(membership, mean, sigma, false, distance);
     if (count == 0)
         return pick_unused_persona(membership);
     // the k_bot_pick_pool-th nearest distance: every persona at most that far is in the pool (ties all in)
