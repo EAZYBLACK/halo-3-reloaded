@@ -588,10 +588,11 @@ extern "C" bool start_menu_pc_controls_view_input(c_gui_screen_widget *pane, con
     return true;
 }
 
-void controls_map_update()
+void controls_map_update(bool pc_settings)
 {
     controls_map_view view;
     memset(&view, 0, sizeof(view));
+    view.pc_settings = pc_settings;
     view.focused_action = view.capture_action = -1;
     c_gui_screen_widget *page = controls_page();
     c_gui_widget *title = page ? page->get_child_widget(_gui_text_widget, _string_id_title) : nullptr;

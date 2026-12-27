@@ -1121,9 +1121,10 @@ bool handle_pointer(c_gui_screen_widget *screen, e_window_index window, const po
 void port_ui_mouse_tick()
 {
     lobby_friends_update(); // after user_interface_update: this update's widgets
-    controls_map_update();
     e_window_index window = _console_window;
     c_gui_screen_widget *screen = input_abstraction_keyboard_screen(&window);
+    const long screen_name = screen ? screen->get_name() : -1;
+    controls_map_update(screen_name >= PORT_SETTINGS_PANE_ID && screen_name < PORT_SETTINGS_KIND_COLUMN);
     // Keep cursor mode active while a title screen is underneath the Guide so closing the Guide
     // does not briefly recapture or hide the cursor for a frame.
     port_input_set_ui_cursor_mode(screen != nullptr);

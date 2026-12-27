@@ -2587,19 +2587,31 @@ void draw_controls_map(s_frame *frame, const controls_map_view &view, int hover)
     frame->alpha = frame_alpha;
 }
 
+// Leave room for the units even when a slow frame adds digits to a timing.
+static void performance_line(s_frame frame, const char *value, float y, float right)
+{
+    wchar_t line[80];
+    to_wide(value, line, 80, false);
+    const float width = text_width(&frame, line, k_font_small);
+    const float available = right - 28.0f;
+    if (width > available)
+        frame.text_scale *= available / width;
+    text(&frame, line, k_font_small, 18, y, right - 3, y + 26, k_white, _text_justification_left, false);
+}
+
 // One overlay per display. Use the same projection and state restoration as
 // the Guide, with independent opacity and no input or simulation callbacks.
-static void draw_performance(s_frame frame, const port_perf_view &view, int mode)
+static void draw_performance(s_frame frame, const port_perf_view &view, int mode, bool pc_settings)
 {
     frame.alpha = 1.0f;
-    frame.x = frame.y = 0.0f;
     const bool graph = mode >= PORT_PERF_GRAPH;
     const bool detail = mode == PORT_PERF_DETAILED;
-    const float right = graph ? 282.0f : 108.0f;
+    const float column = 5.0f;
+    const float right = graph ? 26.0f + column * PORT_PERF_BINS : 108.0f;
+    frame.x = pc_settings ? frame.width - (right + 10.0f) * frame.scale : 0.0f;
+    frame.y = 0.0f;
     fill(&frame, 10, 8, right, detail ? 94 : graph ? 72 : 34, 0xbf08131f);
-    wchar_t line[80];
-    to_wide(view.headline, line, 80, false);
-    text(&frame, line, k_font_small, 18, 10, right - 3, 35, k_white, _text_justification_left, false);
+    performance_line(frame, view.headline, 10, right);
     if (!graph || !frame.white.valid() || !view.ceiling_us) return;
 
     // One batch for the history. Each column retains its worst frame so a
@@ -2611,13 +2623,13 @@ static void draw_performance(s_frame frame, const port_perf_view &view, int mode
         const unsigned us = view.peaks[i];
         if (!us) continue;
         const float height = us * scale;
-        const float left = fx(&frame, 18.0f + i * 4.0f);
+        const float left = fx(&frame, 18.0f + i * column);
         const float top = fy(&frame, 66.0f - (height < 1 ? 1 : height));
         const unsigned long color = ui_fill_color(view.target_us && us > view.target_us * 5 / 4
             ? 0xffffae50 : 0xff72d6ef);
         for (int j = 0; j < 6; ++j) {
             auto &v = vertices[count++];
-            v.x = left + ((j == 1 || j == 2 || j == 4) ? 3.5f * frame.scale : 0);
+            v.x = left + ((j == 1 || j == 2 || j == 4) ? (column - 0.5f) * frame.scale : 0);
             v.y = (j == 2 || j == 4 || j == 5) ? fy(&frame, 66) : top;
             v.u = v.v = 0.5f;
             v.color = color;
@@ -2630,10 +2642,8 @@ static void draw_performance(s_frame frame, const port_perf_view &view, int mode
         const float target = 66.0f - scale * view.target_us;
         fill(&frame, 18, target, right - 8, target + 1, 0xaaffffff);
     }
-    if (detail) {
-        to_wide(view.detail, line, 80, false);
-        text(&frame, line, k_font_small, 18, 68, right - 3, 94, k_white, _text_justification_left, false);
-    }
+    if (detail)
+        performance_line(frame, view.detail, 68, right);
 }
 
 } // namespace
@@ -2750,7 +2760,7 @@ extern "C" void guide_ingame_ui_render(void)
     c_rasterizer::begin(bounds, bounds);
 
     if (perf_mode)
-        draw_performance(frame, perf, perf_mode);
+        draw_performance(frame, perf, perf_mode, map_view.pc_settings);
     if (map_shows)
         draw_controls_map(&frame, map_view, map_hover);
     float card[2] = { 0.0f, 0.0f };

@@ -77,6 +77,7 @@ struct controls_map_view
 {
     controls_binding_dialog dialog;
     int view;              // e_controls_view
+    bool pc_settings;      // keep the performance overlay clear of the player card
     float x, y;            // the page's title text, its top left, in the frame's pixels
     float alpha;           // the title's
     int focused_action;    // the row in focus is this action's binding (-1: not a binding)
@@ -94,7 +95,7 @@ struct controls_map_hit
 };
 
 // The main thread, once per UI update.
-void controls_map_update();
+void controls_map_update(bool pc_settings);
 // The main thread: the mouse at (x, y) in the frame's pixels (negative: outside it); `choose`: clicked. True when it is
 // on the map or the switch (the page does not see it).
 bool controls_map_pointer(float x, float y, bool choose);
