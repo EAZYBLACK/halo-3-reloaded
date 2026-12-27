@@ -13,7 +13,11 @@ int main(void)
     assert(selected_player_matches("Sk0rge", "sk0rge", "SK0RGE"));
     assert(!selected_player_matches("Sk0rge", "Sk0rge", "Skorge"));
     assert(!selected_player_matches("Sk0rge", "Skorge", "Sk0rge"));
-    assert(selected_player_matches(0, "Local", "Online"));
+    // Without a launcher selection the in-game profile still owns the achievements.
+    assert(selected_player_matches(0, "Local", "LOCAL"));
+    assert(selected_player_matches("", "Local", "local"));
+    assert(!selected_player_matches(0, "Local", "Online"));
+    assert(!selected_player_matches("", "Local", "Online"));
 
     live_achievements_job job = { 0 };
     job.user_index = 1;

@@ -1,7 +1,7 @@
 // Exercise the real profile catalog against in-memory saves, without opening the game or touching user data.
 #include <assert.h>
 #include <string.h>
-#define PORT_MS_ABI
+#include "../../sdk/runtime/port_abi.h"
 #include "../../sdk/xam/profiles.c"
 
 static char catalog[PROFILE_CATALOG_BYTES];
@@ -9,7 +9,7 @@ static unsigned catalog_size;
 static int legacy;
 static char saved_directory[26];
 
-int port_storage_data_file(const char *name, char path[PORT_STORAGE_PATH])
+int PORT_MS_ABI port_storage_data_file(const char *name, char path[PORT_STORAGE_PATH])
 {
     assert(strlen(name) == 25 && !strncmp(name, "profiles/", 9));
     memcpy(path, name, sizeof(saved_directory));
@@ -32,10 +32,10 @@ void port_live_profile_spelling(char name[16])
         memcpy(name, "formercase", sizeof("formercase"));
 }
 void port_live_sign_out(unsigned long user) { (void)user; }
-int port_config_coop_4p(void) { return 0; }
-void port_write_error(const char *line) { (void)line; }
+PORT_MS_ABI int port_config_coop_4p(void) { return 0; }
+void PORT_MS_ABI port_write_error(const char *line) { (void)line; }
 
-unsigned int port_storage_data_read(const char *path, void *data, unsigned cap, unsigned *size)
+unsigned int PORT_MS_ABI port_storage_data_read(const char *path, void *data, unsigned cap, unsigned *size)
 {
     assert(!strcmp(path, PROFILE_CATALOG_FILE) && cap >= catalog_size);
     if (!catalog_size) return PROFILE_ERROR_FILE_NOT_FOUND;
@@ -43,14 +43,14 @@ unsigned int port_storage_data_read(const char *path, void *data, unsigned cap, 
     *size = catalog_size;
     return 0;
 }
-unsigned int port_storage_data_write(const char *path, const void *data, unsigned size)
+unsigned int PORT_MS_ABI port_storage_data_write(const char *path, const void *data, unsigned size)
 {
     assert(!strcmp(path, PROFILE_CATALOG_FILE) && size <= sizeof(catalog));
     memcpy(catalog, data, size);
     catalog_size = size;
     return 0;
 }
-unsigned int port_storage_data_set_aside(const char *path) { (void)path; assert(0); return 1; }
+unsigned int PORT_MS_ABI port_storage_data_set_aside(const char *path) { (void)path; assert(0); return 1; }
 
 int main(void)
 {
