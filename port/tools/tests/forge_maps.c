@@ -236,6 +236,25 @@ static void list_imports(int delete_first)
     CHECK(deleted == delete_first);
 }
 
+// More saves than the console's 151: every one is listed once, in file-name order, from any position.
+static void list_many(unsigned int expected)
+{
+    static port_content_package items[256];
+    char last[PORT_CONTENT_FILE_NAME + 1] = "";
+    unsigned int n, total, seen = 0;
+    do {
+        CHECK(!port_content_list(owner, title, 1, seen, items, 256, &n, &total) && total == expected);
+        for (unsigned int i = 0; i < n; ++i) {
+            char name[PORT_CONTENT_FILE_NAME + 1] = "";
+            memcpy(name, items[i].file_name, PORT_CONTENT_FILE_NAME);
+            CHECK(strcmp(last, name) < 0);
+            strcpy(last, name);
+        }
+        seen += n;
+    } while (n);
+    CHECK(seen == expected);
+}
+
 int main(int argc, char **argv)
 {
     CHECK(argc == 3 && getenv("HALO3_DATA") && !strcmp(getenv("HALO3_DATA"), argv[1]));
@@ -243,6 +262,10 @@ int main(int argc, char **argv)
     if (!strcmp(argv[2], "imports") || !strcmp(argv[2], "imports-delete")) {
         check_console_files();
         list_imports(!strcmp(argv[2], "imports-delete"));
+        return 0;
+    }
+    if (!strncmp(argv[2], "many-", 5)) {
+        list_many((unsigned int)atoi(argv[2] + 5));
         return 0;
     }
     const char *src = "Source:\\sandbox.map", *dst = "Save:\\sandbox.map";
