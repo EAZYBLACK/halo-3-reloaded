@@ -79,6 +79,24 @@ static void check_codec(unsigned int size, int fixture)
     scratch[PORT_FORGE_FILE_SIZE] = 1;
     CHECK(!port_forge_blf_decode(scratch, PORT_FORGE_FILE_SIZE + 1));
 
+    // A 64-bit editor's mapv has four more bytes of tail padding before _eof.
+    static unsigned char padded[PORT_FORGE_FILE_SIZE + 4];
+    memcpy(padded, raw, 0xe1d8);
+    memcpy(padded + 0xe1dc, raw + 0xe1d8, 17);
+    padded[0x13f] = 0xa4;
+    memcpy(padded + 0xe1e8, "\0\0\xe1\xdc", 4);
+    CHECK(port_forge_metadata(padded, 0x240, scratch));
+    CHECK(!memcmp(metadata, scratch, sizeof(metadata)));
+    memcpy(scratch, padded, sizeof(padded));
+    CHECK(port_forge_blf_decode(scratch, sizeof(padded)));
+    CHECK(port_forge_blf_encode(scratch, sizeof(padded)));
+    CHECK(!memcmp(scratch, raw, 0xe1e4));
+    CHECK(!memcmp(scratch + 0xe1e4, "\0\0\xe1\xd8\0\0\0\0", 8));
+    CHECK(!port_forge_blf_decode(padded, sizeof(padded) - 1));
+    padded[0x13f] = 0xa4;
+    padded[0xe1d8] = 1; // not padding
+    CHECK(!port_forge_blf_decode(padded, sizeof(padded)));
+
     const unsigned int bad[] = { 0, 4, 8, 12, 0x30, 0x34, 0x38, 0x40 + 0xb8,
         0x138, 0x13c, 0x140, 0x148 + 0xf8, 0x148 + 0xfa, 0x148 + 0xfc, 0x148 + 0xfe,
         0x148 + 0x100, 0xe1d8, 0xe1dc, 0xe1e0, 0xe1e4, 0xe1e8 };
