@@ -187,7 +187,11 @@ static int console_blf_scan(const unsigned char *file, unsigned int size, port_c
                 return 0;
             found.footer = at;
             found.end = at + length;
-            for (unsigned int i = found.end; i < size; ++i)
+            // The console saved a variant as a C++ structure and never cleared its tail padding.
+            unsigned int data_end = found.end;
+            if (!found.screenshot)
+                data_end = (data_end + 3) & ~3u;
+            for (unsigned int i = data_end; i < size; ++i)
                 if (file[i])
                     return 0;
             *layout = found;

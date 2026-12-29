@@ -138,6 +138,14 @@ static void check_console_files(void)
     CHECK(port_console_blf_inspect(file, 953, &layout));
     CHECK(layout.content == 0x30 && layout.payload == 0x138 && layout.footer == 0x3a8 && !layout.screenshot);
     CHECK(port_console_blf_inspect(file, sizeof(file), &layout));
+    // Console saves keep stray bytes in the structure's tail padding, never after it.
+    unsigned char padded[960] = {0};
+    memcpy(padded, file, sizeof(file));
+    memset(padded + 953, 0xff, 3);
+    CHECK(port_console_blf_inspect(padded, 954, &layout));
+    CHECK(port_console_blf_inspect(padded, sizeof(padded), &layout) && layout.end == 953);
+    padded[956] = 1;
+    CHECK(!port_console_blf_inspect(padded, sizeof(padded), &layout));
     for (unsigned int bytes = 0; bytes < 953; ++bytes)
         CHECK(!port_console_blf_inspect(file, bytes, &layout));
     big32(file + 0x13c, 0xffffffffu);
